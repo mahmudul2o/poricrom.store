@@ -1,85 +1,75 @@
-# Publishing preview websites from GitHub
+# Publishing preview websites from GitHub (Cloudflare Pages)
 
-Goal: every push to `main` on GitHub automatically publishes the latest code to
+Goal — no cPanel involved. Every push to `main` on GitHub auto-publishes:
 
 - Storefront preview: **https://git.poricroma.store**
 - Admin preview: **https://git.admin.poricroma.store**
 
-These are separate preview installs on the same hosting (their own `.env`,
-`data/` and `uploads/`) — they never touch production `poricroma.store` data.
+**No IP address is needed.** Cloudflare Pages creates the DNS records and SSL
+for the custom domains automatically when you add them (step 4). Do *not*
+manually add A records for `git` / `git.admin` — if you already added any
+pointing at a server IP, delete those two records first.
 
-## One-time setup (owner, ~15 minutes)
+Why Cloudflare Pages (not GitHub Pages): GitHub Pages allows only **one**
+custom domain per repo, but we need two previews. Cloudflare Pages lets one
+GitHub repo feed two projects with different build outputs.
 
-Replace `CPUSER` below with your real cPanel username (shown in cPanel sidebar/top).
+## One-time setup in Cloudflare (~10 minutes)
 
-### 1. Create the two subdomains in cPanel
-cPanel → Domains → Create a new domain, twice:
+### 1. Create the storefront project
+Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** tab →
+**Connect to Git** → select repo `mahmudul2o/poricrom.store` → use these settings:
 
-| Subdomain | Document root |
+| Setting | Value |
 |---|---|
-| `git.poricroma.store` | `/home/CPUSER/git_sites/storefront` |
-| `git.admin.poricroma.store` | `/home/CPUSER/git_sites/admin` |
+| Project name | `git-poricroma-storefront` (any name) |
+| Production branch | `main` |
+| Build command | `bash scripts/build-pages-preview.sh storefront` |
+| Build output directory | `dist-pages/storefront` |
 
-Then AutoSSL → run for both. (DNS is automatic — same server.)
+**Save and Deploy.** First build takes a few minutes.
 
-### 2. Create a scoped FTP account
-cPanel → FTP Accounts → Add FTP account:
-- Login: `gitdeploy@poricroma.store`, strong password (save it)
-- Directory: `/home/CPUSER/git_sites`
+### 2. Create the admin project (same repo, second project)
+Repeat: **Create → Pages → Connect to Git** → same repo `mahmudul2o/poricrom.store`:
 
-### 3. Add GitHub secrets
-GitHub repo → Settings → Secrets and variables → Actions → *New repository secret*, x3:
-
-| Name | Value |
+| Setting | Value |
 |---|---|
-| `PREVIEW_FTP_SERVER` | `ftp.poricroma.store` (or server IP/hostname from cPanel) |
-| `PREVIEW_FTP_USERNAME` | `gitdeploy@poricroma.store` |
-| `PREVIEW_FTP_PASSWORD` | the FTP password from step 2 |
+| Project name | `git-poricroma-admin` (any name) |
+| Production branch | `main` |
+| Build command | `bash scripts/build-pages-preview.sh admin` |
+| Build output directory | `dist-pages/admin` |
 
-### 4. Create preview `.env` files (one time)
-File Manager → open each preview docroot → create `.env` with exactly this:
+**Save and Deploy.**
 
-**`/home/CPUSER/git_sites/storefront/.env`**
-```ini
-PORICROMA_PUBLIC_BASE_URL=https://git.poricroma.store
-PORICROMA_ADMIN_HOST=git.admin.poricroma.store
-PORICROMA_ALLOWED_HOSTS=git.poricroma.store,git.admin.poricroma.store
-PORICROMA_BOOTSTRAP_ADMIN_USERNAME=previewadmin
-PORICROMA_BOOTSTRAP_ADMIN_PASSWORD=PUT_A_STRONG_PASSWORD_HERE
-```
+### 3. Add the custom domains (this creates the DNS — no IP needed)
+- Storefront project → **Custom domains** → **Set up a custom domain** →
+  `git.poricroma.store` → Activate. Cloudflare adds the DNS record + SSL for you.
+- Admin project → **Custom domains** → `git.admin.poricroma.store` → Activate.
 
-**`/home/CPUSER/git_sites/admin/.env`**
-```ini
-PORICROMA_STOREFRONT_ROOT=/home/CPUSER/git_sites/storefront
-PORICROMA_ADMIN_HOST=git.admin.poricroma.store
-PORICROMA_PUBLIC_BASE_URL=https://git.poricroma.store
-PORICROMA_ALLOWED_HOSTS=git.poricroma.store,git.admin.poricroma.store
-```
-
-### 5. First publish + sign in
-- GitHub → Actions → **Publish preview websites** → Run workflow.
-  (After secrets exist, every push to `main` publishes automatically.)
-- Visit https://git.admin.poricroma.store → sign in with `previewadmin` /
-  the bootstrap password → change password when asked.
-- Delete the two `PORICROMA_BOOTSTRAP_*` lines from the preview storefront `.env`.
-- Visit https://git.poricroma.store , place a test order — preview data is
-  fully separate from production.
+### 4. Visit
+- https://git.poricroma.store — storefront preview
+- https://git.admin.poricroma.store — admin preview (login page shell)
 
 ## How it works
 
-`scripts/build-packages.sh preview` (sync + `php -l` + `node --check`) builds
-both zips; the workflow unzips and FTP-deploys them with
-`dangerous-synchronize: false`, so server `.env`, `data/` and `uploads/` are
-never deleted or overwritten. Until the secrets exist, the workflow skips
-itself with a warning instead of failing.
+On every push to `main`, Cloudflare rebuilds both projects from GitHub.
+`scripts/build-pages-preview.sh` syncs canonical sources, copies the package,
+strips server-only files (`api/`, `.env`, zips, live data), snapshots the
+public production responses (catalogue, site content, filters, categories,
+settings) into `_preview/*.json`, and rewrites those page fetches to the
+snapshots. To refresh the preview data, push any commit or retry the
+deployment in Cloudflare.
 
-## Notes / limits
+## Limits of the preview (important)
 
-- Preview admin host is `git.admin.poricroma.store` via each preview `.env`
-  (`PORICROMA_ADMIN_HOST`) — production hosts are unaffected.
-- After master-plan Phase 3 (`PORICROMA_PRIVATE_ROOT`) lands, point both
-  preview `.env` files at a preview private dir (e.g.
-  `/home/CPUSER/git_private_preview`) instead of docroot `data/`.
-- GitHub Pages is **not** used: Pages cannot run PHP/SQLite, so a github.io
-  copy could never be the real working shop. These subdomains run the real
-  PHP stack on your hosting.
+- **Static only.** Cloudflare Pages/GitHub cannot run PHP, so the preview has
+  no backend: checkout/orders/payments/tracking do not submit, and the admin
+  preview cannot sign in (its API lives on the real admin host).
+- Storefront catalogue/content/settings/categories shown are **live snapshots
+  from production at build time**; cart works in the browser (localStorage).
+- The preview URLs are public to anyone who knows them, and the repo can stay
+  **private** — Cloudflare builds from it via your GitHub connection; no
+  secrets are deployed (the build strips `api/` and `.env`).
+- This preview does **not** replace production `poricroma.store` /
+  `admin.poricroma.store` on cPanel. When Phase 3+ of `PLAN.md` is done, the
+  same GitHub-built zips (`scripts/build-packages.sh`) deploy there separately.

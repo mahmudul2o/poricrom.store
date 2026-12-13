@@ -73,9 +73,12 @@
   versioned zips build to `dist/`; smoke-tested from built zip.
 - ▶️ Next: **Phase 2** — verified backups/restore drill, server preflight
   (open_basedir/symlink tests), staging + money-flow test suite.
-- Preview publishing added (`.github/workflows/publish-preview.yml`, see
-  `docs/PUBLISHING.md`): pushes to `main` auto-deploy to
-  `git.poricroma.store` + `git.admin.poricroma.store` once owner completes
-  one-time cPanel subdomains/FTP + GitHub secrets setup. Preview data is
-  separate from production.
+- Preview publishing via **Cloudflare Pages** (see `docs/PUBLISHING.md`):
+  owner creates two Pages projects from this repo — storefront
+  (`bash scripts/build-pages-preview.sh storefront` → `dist-pages/storefront`,
+  custom domain `git.poricroma.store`) and admin (`… admin` →
+  `dist-pages/admin`, custom domain `git.admin.poricroma.store`).
+  Cloudflare auto-creates DNS/SSL (no IP, no manual A records, no cPanel).
+  Static preview only: build snapshots production public GET data; PHP
+  features (orders/payments/admin login) do not run in preview.
 - Owner: Mahmudul Hasan (GitHub: `mahmudul2o`). Update this section per phase.
