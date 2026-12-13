@@ -1,0 +1,225 @@
+# Poricroma — Master Improvement Plan
+
+**Goal:** One roadmap combining (A) the general system-improvement plan and
+(B) the database/media relocation plan. Website code must be redeployable at
+any time without touching data; the backend must be single-sourced and tested;
+operations (courier, notifications, backups, monitoring) automated; then
+performance and growth features added on top.
+
+**Baseline today**
+
+- Two deployable packages: `poricroma-storefront/` (`poricroma.store`),
+  `poricroma-admin/` (`admin.poricroma.store`).
+- Identical 11,179-line `api/index.php` copy in each package; `shared/` duplicated.
+- SQLite (WAL) + JSON mirrors in storefront `data/`; uploads in storefront `uploads/`.
+- Git baseline done: commit `6cae010` on `main`, 167 files (Phase 0 below).
+
+**Golden rules for every phase**
+
+1. Copy before move — old location stays as rollback until verified.
+2. Backup before deploy; one domain/feature migrated at a time.
+3. Both API copies identical after every change until Phase 1 single-sourcing lands.
+4. Exit gate per phase must pass before the next phase starts.
+5. Every phase ends with a Git commit on `main`.
+
+**Target server layout**
+
+```text
+/home/CPANELUSER/
+├── public_html/            storefront CODE only (zip-safe)
+├── admin_site/             admin CODE only (zip-safe)
+└── poricroma_private/      DATA — never deployed, never web-accessible
+    ├── database/poricroma.db (+WAL)
+    ├── media/products/ | branding/ | avatars/
+    ├── reference/bangladesh-addresses.json
+    ├── secrets/.customer_key_secret
+    └── backups/
+```
+
+---
+
+## Phase 0 — Version control baseline ✅ DONE
+- Git repo at workspace root, branch `main`, initial commit `6cae010`.
+- `.gitignore` excludes: real `.env`, `.customer_key_secret`, live `data/`
+  DB/JSON (server-only), `uploads/` contents, `*.zip`, `poricroma_private/`.
+  Reference dataset `bangladesh-addresses.json` tracked intentionally.
+- Remaining: push to a private remote (off-machine safety). *Owner decision.*
+
+## Phase 1 — Single source of truth & packaging (Priority 1)
+*Effort: 2–3 days. Depends on: Phase 0.*
+- Pick one canonical `api/index.php` source; sync script copies it to both
+  packages and fails if hashes differ. Same for `shared/` (resolve current
+  `modern-interactions.js` drift between packages).
+- `scripts/build-packages.sh`: produces versioned storefront/admin zips,
+  excluding `.env`, `data/`, `uploads/`, `poricroma_private/`, `*.zip`.
+- Build gates: `php -l` on both API copies, JS syntax check, hash-equality check.
+- Deploy checklist + rollback zip naming (`poricroma-storefront-vYYYYMMDD.zip`).
+- **Exit:** one edit to canonical API → both packages updated → hashes match.
+
+## Phase 2 — Safety foundation: backups, staging, tests (Priorities 2 + relocation Phase 0/7)
+*Effort: 3–4 days. Depends on: Phase 1.*
+- Server preflight: inventory live `data/`/`uploads/` (counts, sizes, orphan
+  images), test PHP `open_basedir` + symlink support for sibling private dir.
+- Verified backup set (off-server): cPanel backup + SQLite online backup +
+  `data/` + `uploads/` + `.env`; checksum manifest; restore drill on staging.
+- Automated tests for money flows: COD single-order, idempotency retry,
+  coupon/free-shipping maths, variant stock reserve/restore, manual
+  bKash/Nagad verify, ZiniPay webhook (valid/duplicate/bad signature),
+  status transitions, RBAC boundaries, tracking tokens, backup redaction.
+- Staging subdomain with sanitized data copy for pre-deploy UAT.
+- **Exit:** restore from backup proven; core test suite green.
+
+## Phase 3 — Private data relocation (relocation Phase 1)
+*Effort: 1 day + 48h soak. Depends on: Phase 2.*
+- Code: `PORICROMA_PRIVATE_ROOT` env in both `.env` files; `$dataDir` →
+  `<root>/database`, `$uploadDir` → `<root>/media`, legacy fallback when unset;
+  `pcResolveUploadFile()` uses media root. (Both API copies via Phase 1 sync.)
+- Server: create `poricroma_private/`; **copy** live data + media incl.
+  `.customer_key_secret`; symlink `public_html/uploads` → private `media`
+  (fallback if symlinks unavailable: PHP media endpoint `/api/media/...`).
+- UAT after env flip: COD order, image upload, payment verify, receipt PDF
+  logo, tracking link. Rollback = unset env (originals untouched).
+- **Exit:** all flows run on private dir; site redeploy zip proved harmless.
+
+## Phase 4 — Media organisation (relocation Phase 2 + Priority 7 images)
+*Effort: 2 days. Depends on: Phase 3.*
+- Uploads routed by `kind`: `media/products/<product-id>/…`, `branding/`,
+  `avatars/`; DB stores relative storage keys only, never absolute paths.
+- Generate thumbnails (400/800px, WebP) at upload; strip metadata already done.
+- Copy seed `watches/images/` into `media/products/seed/`.
+- Admin media report: missing referenced files + orphan files (delete via
+  admin only, after reference check).
+- **Exit:** no new flat uploads; every product image resolves from media root.
+
+## Phase 5 — Simplified schema design (relocation Phase 3 + Priority 3 data)
+*Effort: 1–2 days, design only. Depends on: Phase 2 inventory.*
+Target: one `poricroma.db`, `foreign_keys=ON`, schema-version table (proper
+migrations replacing try/catch ALTERs), indexes on slug/brand/phone/status/dates,
+existing text IDs/slugs preserved (no URL breakage).
+
+Day-to-day tables: `products`, `product_variants`, `product_images`,
+`categories` + `product_categories`, `orders`, `order_items` (replaces
+`items_json`), `payments`, `settings` (key/value_json for store, site-content,
+filters, email, payment config), `admin_users`, `audit_log`, and a
+`customers` SQL view over orders. Internal tables retained: payment drafts,
+consents, stock alerts, notification outbox, SEO redirects, analytics/security
+events, idempotency, inventory ledger.
+- Deliverable: old→new mapping for every JSON blob (`variants_json`,
+  `gallery_json`, `items_json`, specs, settings files); decide money
+  representation (keep REAL BDT for compatibility vs integer minor units)
+  and timestamp convention.
+- **Exit:** mapping reviewed; no production code changed.
+
+## Phase 6 — DB migration & shadow run (relocation Phases 4–5 + Priority 9 repo layer)
+*Effort: 4–5 days. Depends on: Phases 4–5.*
+- Idempotent CLI migration script: imports `orders.db`/JSON into new schema in
+  one transaction; rewrites image references to media keys; verification
+  report must match old vs new (row counts, revenue, stock, payment sums).
+- Repository layer per domain behind env flags (e.g. `PC_V2_CATALOG=1`);
+  new schema shadow-written while old storage still serves reads.
+- Admin Diagnostics: old-vs-new comparison per domain.
+- Migrate in order: settings/content → catalog + media → orders/payments/
+  customers → analytics. Each domain: flag on → 24–48h compare → next.
+- **Rollback per domain:** flip flag back (writes mirrored = no data loss).
+- **Exit:** all domains read/write new schema; reports equal for 48h.
+
+## Phase 7 — Cutover & decommission (relocation Phase 6)
+*Effort: 1 day + 7–14 day soak. Depends on: Phase 6.*
+- Per domain after soak: stop JSON mirror writes; archive legacy `data/` to
+  `poricroma_private/backups/legacy-<date>/`.
+- Full UAT: order→payment→dispatch→tracking, all admin tabs, SEO
+  sitemap/feeds/product pages, backup download + restore.
+- Remove legacy fallback paths and old `public_html/data` only after soak.
+- Update both `DEPLOY.md` + `.env.example` (`PORICROMA_PRIVATE_ROOT`, layout).
+- **Exit:** JSON mirrors gone; rollback now = restore archived legacy copy.
+
+## Phase 8 — Operations automation (Priorities 3 + 8)
+*Effort: 2–3 days + ongoing. Depends on: Phases 2–3 (cron/scripts can start earlier).*
+- Daily cron: SQLite online backup → `poricroma_private/backups/` (14-day
+  retention) + weekly off-server copy; quarterly restore drill.
+- Watchdog alerts (email/WhatsApp digest): failed ZiniPay webhooks, payments
+  pending verification too long, email failures, stuck outbox queue,
+  CSP/security-event spikes, login lockouts, disk growth, backup failures.
+- Admin Diagnostics: `integrity_check`, DB size, table counts, missing/orphan
+  media, SQLite-vs-legacy reconciliation (until Phase 7 completes).
+- **Exit:** a broken webhook/backup is noticed by alert, not by a customer.
+
+## Phase 9 — Fulfilment & customer communication (Priorities 4–6)
+*Effort: 1–3 weeks. Depends on: Phases 3–6 stable.*
+- Courier APIs (Steadfast/Pathao/RedX where offered): create consignment from
+  confirmed order, sync AWB + attempts + NDR/RTO reason + COD remittance;
+  SLA boards for unconfirmed / ready-to-dispatch / NDR follow-up / overdue COD;
+  customer RTO-risk signals from order history.
+- WhatsApp Business API + SMS fallback: confirmation, dispatch, delivered,
+  payment and back-in-stock templates (Bangla/English), consent suppression,
+  delivery receipts, retry/dead-letter in outbox.
+- Abandoned checkout + manual-payment completion: reminder with secure link,
+  payment expiry timer, duplicate-TrxID detection, funnel reporting
+  (draft → initiated → submitted → verified).
+- **Exit:** staff no longer copy CSVs/portals or chase payments manually.
+
+## Phase 10 — Performance & scalability (Priority 7)
+*Effort: 3–5 days. Depends on: Phases 4 (thumbnails) & 6 (SQL aggregation).*
+- Responsive WebP/AVIF images, lazy-loading, explicit dimensions (CLS).
+- Build-time minify/concatenate + content-hash cache-busting (replaces manual `?v=`).
+- Short-cache public catalog/settings/filters with ETags.
+- Paginate admin orders/customers/payments; precompute analytics summaries
+  (stop loading all orders/events per request); tune indexes.
+- **Exit:** measurably better mobile LCP/INP; admin lists stay fast as data grows.
+
+## Phase 11 — Code modularisation (Priority 9)
+*Effort: 1–2 weeks incremental. Depends on: Phases 1, 2, 6.*
+- Split `api/index.php` into modules: bootstrap, config, db, auth, orders,
+  catalog, payments, email, analytics, seo, routes — one module at a time,
+  tests (Phase 2) guarding each move.
+- Split admin's single `index.html` into section templates/JS modules.
+- Keep cPanel deployment simple (static files, no server build step in prod).
+- **Exit:** no single file > ~2,000 lines; changes reviewable by module.
+
+## Phase 12 — Storefront growth & UX (Priority 10)
+*Effort: ongoing. Depends on: Phases 8–10.*
+- Deeper server-rendered SEO listing/product content (JSON-LD already exists),
+  shareable filter/search URLs, fuzzy search + synonyms.
+- Verified reviews tied to delivered orders; customer warranty-claim portal
+  (photo upload, status, SLA); bundles, loyalty/referral coupons with expiry
+  and per-customer limits; recently-viewed/compare.
+- Accessibility pass: modal keyboard/focus handling, contrast, labels,
+  reduced-motion; Bangla/English toggle if audience data supports it.
+- **Exit:** features ship behind measurement (analytics funnel) one at a time.
+
+---
+
+## Roadmap at a glance
+
+| Phase | Name | Effort | Downtime risk |
+|---|---|---|---|
+| 0 | Git baseline ✅ | done (`6cae010`) | none |
+| 1 | Single source + packaging | 2–3 d | none |
+| 2 | Backups, staging, tests | 3–4 d | none |
+| 3 | Private data relocation | 1 d + soak | none (env flip) |
+| 4 | Media organisation | 2 d | none |
+| 5 | Schema design | 1–2 d | none |
+| 6 | Migration + shadow run | 4–5 d | none (flags) |
+| 7 | Cutover + decommission | 1 d + soak | minutes |
+| 8 | Ops automation/alerts | 2–3 d | none |
+| 9 | Courier + WhatsApp + checkout recovery | 1–3 wks | none |
+| 10 | Performance | 3–5 d | none |
+| 11 | Modularisation | 1–2 wks incr. | low (tested moves) |
+| 12 | Growth features | ongoing | none |
+
+## Appendix — where the earlier plans went
+
+General improvement plan (Priority 1–10) → Phase 1 (single source), Phase 2
+(tests/staging), Phase 8 (monitoring/backups), Phase 9 (courier/WhatsApp/
+checkout recovery), Phase 10 (performance), Phase 11 (modularisation),
+Phase 12 (growth/UX); data-integrity items also in Phases 5–7.
+
+Database-relocation plan (Phases 0–8) → Phase 2 (discovery/backup),
+Phase 3 (relocation), Phase 4 (media), Phase 5 (schema), Phase 6
+(migration/shadow), Phase 7 (cutover), Phase 8 (backups/monitoring);
+its documentation step is Phase 7 `DEPLOY.md` updates.
+
+**Definition of done (whole plan):** code zips overwrite safely with zero data
+touch; one tested API source; one private `poricroma.db` + organized `media/`;
+courier/notifications automated; alerts catch breakages first; pages fast on
+mobile; new storefront features measured before/after.
