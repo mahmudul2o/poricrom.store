@@ -1,0 +1,276 @@
+:root {
+    color-scheme: light;
+    --polish-blue: #0251B0;
+    --polish-blue-deep: #013375;
+    --polish-blue-hover: #0360CE;
+    --polish-volt: #D1FF42;
+    --polish-volt-deep: #b6e81e;
+    --polish-silver: #C7D1DD;
+    --polish-black: #090C12;
+    --polish-line: #C7D1DD;
+    --polish-shadow: 0 12px 28px rgba(9, 12, 18, 0.065);
+    --polish-ease: cubic-bezier(0.25, 1, 0.5, 1);
+    --polish-grad-hero: linear-gradient(135deg, #0251B0 0%, #013375 100%);
+    --polish-grad-dark-blue: linear-gradient(135deg, #090C12 0%, #0d2244 52%, #0251B0 100%);
+    --polish-grad-volt: linear-gradient(135deg, #D1FF42 0%, #bce929 100%);
+    --polish-grad-silver: linear-gradient(180deg, #ffffff 0%, #f3f6fa 100%);
+    --polish-grad-stage: radial-gradient(circle at 50% 40%, #ffffff 0%, #f4f7fb 58%, #C7D1DD 135%);
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 76px;
+}
+
+@keyframes poricromaSoftIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes poricromaLiftIn {
+    from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+::selection {
+    background: rgba(209, 255, 66, 0.42);
+    color: #090C12;
+}
+
+body {
+    animation: poricromaSoftIn 0.22s ease backwards;
+}
+
+main,
+.admin-container,
+.pay-wrap {
+    animation: poricromaSoftIn 0.22s ease backwards;
+}
+
+/* Shared Sport-Luxury Frosted Topstrip Navigation */
+.topstrip:not(.admin-header) {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 247, 251, 0.94) 100%);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--polish-silver);
+    box-shadow: 0 6px 18px rgba(9, 12, 18, 0.08);
+}
+
+#otherpages a:hover:not(.active-nav)::after {
+    background-color: rgba(2, 81, 176, 0.45);
+}
+
+#otherpages a.active-nav {
+    color: var(--polish-blue) !important;
+}
+
+#otherpages a.active-nav::after {
+    background: linear-gradient(90deg, var(--polish-blue) 0%, var(--polish-volt) 100%) !important;
+    box-shadow: 0 2px 8px rgba(2, 81, 176, 0.32) !important;
+}
+
+.cart-badge {
+    background: var(--polish-grad-hero) !important;
+    box-shadow: 0 3px 10px rgba(2, 81, 176, 0.35) !important;
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+    #otherpages {
+        position: static !important;
+        left: auto !important;
+        transform: none !important;
+        gap: 18px !important;
+    }
+}
+
+:is(
+    .hero-copy,
+    .about-hero-copy,
+    .section-heading,
+    .section-header-row,
+    .kpi-card,
+    .analytics-kpi-card,
+    .ops-stat,
+    .customer-stat,
+    .spotlight-card,
+    .watch-card.first-load,
+    .product-card,
+    .cart-item,
+    .form-card,
+    .review-card,
+    .summary-card,
+    .status-panel,
+    .pay-card,
+    .gateway-card,
+    .method-card,
+    .result-card,
+    .bento-card,
+    .insight-card,
+    .ops-card,
+    .panel-card,
+    .content-block-card,
+    .settings-card,
+    .notice,
+    .empty-state,
+    .empty-checkout,
+    .checkout-hero-note,
+    .assurance-card,
+    .delivery-trust-box,
+    .info-tile,
+    .next-steps-card,
+    .recommendation-card,
+    .success-card,
+    .warranty-info-card
+) {
+    animation: poricromaLiftIn 0.22s var(--polish-ease) backwards;
+}
+
+:is(
+    .product-card,
+    .cart-item,
+    .form-card,
+    .review-card,
+    .summary-card,
+    .status-panel,
+    .pay-card,
+    .gateway-card,
+    .method-card,
+    .result-card,
+    .insight-card,
+    .ops-card,
+    .panel-card,
+    .content-block-card,
+    .settings-card,
+    .kpi-card,
+    .analytics-kpi-card,
+    .assurance-card,
+    .info-tile,
+    .notice
+):not(.bento-card--dark):not(.modal-card) {
+    border-color: var(--polish-line);
+    box-shadow: var(--polish-shadow);
+}
+
+:is(
+    .primary-button,
+    .btn-add-primary,
+    .checkout-button,
+    .pay-button,
+    .btn-zinipay,
+    .ruixen-cf-cta-btn,
+    .pill-cta:not(.light),
+    .modal-order-btn,
+    .quick-view-btn,
+    .add-cart-btn,
+    .admin-key-btn
+) {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 8px 18px rgba(2, 81, 176, 0.2);
+}
+
+:is(button, .btn, .pill-cta, .checkout-button, .primary-button, .add-cart-btn):active {
+    transform: scale(0.98);
+}
+
+:is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+    accent-color: var(--polish-blue);
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid rgba(2, 81, 176, 0.55);
+    outline-offset: 2px;
+}
+
+.track-search-bar .track-input:focus,
+.track-search-bar .track-input:focus-visible {
+    outline: none !important;
+    outline-offset: 0;
+    box-shadow: none !important;
+}
+
+a {
+    text-decoration-color: rgba(2, 81, 176, 0.35);
+    text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    #otherpages a {
+        justify-content: center;
+        text-align: center;
+    }
+    #otherpages a.active-nav::after {
+        background: linear-gradient(90deg, var(--polish-blue) 0%, var(--polish-volt) 100%) !important;
+    }
+}
+
+* {
+    scrollbar-color: #aebfd3 transparent;
+    scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #C7D1DD, #9ab0c8);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #0251B0, #013375);
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body,
+    main,
+    .admin-container,
+    .pay-wrap,
+    :is(
+        .hero-copy,
+        .about-hero-copy,
+        .section-heading,
+        .section-header-row,
+        .kpi-card,
+        .analytics-kpi-card,
+        .ops-stat,
+        .customer-stat,
+        .spotlight-card,
+        .watch-card,
+        .product-card,
+        .cart-item,
+        .form-card,
+        .review-card,
+        .summary-card,
+        .status-panel,
+        .pay-card,
+        .gateway-card,
+        .method-card,
+        .result-card,
+        .bento-card,
+        .insight-card,
+        .ops-card,
+        .panel-card,
+        .content-block-card,
+        .settings-card,
+        .notice,
+        .empty-state,
+        .empty-checkout,
+        .checkout-hero-note,
+        .assurance-card,
+        .delivery-trust-box,
+        .info-tile,
+        .next-steps-card,
+        .recommendation-card,
+        .success-card,
+        .warranty-info-card
+    ) {
+        animation: none !important;
+    }
+}

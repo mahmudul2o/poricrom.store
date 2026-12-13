@@ -12,7 +12,7 @@
         const header = document.querySelector('.topstrip');
         if (!header) return;
 
-        const isAdmin = Boolean(document.querySelector('.admin-container')) || /^\/admin(?:\/|$)/.test(window.location.pathname);
+        const isAdmin = Boolean(document.querySelector('.admin-container')) || (/^\/admin(?:\/|$)/.test(window.location.pathname) || window.location.hostname.indexOf('admin.') === 0);
         const isEmbedded = document.documentElement.classList.contains('in-iframe') || window.self !== window.top;
 
         let lastY = Math.max(0, window.scrollY || window.pageYOffset || 0);

@@ -23,6 +23,7 @@ poricroma-admin/uploads/*
 
 # Generated deploy archives
 *.zip
+dist/
 
 # SQLite runtime files, logs, temp upload staging
 *.db

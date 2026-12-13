@@ -45,8 +45,15 @@ performance and growth features added on top.
   Reference dataset `bangladesh-addresses.json` tracked intentionally.
 - Remaining: push to a private remote (off-machine safety). *Owner decision.*
 
-## Phase 1 — Single source of truth & packaging (Priority 1)
+## Phase 1 — Single source of truth & packaging (Priority 1) ✅ DONE
 *Effort: 2–3 days. Depends on: Phase 0.*
+- Status: canonical sources in `canonical/api/index.php` +
+  `canonical/shared/`; `scripts/sync-sources.sh` copies + hash-verifies both
+  packages (drift in `modern-interactions.js` resolved to the admin-host-aware
+  version). `scripts/build-packages.sh` runs sync, `php -l`, `node --check`,
+  then builds versioned zips in `dist/` (`v<YYYYMMDD>-<sha>`, `-dirty` suffix
+  when uncommitted) excluding `.env`/DB/`data/*`/`uploads/*` contents.
+  Smoke-tested from the built storefront zip (health/catalog/addresses OK).
 - Pick one canonical `api/index.php` source; sync script copies it to both
   packages and fails if hashes differ. Same for `shared/` (resolve current
   `modern-interactions.js` drift between packages).
