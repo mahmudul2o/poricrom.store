@@ -27,7 +27,7 @@
 
 ## GitHub (source of safety)
 
-- Primary repo: https://github.com/tylerdurden-git/poricroma.com
+- Primary repo: https://github.com/tylerdurden-git/poricroma.store
   (`origin`, branch `main`). Backup remote `old`:
   https://github.com/mahmudul2o/poricrom.store — keep both pushed after
   every commit until tyler/Cloudflare is proven, then `old` is archive-only.
@@ -35,8 +35,8 @@
   (key `~/.ssh/poricroma_tyler`, account tylerdurden-git — primary) and
   `github-poricroma` (key `~/.ssh/poricroma_github`, account mahmudul2o — backup).
   A fresh clone/AI machine must set up its own GitHub SSH key and use
-  `git@github.com:tylerdurden-git/poricroma.com.git`.
-- Clone start: `git clone git@github.com:tylerdurden-git/poricroma.com.git`
+  `git@github.com:tylerdurden-git/poricroma.store.git`.
+- Clone start: `git clone git@github.com:tylerdurden-git/poricroma.store.git`
 
 ## Project facts
 
