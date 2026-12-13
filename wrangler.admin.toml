@@ -1,0 +1,10 @@
+# Cloudflare Workers static-assets config — admin preview.
+# Used by a second Workers Builds project importing this same repo:
+#   Build command:   bash scripts/build-pages-preview.sh admin
+#   Deploy command:  npx wrangler deploy --config wrangler.admin.toml
+# Custom domain: git.admin.poricroma.store (Workers > Settings > Domains & Routes)
+name = "git-poricroma-admin"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist-pages/admin"

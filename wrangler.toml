@@ -1,0 +1,10 @@
+# Cloudflare Workers static-assets config — storefront preview.
+# Used when publishing via the Workers Builds "import a repository" flow:
+#   Build command:   bash scripts/build-pages-preview.sh storefront
+#   Deploy command:  npx wrangler deploy
+# Custom domain: git.poricroma.store (Workers > Settings > Domains & Routes)
+name = "git-poricroma-storefront"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./dist-pages/storefront"

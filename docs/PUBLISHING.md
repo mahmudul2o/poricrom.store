@@ -60,6 +60,20 @@ settings) into `_preview/*.json`, and rewrites those page fetches to the
 snapshots. To refresh the preview data, push any commit or retry the
 deployment in Cloudflare.
 
+## If Cloudflare shows the Workers Builds flow instead of Pages
+
+Newer Cloudflare imports a repo as a Worker with build/deploy commands
+(`npx wrangler deploy`). That also works using the repo's static-assets
+configs — **no Worker code needed**:
+
+| Project | Build command | Deploy command |
+|---|---|---|
+| Storefront | `bash scripts/build-pages-preview.sh storefront` | `npx wrangler deploy` (uses root `wrangler.toml`) |
+| Admin | `bash scripts/build-pages-preview.sh admin` | `npx wrangler deploy --config wrangler.admin.toml` |
+
+Then attach domains under each Worker's **Settings → Domains & Routes →
+Add custom domain** (`git.poricroma.store` / `git.admin.poricroma.store`).
+
 ## Limits of the preview (important)
 
 - **Static only.** Cloudflare Pages/GitHub cannot run PHP, so the preview has
