@@ -6,6 +6,10 @@ any time without touching data; the backend must be single-sourced and tested;
 operations (courier, notifications, backups, monitoring) automated; then
 performance and growth features added on top.
 
+> **AIs/developers:** read `AGENTS.md` first — owner preferences (commit + push
+> after every change, phase-by-phase, simple communication, secrets rules)
+> and current status live there. Keep both files updated per phase.
+
 **Baseline today**
 
 - Two deployable packages: `poricroma-storefront/` (`poricroma.store`),
