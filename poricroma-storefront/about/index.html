@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poricroma - About Us</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="style.css?v=1.7">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <style>
+        #otherpages a {
+            position: relative;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        #otherpages a.active-nav {
+            color: #0055b8 !important;
+            font-weight: 700 !important;
+        }
+        #otherpages a.active-nav::after {
+            content: '' !important;
+            position: absolute !important;
+            left: 0 !important;
+            bottom: -2px !important;
+            width: 100% !important;
+            height: 3px !important;
+            background-color: #0055b8 !important;
+            border-radius: 2px !important;
+            box-shadow: 0 2px 5px rgba(0, 85, 184, 0.35) !important;
+            display: block !important;
+        }
+    </style>
+    <script>
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('in-iframe');
+        }
+    </script>
+</head>
+<body>
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+
+        <nav id="otherpages">
+            <a href="/watches/">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/" class="active-nav">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <div class="trust-strip">
+        <div class="trust-container">
+            <div class="trust-item"><span class="trust-icon">&#10003;</span><span id="about_trust_badge_1">100% Genuine Certificate</span></div>
+            <div class="trust-dot">&bull;</div>
+            <div class="trust-item"><span class="trust-icon">&#10003;</span><span id="about_trust_badge_2">1-Year Official Warranty</span></div>
+            <div class="trust-dot">&bull;</div>
+            <div class="trust-item"><span class="trust-icon">&#10003;</span><span id="about_trust_badge_3">Cash on Delivery All Over Bangladesh</span></div>
+        </div>
+    </div>
+    <script>
+        if (window.self === window.top) {
+            const ts = document.currentScript.previousElementSibling;
+            if (ts && ts.classList.contains('trust-strip')) ts.remove();
+        }
+    </script>
+
+    <main class="about-page">
+        <section class="about-hero">
+            <div class="hero-media">
+                <img src="/about/images/poricroma-story.jpg" alt="Poricroma story timepiece">
+            </div>
+            <div class="hero-overlay">
+                <div class="about-hero-copy">
+                    <span class="section-kicker">THE PORICROMA STORY &nbsp;/&nbsp; BANGLADESH</span>
+                    <h1>Precision on the outside.<br><em>Conviction on the inside.</em></h1>
+                    <p class="hero-lede">Poricroma curates, verifies and delivers dependable watches at honest prices — a quieter kind of confidence for everyday wear.</p>
+                    <a href="/watches/" class="pill-cta">Explore the collection <span class="cta-arrow">&rarr;</span></a>
+                </div>
+                <div class="hero-spec-card">
+                    <span class="spec-label">ESTABLISHED</span>
+                    <strong>Bangladesh</strong>
+                    <span class="spec-value">Nationwide delivery &middot; COD</span>
+                </div>
+            </div>
+        </section>
+        <div class="hero-metrics">
+            <div class="metric"><strong>100%</strong><span>Genuine timepieces</span></div>
+            <div class="metric"><strong>1 Year</strong><span>Official warranty</span></div>
+            <div class="metric"><strong>64</strong><span>Districts served via COD</span></div>
+            <div class="metric"><strong>0</strong><span>Compromises on trust</span></div>
+        </div>
+
+        <section class="about-section story-section">
+            <div class="section-heading">
+                <span class="section-kicker">01 &nbsp;/&nbsp; OUR STORY</span>
+                <h2>Built for the way<br>Bangladesh moves.</h2>
+            </div>
+            <div class="story-copy">
+                <p>Poricroma began as a small curated desk for people who wanted a dependable watch without the guesswork. Every order was checked by hand and every delivery treated as a promise kept.</p>
+                <p>We still work with trusted makers, publish the specifications that matter, and deliver across Bangladesh with cash on delivery. The storefront has grown; the standard has not.</p>
+                <span class="story-note">Checked against the reference, never the assumption.</span>
+            </div>
+        </section>
+
+        <section class="about-section craft-section">
+            <div class="section-heading wide">
+                <span class="section-kicker">02 &nbsp;/&nbsp; CRAFTSMANSHIP PHILOSOPHY</span>
+                <h2>Three steps. One standard.</h2>
+                <p>Our process is deliberately simple and deliberately strict.</p>
+            </div>
+            <div class="craft-grid">
+                <article class="bento-card bento-card--large">
+                    <div class="bento-media">
+                        <img src="/watches/images/watch-minimalist.jpg" alt="Minimalist Poricroma timepiece">
+                    </div>
+                    <div class="bento-content">
+                        <span class="bento-index">01 / Source</span>
+                        <h3>Source with intent</h3>
+                        <p>We select references from established makers. Only watches with the build and finishing to justify a place in the catalog make it in.</p>
+                        <span class="bento-tag">CURATED CATALOG</span>
+                    </div>
+                </article>
+                <article class="bento-card bento-card--dark">
+                    <div class="bento-media">
+                        <img src="/watches/images/casio-1302-blue-detail.jpg" alt="Close detail of a verified Casio timepiece">
+                    </div>
+                    <div class="bento-content">
+                        <span class="bento-index">02 / Verify</span>
+                        <h3>Verify before listing</h3>
+                        <p>Certificate, warranty and technical data are checked before the product card goes live.</p>
+                        <a href="/watches/" class="bento-link">View verified catalog <span aria-hidden="true">&rarr;</span></a>
+                    </div>
+                </article>
+                <article class="bento-card bento-card--light">
+                    <div class="bento-media">
+                        <img src="/watches/images/casio-2100-green-angle.jpg" alt="Poricroma watch prepared for nationwide delivery">
+                    </div>
+                    <div class="bento-content">
+                        <span class="bento-index">03 / Deliver</span>
+                        <h3>Deliver with care</h3>
+                        <p>Packed securely, shipped nationwide, paid for on arrival. Cash on delivery keeps the purchase simple.</p>
+                        <span class="bento-tag">COD NATIONWIDE</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="about-section standard-section">
+            <div class="section-heading">
+                <span class="section-kicker">03 &nbsp;/&nbsp; OUR STANDARD</span>
+                <h2>What every timepiece carries.</h2>
+            </div>
+            <div class="standard-table-wrap">
+                <div class="standard-table-head"><span>Field</span><span>Poricroma standard</span></div>
+                <table class="standard-table">
+                    <tbody>
+                        <tr><td>Authenticity</td><td>100% Genuine Certificate with every order</td></tr>
+                        <tr><td>Warranty</td><td>1-Year Official Warranty on every watch</td></tr>
+                        <tr><td>Movement</td><td>Automatic (mechanical) or quartz, clearly stated</td></tr>
+                        <tr><td>Case &amp; crystal</td><td>Diameter, thickness and glass type published in full</td></tr>
+                        <tr><td>Water resistance</td><td>Rated in metres / ATM on every product card</td></tr>
+                        <tr><td>Strap</td><td>Leather, stainless link, Milanese mesh or silicon</td></tr>
+                        <tr><td>Payment</td><td>Cash on Delivery anywhere in Bangladesh</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="about-section warranty-section">
+            <div class="section-heading">
+                <span class="section-kicker">04 &nbsp;/&nbsp; WARRANTY TERMS</span>
+                <h2>Covered, clearly.</h2>
+            </div>
+            <div class="warranty-list">
+                <details open>
+                    <summary>Coverage period</summary>
+                    <p>Every Poricroma watch carries a 1-Year Official Warranty from the order date. Keep your order confirmation and genuine certificate for any claim.</p>
+                </details>
+                <details>
+                    <summary>What is covered</summary>
+                    <p>Manufacturing defects in movement, dial, hands, crystal and case under normal use. We repair or replace in line with the manufacturer's policy.</p>
+                </details>
+                <details>
+                    <summary>How to claim</summary>
+                    <p>Contact us with your Order ID, reference and a short description. We will guide you through inspection and next steps within two working days.</p>
+                </details>
+                <details>
+                    <summary>What is not covered</summary>
+                    <p>Accidental damage, water entry past the stated rating, normal strap and glass wear, unauthorized repairs, and quartz battery replacement.</p>
+                </details>
+            </div>
+        </section>
+
+        <section class="about-cta">
+            <div class="about-cta-inner">
+                <div>
+                    <span class="section-kicker">THE COLLECTION AWAITS</span>
+                    <h2>Find the watch that fits your day.</h2>
+                    <p>Verified specifications, honest prices, and delivery to your door.</p>
+                </div>
+                <a href="/watches/" class="pill-cta light">Shop all watches <span class="cta-arrow">&rarr;</span></a>
+            </div>
+        </section>
+    </main>
+
+    <footer class="about-footer">
+        <a href="/home/" class="footer-logo"><img src="/home/images/logo.svg" width="150" height="70" alt="Poricroma"></a>
+        <nav class="footer-nav">
+            <a href="/watches/">Watches</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/cart/">Cart</a>
+        </nav>
+        <span class="footer-copy">&copy; 2026 Poricroma. Precision you can trust.</span>
+    </footer>
+
+    <script>
+        const hamburgerBtn = document.getElementById('hamburger');
+        const navMenu = document.getElementById('otherpages');
+        const cartCountBadge = document.getElementById('cart_count');
+
+        function setNavMenu(open) {
+            if (!hamburgerBtn || !navMenu) return;
+            hamburgerBtn.classList.toggle('active', open);
+            navMenu.classList.toggle('active', open);
+            hamburgerBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        if (hamburgerBtn && navMenu) {
+            hamburgerBtn.addEventListener('click', () => setNavMenu(!navMenu.classList.contains('active')));
+            hamburgerBtn.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    hamburgerBtn.click();
+                }
+            });
+            navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setNavMenu(false)));
+            document.addEventListener('click', (event) => {
+                if (!navMenu.contains(event.target) && !hamburgerBtn.contains(event.target)) setNavMenu(false);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') setNavMenu(false);
+            });
+        }
+
+        function updateCartBadge() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                const totalItems = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                if (cartCountBadge) {
+                    cartCountBadge.textContent = totalItems;
+                    cartCountBadge.style.display = totalItems > 0 ? 'inline-flex' : 'none';
+                }
+            } catch (e) {
+                if (cartCountBadge) cartCountBadge.textContent = '0';
+            }
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'poricroma_cart') updateCartBadge();
+        });
+
+        window.addEventListener('message', (e) => {
+            if (e.origin !== window.location.origin || window.parent === window || e.source !== window.parent) return;
+            if (e.data && e.data.type === 'PORICROMA_CART_UPDATED') updateCartBadge();
+        });
+
+        function syncIframeHeight() {
+            if (window.self !== window.top) {
+                setTimeout(() => {
+                    const h = Math.max(
+                        document.documentElement.scrollHeight,
+                        document.body.scrollHeight
+                    );
+                    window.parent.postMessage({ type: 'PORICROMA_RESIZE', height: h }, window.location.origin);
+                }, 60);
+            }
+        }
+
+        window.addEventListener('load', syncIframeHeight);
+        window.addEventListener('resize', syncIframeHeight);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(syncIframeHeight);
+        }
+
+        if (window.self !== window.top) {
+            document.querySelectorAll('a[href^="/"]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const target = link.getAttribute('href');
+                    if (target && !target.startsWith('#') && !target.startsWith('javascript:')) {
+                        e.preventDefault();
+                        window.top.location.href = target;
+                    }
+                });
+            });
+            new MutationObserver(syncIframeHeight).observe(document.body, {
+                childList: true,
+                subtree: true,
+                attributes: true
+            });
+        }
+
+        async function syncAboutContent() {
+            const setMultilineText = (element, value) => {
+                if (!element) return;
+                const decoder = document.createElement('textarea');
+                decoder.innerHTML = String(value || '')
+                    .replace(/<br\s*\/?>/gi, '\n')
+                    .replace(/<[^>]*>/g, '');
+                element.textContent = '';
+                decoder.value.split(/\r?\n/).forEach((line, index) => {
+                    if (index) element.appendChild(document.createElement('br'));
+                    element.appendChild(document.createTextNode(line));
+                });
+            };
+            try {
+                const res = await fetch('/api/site-content');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !data.content) return;
+                const { about, contact } = data.content;
+
+                if (about) {
+                    const h2 = document.querySelector('.story-section h2');
+                    if (h2 && about.headline) setMultilineText(h2, about.headline);
+                    const pTags = document.querySelectorAll('.story-copy p');
+                    if (pTags[0] && about.story_p1) pTags[0].textContent = about.story_p1;
+                    if (pTags[1] && about.story_p2) pTags[1].textContent = about.story_p2;
+
+                    if (about.warranty_terms) {
+                        const warrantyDetails = document.querySelectorAll('.warranty-list details p');
+                        if (warrantyDetails[0]) warrantyDetails[0].textContent = about.warranty_terms;
+                    }
+                    if (Array.isArray(about.trust_badges)) {
+                        about.trust_badges.slice(0, 3).forEach((badge, index) => {
+                            const el = document.getElementById('about_trust_badge_' + (index + 1));
+                            if (el && badge) el.textContent = badge;
+                        });
+                    }
+                }
+            } catch (err) {}
+        }
+        syncAboutContent();
+
+        updateCartBadge();
+        syncIframeHeight();
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

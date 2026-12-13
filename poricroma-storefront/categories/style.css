@@ -1,0 +1,378 @@
+/* Poricroma Categories - Sport-Luxury Ruixen Coverflow (#0251B0 / #D1FF42 / #C7D1DD / #090C12 / #FFFFFF) */
+html:not(.in-iframe) body {
+  background-color: #f2f5f9;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(2, 81, 176, 0.10) 0%, transparent 40%),
+    radial-gradient(circle at 88% 18%, rgba(209, 255, 66, 0.15) 0%, transparent 32%),
+    linear-gradient(180deg, #ffffff 0%, #eef2f7 52%, #e3e9f2 100%);
+  background-attachment: fixed;
+}
+
+html.in-iframe,
+html.in-iframe body {
+  overflow: hidden !important;
+  min-height: auto !important;
+  background: transparent !important;
+  background-image: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html.in-iframe .topstrip {
+  display: none !important;
+}
+
+html.in-iframe .categories-page {
+  padding-top: 44px;
+  padding-bottom: 32px;
+}
+
+.categories-page {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 32px 16px 70px;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.categories-hero {
+  text-align: center;
+  padding: 16px 16px 8px;
+}
+
+.categories-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #090C12 0%, #152544 100%);
+  border: 1px solid rgba(209, 255, 66, 0.42);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .18em;
+  color: #D1FF42;
+  margin: 0 0 12px;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(9, 12, 18, 0.14);
+}
+
+.categories-hero h1 {
+  font-size: clamp(32px, 5vw, 54px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  margin: 0;
+  color: #090C12;
+  font-weight: 800;
+}
+
+.categories-hero p {
+  display: none;
+}
+
+/* Ruixen UI Coverflow Container */
+.ruixen-cf-container {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  position: relative;
+  user-select: none;
+  overflow: visible;
+}
+
+.ruixen-cf-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(340px, 44vw, 420px);
+  perspective: 1100px;
+  perspective-origin: center center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.ruixen-cf-viewport:active {
+  cursor: grabbing;
+}
+
+.ruixen-cf-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Coverflow Card */
+.ruixen-cf-card {
+  position: absolute;
+  width: clamp(210px, 24vw, 290px);
+  height: clamp(250px, 29vw, 350px);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #090C12 0%, #0d2244 65%, #0251B0 100%);
+  border: 1px solid rgba(199, 209, 221, 0.35);
+  box-shadow: 0 18px 45px -10px rgba(9, 12, 18, 0.24), 0 4px 14px -3px rgba(9, 12, 18, 0.12);
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+  overflow: hidden;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ruixen-cf-card.is-center {
+  box-shadow: 0 32px 75px -14px rgba(2, 81, 176, 0.44), 0 0 0 2px rgba(209, 255, 66, 0.45), 0 12px 30px -6px rgba(9, 12, 18, 0.25);
+  border-color: rgba(209, 255, 66, 0.65);
+}
+
+.ruixen-cf-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+
+/* Card Visual Media - Full Bleed Cover */
+.ruixen-cf-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ruixen-cf-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 25%;
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+.ruixen-cf-card.is-center:hover .ruixen-cf-media img {
+  transform: scale(1.05);
+}
+
+/* Gradient Vignette over Card */
+.ruixen-cf-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0) 40%, rgba(15, 23, 42, 0.8) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Floating Badge at Top-Left of Card (Removed per user preference) */
+.ruixen-cf-badge {
+  display: none !important;
+}
+
+/* Card Bottom Label */
+.ruixen-cf-card-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 16px 18px;
+  z-index: 3;
+  color: #ffffff;
+}
+
+.ruixen-cf-card-kicker {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  margin-bottom: 2px;
+}
+
+.ruixen-cf-card-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+  color: #ffffff;
+  line-height: 1.15;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+/* Synchronized Caption / CTA Button Underneath */
+.ruixen-cf-caption {
+  margin-top: 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 580px;
+  padding: 0 16px;
+  min-height: auto;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.ruixen-cf-caption-kicker,
+.ruixen-cf-caption-title,
+.ruixen-cf-caption-desc {
+  display: none !important;
+}
+
+.ruixen-cf-caption-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ruixen-cf-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #0251B0 0%, #013375 100%);
+  color: #ffffff;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 22px rgba(2, 81, 176, 0.30);
+  transition: all 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ruixen-cf-cta-btn:hover {
+    background: linear-gradient(135deg, #0360CE 0%, #0251B0 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(2, 81, 176, 0.38), 0 0 0 2px rgba(209, 255, 66, 0.45);
+    color: #ffffff;
+  }
+
+  .ruixen-cf-cta-btn:hover svg {
+    transform: translateX(3px);
+  }
+}
+
+.ruixen-cf-cta-btn svg {
+  width: 15px;
+  height: 15px;
+  transition: transform 0.2s ease;
+}
+
+/* Navigation Buttons */
+.ruixen-cf-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 242, 247, 0.92) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid #C7D1DD;
+  color: #090C12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(9, 12, 18, 0.12);
+  z-index: 120;
+  transition: all 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ruixen-cf-nav:hover {
+    background: linear-gradient(135deg, #0251B0 0%, #013375 100%);
+    border-color: #D1FF42;
+    transform: translateY(-50%) scale(1.08);
+    box-shadow: 0 12px 30px rgba(2, 81, 176, 0.30);
+    color: #D1FF42;
+  }
+}
+
+.ruixen-cf-prev {
+  left: 24px;
+}
+
+.ruixen-cf-next {
+  right: 24px;
+}
+
+.ruixen-cf-nav svg {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+/* Dots Pagination */
+.ruixen-cf-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 18px;
+}
+
+.ruixen-cf-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 0;
+  background: #C7D1DD;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ruixen-cf-dot.active {
+  width: 24px;
+  background: linear-gradient(90deg, #0251B0 0%, #D1FF42 100%);
+  box-shadow: 0 2px 10px rgba(2, 81, 176, 0.35);
+}
+
+/* Responsive Rules */
+@media (max-width: 900px) {
+  .ruixen-cf-viewport {
+    height: 360px;
+  }
+  .ruixen-cf-prev { left: 10px; }
+  .ruixen-cf-next { right: 10px; }
+}
+
+@media (max-width: 640px) {
+  .categories-page,
+  html.in-iframe .categories-page {
+    padding: 24px 12px 26px;
+  }
+  .ruixen-cf-viewport {
+    height: 310px;
+  }
+  .ruixen-cf-nav {
+    width: 36px;
+    height: 36px;
+  }
+  .ruixen-cf-nav svg {
+    width: 16px;
+    height: 16px;
+  }
+  .ruixen-cf-prev { left: 4px; }
+  .ruixen-cf-next { right: 4px; }
+  .ruixen-cf-caption {
+    margin-top: 14px;
+    min-height: auto;
+  }
+}

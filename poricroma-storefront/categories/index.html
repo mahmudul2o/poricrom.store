@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poricroma - Categories</title>
+  <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+  <style>
+    /* Immediate inline defense: hide topstrip instantly when in an iframe */
+    html.in-iframe .topstrip,
+    html.in-iframe header.topstrip {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0 !important;
+      min-height: 0 !important;
+      max-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    html.in-iframe,
+    html.in-iframe body {
+      overflow: hidden !important;
+      min-height: auto !important;
+      background: transparent !important;
+      background-image: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+  </style>
+  <script>
+    if (window.self !== window.top || location.search.includes('embed=1')) {
+      document.documentElement.classList.add('in-iframe');
+    }
+  </script>
+  <link rel="stylesheet" href="/home/style.css?v=4.6">
+  <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+  <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+  <link rel="stylesheet" href="/categories/style.css?v=7">
+  <link href="/shared/fonts.css" rel="stylesheet">
+</head>
+<body>
+  <header class="topstrip">
+    <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false"><span></span><span></span><span></span></div>
+    <a href="/home/" class="logo-link"><img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma"></a>
+    <nav id="otherpages">
+      <a href="/watches/">Watches</a>
+      <a href="/categories/" class="active-nav">Categories</a>
+      <a href="/tracking/">Order Tracking</a>
+      <a href="/about/">About Us</a>
+    </nav>
+    <a href="/cart/" class="cart-link" aria-label="View Shopping Cart"><div class="cart-icon-wrapper"><img id="cart_icon" src="/home/images/cart.png" alt="Cart"><span id="cart_count" class="cart-badge">0</span></div></a>
+  </header>
+  <script>
+    if (window.self !== window.top || location.search.includes('embed=1')) {
+      const ts = document.currentScript.previousElementSibling;
+      if (ts && ts.classList.contains('topstrip')) {
+        ts.remove();
+      }
+    }
+  </script>
+
+  <main class="categories-page">
+    <section class="categories-hero">
+      <p class="categories-kicker">CURATED COLLECTIONS</p>
+      <h1>Shop by Category</h1>
+    </section>
+
+    <!-- Ruixen UI Inspired Coverflow Carousel -->
+    <section class="ruixen-cf-container" aria-label="Category Coverflow Showcase" id="ruixen_cf_container">
+      <div class="ruixen-cf-viewport" id="ruixen_stage">
+        <button class="ruixen-cf-nav ruixen-cf-prev" id="cf_prev" aria-label="Previous Category">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <div class="ruixen-cf-track" id="coverflow_track"></div>
+        <button class="ruixen-cf-nav ruixen-cf-next" id="cf_next" aria-label="Next Category">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+
+      <!-- Pagination Dots (Indicators) -->
+      <div class="ruixen-cf-dots" id="cf_dots" aria-label="Category pagination"></div>
+
+      <!-- Synchronized Caption Block Underneath -->
+      <div class="ruixen-cf-caption" id="cf_caption" aria-live="polite">
+        <div class="ruixen-cf-caption-actions">
+          <a href="/home/categories/casio" class="ruixen-cf-cta-btn" id="caption_btn">
+            <span>Explore Collection</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function(){
+      'use strict';
+      const stage = document.getElementById('ruixen_stage');
+      const track = document.getElementById('coverflow_track');
+      const dotsWrap = document.getElementById('cf_dots');
+      const prevBtn = document.getElementById('cf_prev');
+      const nextBtn = document.getElementById('cf_next');
+
+      const captionKicker = document.getElementById('caption_kicker');
+      const captionTitle = document.getElementById('caption_title');
+      const captionDesc = document.getElementById('caption_desc');
+      const captionBtn = document.getElementById('caption_btn');
+      const captionBlock = document.getElementById('cf_caption');
+
+      let items = [];
+      let pos = 0;
+      let targetPos = 0;
+      let lastReportedIndex = -1;
+      let isDragging = false;
+      let hasDragged = false;
+      let dragMovedAt = 0;
+      let activePointerId = null;
+      let startX = 0;
+      let startPos = 0;
+      let velocity = 0;
+      let lastX = 0;
+      let lastTime = 0;
+      let animFrame = null;
+      let autoTimer = null;
+
+      function navigateTo(url){
+        if(!url) return;
+        if(window.self !== window.top){
+          window.top.location.href = url;
+        } else {
+          window.location.href = url;
+        }
+      }
+
+      function escapeHtml(v){ return String(v||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+      function getCart(){ try{return JSON.parse(localStorage.getItem('poricroma_cart')||'[]')}catch(_){return []} }
+      function updateCartBadge(){ const c=getCart().reduce((s,i)=>s+Number(i.quantity||0),0); const b=document.getElementById('cart_count'); if(b){b.textContent=c;b.style.display=c>0?'flex':'none';}}
+      updateCartBadge(); window.addEventListener('storage',e=>{if(e.key==='poricroma_cart')updateCartBadge();});
+
+      // Mobile navbar
+      const hamburger = document.getElementById('hamburger');
+      const nav = document.getElementById('otherpages');
+      function setNav(open){ if(!hamburger||!nav)return; hamburger.classList.toggle('active',open); nav.classList.toggle('active',open); hamburger.setAttribute('aria-expanded',String(open)); }
+      if (hamburger && nav) {
+        hamburger.addEventListener('click',()=>setNav(!nav.classList.contains('active')));
+        hamburger.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setNav(!nav.classList.contains('active'));}});
+        nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setNav(false)));
+        document.addEventListener('click',e=>{if(!nav.contains(e.target)&&!hamburger.contains(e.target))setNav(false);});
+      }
+
+      // Navigate top window for links when embedded in iframe
+      if(window.self !== window.top){
+        document.querySelectorAll('a[href^="/"]').forEach(link => {
+          link.addEventListener('click', (e) => {
+            const target = link.getAttribute('href');
+            if(target && !target.startsWith('#') && !target.startsWith('javascript:')){
+              e.preventDefault();
+              navigateTo(target);
+            }
+          });
+        });
+      }
+
+      if(captionBtn){
+        captionBtn.addEventListener('click', (e) => {
+          if(window.self !== window.top){
+            e.preventDefault();
+            navigateTo(captionBtn.getAttribute('href'));
+          }
+        });
+      }
+
+      function getCardStep(){
+        const w = window.innerWidth;
+        if(w < 640) return 120;
+        if(w < 1024) return 165;
+        return 210;
+      }
+
+      function updateCardTransforms(){
+        if(!items.length) return;
+        const count = items.length;
+        const cardStep = getCardStep();
+        const cards = track.children;
+
+        const normalizedCenter = Math.round(pos);
+        const centerIndex = ((normalizedCenter % count) + count) % count;
+
+        if(centerIndex !== lastReportedIndex){
+          lastReportedIndex = centerIndex;
+          updateCaption(centerIndex);
+          updateDots(centerIndex);
+        }
+
+        for(let i=0; i<count; i++){
+          const card = cards[i];
+          if(!card) continue;
+
+          let offset = ((i - pos) % count + count) % count;
+          if(offset > count / 2) offset -= count;
+          if(offset < -count / 2) offset += count;
+
+          const abs = Math.abs(offset);
+          const isCenter = abs < 0.45;
+
+          // Ruixen UI falloff: Math.pow(distance, 0.56)
+          const falloff = Math.pow(abs, 0.56);
+
+          // Reversed perspective: outer edge swings forward
+          const ry = - Math.sign(offset) * falloff * 38;
+          const tz = - falloff * 140;
+          const tx = offset * cardStep;
+          const scale = Math.max(0.68, 1 - abs * 0.08);
+
+          // Seam fade
+          const maxVisible = Math.min(count / 2, 3.8);
+          let opacity = 1;
+          if(abs > maxVisible - 1){
+            opacity = Math.max(0, 1 - (abs - (maxVisible - 1)));
+          }
+
+          const zIndex = Math.round(100 - abs * 10);
+
+          card.style.transform = `translateX(${tx.toFixed(1)}px) translateZ(${tz.toFixed(1)}px) rotateY(${ry.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+          card.style.opacity = opacity.toFixed(2);
+          card.style.zIndex = zIndex;
+          card.style.pointerEvents = opacity <= 0.05 ? 'none' : 'auto';
+          card.classList.toggle('is-center', isCenter);
+          const cardLink = card.querySelector('.ruixen-cf-link');
+          if(cardLink) cardLink.tabIndex = isCenter ? 0 : -1;
+        }
+      }
+
+      function updateCaption(index){
+        const cat = items[index];
+        if(!cat || !captionBlock) return;
+
+        captionBlock.style.opacity = '0.35';
+        captionBlock.style.transform = 'translateY(4px)';
+
+        requestAnimationFrame(()=>{
+          const orderNum = String(index + 1).padStart(2, '0');
+          const totalNum = String(items.length).padStart(2, '0');
+          const matchLabel = cat.matchType === 'brand' ? 'Brand Series' : (cat.matchType === 'category' ? 'Movement / Style' : 'Collection');
+
+          if(captionKicker) captionKicker.textContent = `${matchLabel} • ${orderNum} / ${totalNum}`;
+          if(captionTitle) captionTitle.textContent = cat.name;
+          if(captionDesc) captionDesc.textContent = cat.description || 'Explore our exquisite timepiece collection.';
+          if(captionBtn) {
+            captionBtn.href = '/home/categories/' + encodeURIComponent(cat.slug);
+            const span = captionBtn.querySelector('span');
+            if(span) span.textContent = `Explore ${cat.name}`;
+          }
+
+          captionBlock.style.opacity = '1';
+          captionBlock.style.transform = 'translateY(0)';
+        });
+      }
+
+      function updateDots(index){
+        const dots = dotsWrap.children;
+        for(let i=0; i<dots.length; i++){
+          dots[i].classList.toggle('active', i === index);
+        }
+      }
+
+      function buildDOM(){
+        if(!items.length){
+          track.innerHTML = '<div style="color:#64748b;padding:40px;text-align:center;">No categories available yet.</div>';
+          dotsWrap.innerHTML = '';
+          return;
+        }
+
+        track.innerHTML = items.map((cat, i)=>{
+          const img = cat.image || '/watches/images/watch-classic.jpg';
+          const matchLabel = cat.matchType === 'brand' ? 'Brand' : (cat.matchType === 'category' ? 'Style' : 'Series');
+          const href = '/home/categories/' + encodeURIComponent(cat.slug);
+          return `<article class="ruixen-cf-card" data-index="${i}">
+            <a class="ruixen-cf-link" href="${href}" draggable="false" aria-label="Explore ${escapeHtml(cat.name)}">
+              <div class="ruixen-cf-media">
+                <img src="${escapeHtml(img)}" alt="${escapeHtml(cat.name)}" loading="lazy" draggable="false">
+                <div class="ruixen-cf-overlay"></div>
+              </div>
+              <div class="ruixen-cf-card-info">
+                <div class="ruixen-cf-card-kicker">${escapeHtml(matchLabel)}</div>
+                <h3 class="ruixen-cf-card-title">${escapeHtml(cat.name)}</h3>
+              </div>
+            </a>
+          </article>`;
+        }).join('');
+
+        dotsWrap.innerHTML = items.map((_, i)=>
+          `<button class="ruixen-cf-dot ${i===0?'active':''}" data-index="${i}" aria-label="Go to category ${i+1}"></button>`
+        ).join('');
+
+        // Card click handling: only the top (center) thumbnail opens the category page;
+        // side thumbnails rotate smoothly to the top.
+        track.querySelectorAll('.ruixen-cf-card').forEach(card=>{
+          card.addEventListener('click', (e)=>{
+            e.preventDefault();
+            if(performance.now() - dragMovedAt < 180){
+              return;
+            }
+            const idx = Number(card.dataset.index);
+            if(card.classList.contains('is-center')){
+              navigateTo('/home/categories/' + encodeURIComponent(items[idx].slug));
+              return;
+            }
+            const count = items.length;
+            let offset = ((idx - targetPos) % count + count) % count;
+            if(offset > count / 2) offset -= count;
+            if(offset < -count / 2) offset += count;
+            targetPos += offset;
+            scheduleCardAnimation();
+            restartAuto();
+          });
+        });
+
+        dotsWrap.querySelectorAll('.ruixen-cf-dot').forEach(dot=>{
+          dot.addEventListener('click', ()=>{
+            const idx = Number(dot.dataset.index);
+            const count = items.length;
+            let offset = ((idx - targetPos) % count + count) % count;
+            if(offset > count / 2) offset -= count;
+            if(offset < -count / 2) offset += count;
+            targetPos += offset;
+            scheduleCardAnimation();
+            restartAuto();
+          });
+        });
+
+        syncIframeHeight();
+      }
+
+      function scheduleCardAnimation(){
+        if(animFrame === null) animFrame = requestAnimationFrame(loop);
+      }
+
+      function loop(){
+        animFrame = null;
+        if(!items.length) return;
+        if(!isDragging){
+          const diff = targetPos - pos;
+          if(Math.abs(diff) >= 0.001){
+            pos += diff * 0.14;
+            if(Math.abs(diff) < 0.001) pos = targetPos;
+          }
+        }
+        updateCardTransforms();
+        if(!isDragging && Math.abs(targetPos - pos) >= 0.001){
+          scheduleCardAnimation();
+        }
+      }
+
+      function next(e){
+        if(e && e.stopPropagation) e.stopPropagation();
+        targetPos += 1;
+        scheduleCardAnimation();
+        restartAuto();
+      }
+      function prev(e){
+        if(e && e.stopPropagation) e.stopPropagation();
+        targetPos -= 1;
+        scheduleCardAnimation();
+        restartAuto();
+      }
+
+      ['pointerdown', 'mousedown'].forEach(evt => {
+        if(prevBtn) prevBtn.addEventListener(evt, e => e.stopPropagation());
+        if(nextBtn) nextBtn.addEventListener(evt, e => e.stopPropagation());
+      });
+
+      prevBtn && prevBtn.addEventListener('click', prev);
+      nextBtn && nextBtn.addEventListener('click', next);
+
+      document.addEventListener('keydown', e=>{
+        if(e.key === 'ArrowLeft') prev();
+        if(e.key === 'ArrowRight') next();
+      });
+
+      function onPointerDown(e){
+        if(e.target.closest && e.target.closest('.ruixen-cf-nav')) return;
+        if(typeof e.button === 'number' && e.button !== 0) return;
+        isDragging = true;
+        hasDragged = false;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        lastX = e.clientX;
+        startPos = pos;
+        velocity = 0;
+        lastTime = performance.now();
+      }
+
+      function onPointerMove(e){
+        if(!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        const totalDx = e.clientX - startX;
+        if(!hasDragged){
+          if(Math.abs(totalDx) < 12) return;
+          hasDragged = true;
+          clearInterval(autoTimer);
+          try {
+            if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+          } catch (_) {}
+        }
+        const now = performance.now();
+        const dt = Math.max(1, now - lastTime);
+        const dx = e.clientX - lastX;
+
+        velocity = dx / dt;
+        lastX = e.clientX;
+        lastTime = now;
+
+        const cardStep = getCardStep();
+        targetPos = startPos - (totalDx / cardStep);
+        pos = targetPos;
+        scheduleCardAnimation();
+      }
+
+      function onPointerUp(e){
+        if(!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
+        const wasDragged = hasDragged;
+        isDragging = false;
+        hasDragged = false;
+        if(activePointerId !== null){
+          try {
+            if (stage.releasePointerCapture && stage.hasPointerCapture && stage.hasPointerCapture(activePointerId)) {
+              stage.releasePointerCapture(activePointerId);
+            }
+          } catch (_) {}
+          activePointerId = null;
+        }
+        if(wasDragged){
+          dragMovedAt = performance.now();
+          const throwAmount = Math.max(-1.8, Math.min(1.8, velocity * -14));
+          targetPos = Math.round(pos + throwAmount);
+          scheduleCardAnimation();
+          restartAuto();
+        }
+      }
+
+      stage.addEventListener('dragstart', e => e.preventDefault());
+      stage.addEventListener('pointerdown', onPointerDown);
+      stage.addEventListener('pointermove', onPointerMove);
+      stage.addEventListener('pointerup', onPointerUp);
+      stage.addEventListener('pointercancel', onPointerUp);
+      stage.addEventListener('pointerenter', () => clearInterval(autoTimer));
+      stage.addEventListener('pointerleave', () => restartAuto());
+
+      function restartAuto(){
+        clearInterval(autoTimer);
+        autoTimer = setInterval(next, 5000);
+      }
+
+      function syncIframeHeight() {
+        if (window.self !== window.top) {
+          setTimeout(() => {
+            const page = document.querySelector('.categories-page');
+            const h = page
+              ? Math.ceil(page.getBoundingClientRect().height)
+              : Math.max(
+                  document.documentElement ? document.documentElement.scrollHeight : 0,
+                  document.body ? document.body.scrollHeight : 0
+                );
+            window.parent.postMessage({ type: 'PORICROMA_RESIZE', height: h }, window.location.origin);
+          }, 60);
+        }
+      }
+
+      window.addEventListener('load', syncIframeHeight);
+      window.addEventListener('resize', () => {
+        updateCardTransforms();
+        syncIframeHeight();
+      }, { passive: true });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncIframeHeight);
+      }
+      if (window.self !== window.top) {
+        new MutationObserver(syncIframeHeight).observe(document.body, { childList: true, subtree: true });
+      }
+
+      async function load(){
+        try{
+          const res = await fetch('/api/categories', {cache: 'no-store'});
+          const data = await res.json();
+          items = (data.categories || []).filter(c => c && c.enabled !== false).sort((a,b)=>(a.order||0)-(b.order||0));
+        }catch(_){
+          items = [];
+        }
+
+        buildDOM();
+        pos = 0;
+        targetPos = 0;
+        lastReportedIndex = -1;
+        updateCardTransforms();
+        restartAuto();
+        syncIframeHeight();
+      }
+
+      load();
+
+      window.addEventListener('storage', e=>{ if(e.key === 'poricroma_categories_sync') load(); });
+      if(window.BroadcastChannel){
+        try{
+          const bc = new BroadcastChannel('poricroma_sync');
+          bc.onmessage = e => { if(e.data && e.data.type === 'CATEGORIES_UPDATED') load(); };
+        }catch(_){}
+      }
+    })();
+  </script>
+  <script src="/shared/branding.js?v=1"></script>
+  <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

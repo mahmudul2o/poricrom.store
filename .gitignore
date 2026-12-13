@@ -1,0 +1,43 @@
+# Secrets & environment (never commit real credentials)
+.env
+.env.*
+!.env.example
+**/.customer_key_secret
+poricroma_private/
+
+# Live runtime data: DB + JSON mirrors stay on the server only.
+# The static Bangladesh reference dataset is tracked explicitly.
+poricroma-storefront/data/*
+poricroma-admin/data/*
+!poricroma-storefront/data/bangladesh-addresses.json
+!poricroma-storefront/data/.htaccess
+!poricroma-admin/data/.htaccess
+
+# Uploaded media contents (keep placeholders + access rules only)
+poricroma-storefront/uploads/*
+poricroma-admin/uploads/*
+!poricroma-storefront/uploads/.gitkeep
+!poricroma-storefront/uploads/.htaccess
+!poricroma-admin/uploads/.gitkeep
+!poricroma-admin/uploads/.htaccess
+
+# Generated deploy archives
+*.zip
+
+# SQLite runtime files, logs, temp upload staging
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+*.tmp.*
+.pc-*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~

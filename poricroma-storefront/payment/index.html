@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Complete Payment · Poricroma</title>
+    <link rel="icon" href="/home/images/icon.svg" type="image/svg+xml">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <style>
+        :root {
+            --blue: #0251B0;
+            --blue-dark: #013375;
+            --blue-tint: #eaf1fb;
+            --volt: #D1FF42;
+            --silver: #C7D1DD;
+            --ink: #090C12;
+            --muted: #556275;
+            --line: #C7D1DD;
+            --bg: #f2f5f9;
+            --danger: #d90429;
+            --warn: #8a5a00;
+            --ok: #047857;
+            --zinipay: #166534;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(2, 81, 176, 0.10) 0%, transparent 40%),
+                radial-gradient(circle at 88% 14%, rgba(209, 255, 66, 0.15) 0%, transparent 32%),
+                linear-gradient(180deg, #ffffff 0%, #eef2f7 48%, #e3e9f2 100%);
+            background-attachment: fixed;
+            color: var(--ink);
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        .pay-topstrip {
+            height: 64px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 247, 251, 0.94) 100%);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--silver);
+            box-shadow: 0 6px 18px rgba(9, 12, 18, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 0 5%;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .pay-topstrip img { height: 40px; width: auto; object-fit: contain; }
+        .secure-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            white-space: nowrap;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .1em;
+            color: var(--volt);
+            background: linear-gradient(135deg, #090C12 0%, #152544 100%);
+            border: 1px solid rgba(209, 255, 66, 0.42);
+            border-radius: 999px;
+            padding: 8px 13px;
+            box-shadow: 0 4px 12px rgba(9, 12, 18, 0.14);
+        }
+        .pay-wrap { max-width: 580px; margin: 0 auto; padding: 36px 16px calc(48px + env(safe-area-inset-bottom)); }
+        .pay-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(165deg, #ffffff 0%, #ffffff 70%, #eff3f8 100%);
+            border: 1px solid var(--silver);
+            border-radius: 22px;
+            padding: 34px 30px;
+            box-shadow: 0 22px 60px rgba(9, 12, 18, 0.10);
+        }
+        .pay-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #090C12 0%, #0251B0 56%, #D1FF42 100%);
+        }
+        .kicker { margin: 0 0 8px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+        h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 30px; line-height: 1.16; margin: 0 0 8px; }
+        h2 { font-size: 13px; font-weight: 800; letter-spacing: .02em; margin: 0 0 12px; }
+        .sub { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+        .amount-box {
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 30%, #ffffff 0%, #eef4fc 70%, #dce7f7 130%);
+            border: 1px solid var(--silver);
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .amount-box small { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+        .amount-box strong { display: block; font-size: 40px; line-height: 1.2; margin-top: 5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+        .detail-row { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+        .detail-row span { color: var(--muted); }
+        .detail-row strong { text-align: right; overflow-wrap: anywhere; }
+        .summary { margin-bottom: 26px; }
+        .section-title { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 800; margin: 0 0 14px; }
+        .section-title b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #0251B0 0%, #013375 100%); color: #fff; font-size: 11px; }
+
+        /* ZiniPay Featured Card */
+        .gateway-card {
+            background: linear-gradient(155deg, #ffffff 0%, #f4f7fc 100%);
+            border: 2px solid var(--blue);
+            border-radius: 18px;
+            padding: 22px 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 12px 30px rgba(2, 81, 176, .10);
+            position: relative;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .gateway-card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 16px 36px rgba(2, 81, 176, .16);
+            }
+        }
+        .gateway-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(135deg, #090C12 0%, #0251B0 100%);
+            color: var(--volt);
+            border: 1px solid rgba(209, 255, 66, 0.42);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 5px 11px;
+            border-radius: 999px;
+            margin-bottom: 12px;
+        }
+        .gateway-card h3 {
+            font-size: 17px;
+            font-weight: 800;
+            margin: 0 0 6px;
+            color: var(--ink);
+        }
+        .gateway-card p {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+            margin: 0 0 16px;
+        }
+        .gateway-brand-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+            padding: 10px 14px;
+            background: #fff;
+            border: 1px solid #dce6f5;
+            border-radius: 12px;
+        }
+        .gateway-brand-row img {
+            height: 22px;
+            width: auto;
+            object-fit: contain;
+        }
+        .brand-chip {
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+        .btn-zinipay {
+            width: 100%;
+            min-height: 54px;
+            border: 0;
+            border-radius: 999px;
+            color: #fff;
+            background: linear-gradient(135deg, #0251B0 0%, #013375 100%);
+            font-weight: 800;
+            font-size: 14px;
+            letter-spacing: .02em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 12px 26px rgba(2, 81, 176, .30);
+            transition: transform .2s, box-shadow .2s, opacity .2s;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-zinipay:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 14px 30px rgba(2, 81, 176, .38);
+            }
+        }
+        .btn-zinipay:disabled {
+            opacity: .6;
+            cursor: wait;
+            transform: none;
+        }
+        .zinipay-lock {
+            font-size: 14px;
+        }
+
+        /* Divider */
+        .or-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 24px 0 20px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: .12em;
+        }
+        .or-divider::before, .or-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid var(--line);
+        }
+        .or-divider span {
+            padding: 0 14px;
+            text-transform: uppercase;
+        }
+
+        /* Manual Accordion */
+        .manual-accordion {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: #fff;
+            overflow: hidden;
+            transition: border-color .2s;
+        }
+        .manual-accordion[open] {
+            border-color: #cbd5e1;
+            box-shadow: 0 8px 20px rgba(15,23,42,.04);
+        }
+        .manual-summary {
+            list-style: none;
+            padding: 16px 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            user-select: none;
+            background: #fafbfc;
+        }
+        .manual-summary::-webkit-details-marker { display: none; }
+        .manual-summary strong { display: block; font-size: 13px; }
+        .manual-summary small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+        .manual-chevron {
+            font-size: 12px;
+            color: var(--muted);
+            transition: transform .25s ease;
+        }
+        .manual-accordion[open] .manual-chevron {
+            transform: rotate(180deg);
+        }
+        .manual-body {
+            padding: 20px 18px;
+            border-top: 1px solid var(--line);
+        }
+
+        .method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+        .method-card { --brand: var(--blue); --brand-soft: var(--blue-tint); position: relative; min-height: 104px; padding: 16px 14px; border: 1.5px solid var(--line); border-radius: 16px; background: #fff; text-align: left; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
+        .method-card:hover { transform: translateY(-2px); border-color: var(--brand); }
+        .method-card.selected { border-color: var(--brand); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--brand), 0 10px 24px rgba(15,23,42,.06); }
+        .method-card[data-method="bkash_personal"] { --brand: #e2136e; --brand-soft: #fff2f8; }
+        .method-card[data-method="nagad_personal"] { --brand: #f26b21; --brand-soft: #fff6ef; }
+        .method-card:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+        .method-card img { display: block; max-width: 86px; width: 100%; height: 30px; object-fit: contain; object-position: left center; margin-bottom: 12px; }
+        .method-card strong { display: block; font-size: 13px; }
+        .method-card small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+        .check { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid #cbd5e1; display: grid; place-items: center; color: #fff; font-size: 11px; }
+        .method-card.selected .check { border-color: var(--brand); background: var(--brand); }
+        .collect-box { border: 1px dashed #b9cde8; border-radius: 14px; background: #f7fbff; padding: 15px 16px; margin-bottom: 20px; }
+        .collect-box small { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+        .collect-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 3px; }
+        .collect-line strong { font-size: 22px; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+        .collect-box > span { color: var(--muted); font-size: 11px; }
+        .copy-button { border: 1px solid #cfe0f5; background: #fff; color: var(--blue); border-radius: 999px; padding: 7px 13px; font-size: 11px; font-weight: 700; }
+        .copy-button:hover { background: var(--blue-tint); }
+        .field { display: block; margin-bottom: 14px; }
+        .field span { display: block; font-size: 11px; font-weight: 700; margin-bottom: 7px; }
+        .field input { width: 100%; height: 46px; border: 1px solid #d7dfeb; border-radius: 11px; padding: 0 13px; outline: none; font-size: 14px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+        .field input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,85,184,.1); }
+        .field-note { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; }
+        .pay-button { width: 100%; min-height: 52px; border: 0; border-radius: 999px; color: #fff; background: linear-gradient(135deg, var(--blue-dark), var(--blue)); font-weight: 800; font-size: 13px; box-shadow: 0 10px 22px rgba(0,85,184,.24); transition: transform .2s, opacity .2s; }
+        .pay-button:hover { transform: translateY(-2px); }
+        .pay-button:disabled { opacity: .55; cursor: wait; transform: none; }
+        .ghost-button { display: inline-block; text-align: center; min-height: 44px; line-height: 42px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--muted); font-weight: 700; font-size: 12px; text-decoration: none; }
+        .ghost-button:hover { border-color: var(--blue); color: var(--blue); }
+        .notice { border-radius: 12px; padding: 13px 14px; font-size: 12px; line-height: 1.55; margin-top: 16px; }
+        .notice.warn { background: #fff8e8; border: 1px solid #f3d998; color: var(--warn); }
+        .notice.info { background: var(--blue-tint); border: 1px solid #cfe1fa; color: var(--blue-dark); }
+        .notice.error { background: #fff1f1; border: 1px solid #ffcdd2; color: var(--danger); }
+        .error-text { color: var(--danger); font-size: 12px; min-height: 16px; margin: 12px 0 0; }
+        .status-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 330px;
+            padding: 12px 0;
+            text-align: center;
+            contain: layout paint;
+        }
+        .result-icon { width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 18px; font-size: 32px; color: #fff; background: linear-gradient(140deg, #10b981, #047857); box-shadow: 0 12px 26px rgba(4,120,87,.22); }
+        .result-icon.pending { background: linear-gradient(140deg, #3b82f6, #0055b8); box-shadow: 0 12px 26px rgba(0,85,184,.2); }
+        .result-icon.rejected { background: linear-gradient(140deg, #f87171, #c62828); box-shadow: 0 12px 26px rgba(198,40,40,.2); }
+        .result-icon.verifying { background: linear-gradient(140deg, #0055b8, #003b99); animation: spin 1.2s linear infinite; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .status-panel p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 auto 18px; max-width: 420px; }
+        .status-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+        .tracking-link { color: var(--blue); font-weight: 800; font-size: 13px; text-decoration: none; }
+        .tracking-link:hover { text-decoration: underline; }
+        .pay-foot { text-align: center; color: var(--muted); font-size: 11px; margin-top: 20px; }
+        [hidden] { display: none !important; }
+        @media (max-width: 600px) {
+            .pay-wrap { padding: 20px 12px calc(32px + env(safe-area-inset-bottom)); }
+            .pay-card { padding: 24px 18px; border-radius: 16px; }
+            h1 { font-size: 25px; }
+            .amount-box strong { font-size: 34px; }
+            .method-grid { grid-template-columns: 1fr; }
+            .method-card { min-height: 84px; }
+            .collect-line strong { font-size: 20px; }
+            .gateway-card { padding: 18px 16px; }
+        }
+        /* Readable minimum size for informational micro-copy. */
+        .secure-pill, .kicker, .amount-box small, .gateway-badge,
+        .method-card small, .collect-box small, .field-note, .pay-foot,
+        .or-divider, .brand-chip, .field span { font-size: 12px !important; }
+        @media (max-width: 380px) {
+            .pay-topstrip { padding: 0 12px; gap: 8px; }
+            .pay-topstrip img { height: 32px; max-width: 118px; }
+            .secure-pill {
+                min-width: 0;
+                flex: 1 1 auto;
+                padding: 7px 9px;
+                white-space: normal;
+                line-height: 1.2;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="pay-topstrip">
+        <a href="/home/" aria-label="Poricroma home"><img src="/home/images/logo.svg" width="150" height="70" alt="Poricroma"></a>
+        <span class="secure-pill">◈ SECURE ONLINE PAYMENT</span>
+    </header>
+
+    <main class="pay-wrap">
+        <section class="pay-card">
+            <p class="kicker">PORICROMA CHECKOUT</p>
+            <h1 id="pay_title">Complete your payment</h1>
+            <p class="sub" id="pay_sub">Choose instant payment via ZiniPay (bKash, Nagad, Cards) or send money manually to our collection account.</p>
+
+            <div class="summary" id="summary" hidden>
+                <div class="amount-box"><small>Amount payable</small><strong id="pay_amount">৳0</strong></div>
+                <div class="detail-row"><span>Order reference</span><strong id="pay_order">—</strong></div>
+                <div class="detail-row"><span>Payment reference</span><strong id="pay_reference">—</strong></div>
+            </div>
+
+            <div id="cancel_banner" class="notice warn" hidden>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <strong>Payment was not completed.</strong>
+                        <div style="font-size: 11px; margin-top: 3px; color: var(--ink);">Your order was not placed, and your cart is completely safe. You can retry with ZiniPay or return to checkout.</div>
+                    </div>
+                    <a href="/order/" class="ghost-button" style="min-height:36px; line-height:34px; font-size:11px; padding:0 14px; background:#fff; text-decoration:none;">← Return to Checkout</a>
+                </div>
+            </div>
+
+            <div id="method_section" hidden>
+                <!-- 1. ZiniPay Instant Hosted Checkout (Primary) -->
+                <div class="gateway-card" id="zinipay_box">
+                    <span class="gateway-badge">⚡ INSTANT PAYMENT · AUTO CONFIRMATION</span>
+                    <h3>Pay Online via ZiniPay</h3>
+                    <p>Pay securely with your personal or merchant wallet. Your order will be confirmed immediately with zero manual wait.</p>
+                    <div class="gateway-brand-row">
+                        <img src="/order/images/payment/bkash.svg" alt="bKash">
+                        <img src="/order/images/payment/nagad.png" alt="Nagad">
+                        <img src="/order/images/payment/visa.svg" alt="Visa">
+                        <span class="brand-chip">Mastercard</span>
+                        <span class="brand-chip">Rocket</span>
+                        <span class="brand-chip">Upay</span>
+                    </div>
+                    <button type="button" class="btn-zinipay" id="btn_zinipay">
+                        <span class="zinipay-lock">🔒</span>
+                        <span>Pay <b id="zinipay_btn_amount">৳0</b> with ZiniPay →</span>
+                    </button>
+                    <p id="zinipay_error" class="error-text" style="margin-top: 10px;"></p>
+                    <p id="auto_mode_note" class="field-note" style="margin-top: 10px;" hidden>No TrxID needed. ZiniPay detects the payment automatically and confirms your order only after verification.</p>
+                </div>
+
+                <!-- 2. Manual Personal Send Money Alternative -->
+                <div class="or-divider"><span>OR PAY MANUALLY VIA SEND MONEY</span></div>
+
+                <details class="manual-accordion" id="manual_accordion">
+                    <summary class="manual-summary">
+                        <div>
+                            <strong>Send Money to Personal Account</strong>
+                            <small>Open your bKash or Nagad app, send money, and enter the TrxID.</small>
+                        </div>
+                        <span class="manual-chevron">▼</span>
+                    </summary>
+                    <div class="manual-body">
+                        <h2 class="section-title"><b>1</b> Select manual wallet</h2>
+                        <div class="method-grid">
+                            <button type="button" class="method-card" data-method="bkash_personal" id="method_bkash">
+                                <span class="check">✓</span>
+                                <img src="/order/images/payment/bkash.svg" alt="bKash">
+                                <strong>bKash</strong>
+                                <small>Send money from your bKash wallet.</small>
+                            </button>
+                            <button type="button" class="method-card" data-method="nagad_personal" id="method_nagad">
+                                <span class="check">✓</span>
+                                <img src="/order/images/payment/nagad.png" alt="Nagad">
+                                <strong>Nagad</strong>
+                                <small>Send money from your Nagad wallet.</small>
+                            </button>
+                        </div>
+
+                        <div class="collect-box">
+                            <small>Send money to</small>
+                            <div class="collect-line"><strong id="collection_number">01619109904</strong><button type="button" class="copy-button" id="copy_number">Copy</button></div>
+                            <span id="collection_label">Poricroma bKash collection number</span>
+                        </div>
+
+                        <h2 class="section-title"><b>2</b> Confirm your payment details</h2>
+                        <form id="payment_form" novalidate>
+                            <label class="field"><span>Number you paid from</span><input type="tel" id="sender_number" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" autocomplete="tel"><small class="field-note">Use the bKash/Nagad number that sent the money.</small></label>
+                            <label class="field"><span>Amount sent</span><input type="number" id="amount_sent" inputmode="decimal" min="1" step="1" placeholder="Exact amount"><small class="field-note">Enter the exact amount you sent.</small></label>
+                            <label class="field"><span>Transaction ID (TrxID)</span><input type="text" id="trx_id" maxlength="40" placeholder="From your confirmation SMS" autocomplete="off"></label>
+                            <button type="submit" class="pay-button" id="submit_details">Submit TrxID for Verification →</button>
+                        </form>
+                        <div class="notice warn" id="amount_notice" hidden></div>
+                        <p class="error-text" id="pay_error" role="alert"></p>
+                    </div>
+                </details>
+            </div>
+
+            <!-- Verifying Panel (Returning from ZiniPay) -->
+            <div class="status-panel" id="verifying_section" hidden>
+                <div class="result-icon verifying">↻</div>
+                <h1>Verifying your payment…</h1>
+                <p>Please wait while we confirm your transaction with ZiniPay secure gateway.</p>
+            </div>
+
+            <!-- Pending Panel (Manual Verification) -->
+            <div class="status-panel" id="pending_section" hidden>
+                <div class="result-icon pending">◷</div>
+                <h1 id="pending_title">Payment details submitted</h1>
+                <p id="pending_note">Your payment details are with our customer care team. We will verify the TrxID against our collection account and update your order shortly.</p>
+                <div class="notice info" id="pending_trx"></div>
+                <div class="status-actions"><a class="ghost-button tracking-link" id="pending_track" href="/order/">Return to checkout →</a><button type="button" class="ghost-button" id="edit_details">Update details</button></div>
+            </div>
+
+            <!-- Success Panel (Automatic or Manual Verified) -->
+            <div class="status-panel" id="success_section" hidden>
+                <div class="result-icon">✓</div>
+                <h1>Payment confirmed!</h1>
+                <p id="success_note">Your payment has been successfully verified. Your timepiece is now being prepared for delivery.</p>
+                <div class="notice info" id="success_ref_box" style="margin-bottom: 20px;"></div>
+                <div class="status-actions"><a class="ghost-button tracking-link" id="success_track" href="/tracking/">Track your order →</a><a class="ghost-button" href="/home/">Back to store</a></div>
+            </div>
+
+            <!-- Rejected Panel -->
+            <div class="status-panel" id="rejected_section" hidden>
+                <div class="result-icon rejected">×</div>
+                <h1>Payment could not be verified</h1>
+                <p id="rejected_note">Our team could not verify this payment. Please contact customer care or return to checkout to try again.</p>
+                <div class="status-actions"><a class="ghost-button" href="/order/">Back to checkout</a></div>
+            </div>
+        </section>
+        <div class="pay-foot">Online transactions are processed securely through ZiniPay. Cash on Delivery is also available.</div>
+    </main>
+
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const token = (params.get('token') || '').trim();
+            const isReturn = params.get('return') === '1' || params.has('val_id') || params.has('invoice_id');
+            const isCancel = params.get('cancel') === '1';
+            const sessionStorageKey = token ? 'pc_payment_session_' + token : '';
+            let sessionToken = String(params.get('session') || params.get('session_token') || '').trim();
+            if (sessionToken && sessionStorageKey) {
+                try { sessionStorage.setItem(sessionStorageKey, sessionToken); } catch (error) {}
+            } else if (sessionStorageKey) {
+                try { sessionToken = sessionStorage.getItem(sessionStorageKey) || ''; } catch (error) {}
+            }
+            function paymentHeaders(extra) {
+                const headers = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
+                if (sessionToken) headers['X-Poricroma-Payment-Token'] = sessionToken;
+                return headers;
+            }
+            function withSession(url) {
+                return sessionToken ? url + (url.indexOf('?') === -1 ? '?' : '&') + 'session=' + encodeURIComponent(sessionToken) : url;
+            }
+
+            const title = document.getElementById('pay_title');
+            const sub = document.getElementById('pay_sub');
+            const summary = document.getElementById('summary');
+            const methodSection = document.getElementById('method_section');
+            const verifyingSection = document.getElementById('verifying_section');
+            const pendingSection = document.getElementById('pending_section');
+            const successSection = document.getElementById('success_section');
+            const rejectedSection = document.getElementById('rejected_section');
+            const cancelBanner = document.getElementById('cancel_banner');
+
+            const btnZinipay = document.getElementById('btn_zinipay');
+            const zinipayBox = document.getElementById('zinipay_box');
+            const zinipayBtnAmount = document.getElementById('zinipay_btn_amount');
+            const zinipayError = document.getElementById('zinipay_error');
+            const autoModeNote = document.getElementById('auto_mode_note');
+            const manualAccordion = document.getElementById('manual_accordion');
+            const manualDivider = document.querySelector('.or-divider');
+
+            const errorBox = document.getElementById('pay_error');
+            const amountNotice = document.getElementById('amount_notice');
+            const collectionNumber = document.getElementById('collection_number');
+            const collectionLabel = document.getElementById('collection_label');
+            const form = document.getElementById('payment_form');
+            const senderInput = document.getElementById('sender_number');
+            const amountInput = document.getElementById('amount_sent');
+            const trxInput = document.getElementById('trx_id');
+            const submitButton = document.getElementById('submit_details');
+            const methodButtons = Array.prototype.slice.call(document.querySelectorAll('.method-card'));
+
+            let payment = null;
+            let config = null;
+            let selectedMethod = '';
+            let pollTimer = null;
+
+            function money(value) { return '৳' + Math.round(Number(value) || 0).toLocaleString('en-US'); }
+
+            function applyGatewayMode() {
+                const gatewayAvailable = Boolean(config && config.gateway_enabled
+                    && (!config.methods || !config.methods.zinipay || config.methods.zinipay.enabled !== false));
+                const auto = gatewayAvailable && Boolean(config && config.gateway_auto);
+                if (sub) {
+                    sub.textContent = auto
+                        ? 'Choose instant payment via ZiniPay (bKash, Nagad, Cards). No TrxID is needed — confirmation happens automatically.'
+                        : (gatewayAvailable
+                            ? 'Choose ZiniPay or send money manually to our collection account.'
+                            : 'Automatic ZiniPay checkout is not configured. Pay manually via bKash or Nagad and submit the TrxID.');
+                }
+                if (zinipayBox) zinipayBox.hidden = !gatewayAvailable;
+                if (manualDivider) manualDivider.hidden = auto || !gatewayAvailable;
+                if (manualAccordion) {
+                    manualAccordion.hidden = auto;
+                    if (auto) manualAccordion.open = false;
+                }
+                if (autoModeNote) autoModeNote.hidden = !auto;
+            }
+
+            function numberFor(method) {
+                const key = method === 'bkash_personal' ? 'bkash' : 'nagad';
+                const methodConfig = config && config.methods && config.methods[key];
+                return String((methodConfig && methodConfig.number) || '01619109904');
+            }
+
+            function methodEnabled(method) {
+                const key = method === 'bkash_personal' ? 'bkash' : 'nagad';
+                if (!config || !config.methods || !config.methods[key]) return true;
+                return config.methods[key].enabled !== false;
+            }
+
+            function setHiddenAll() {
+                methodSection.hidden = true;
+                verifyingSection.hidden = true;
+                pendingSection.hidden = true;
+                successSection.hidden = true;
+                rejectedSection.hidden = true;
+            }
+
+            function fail(message) {
+                setHiddenAll();
+                summary.hidden = true;
+                title.textContent = 'Payment unavailable';
+                sub.textContent = message;
+            }
+
+            function showSuccess() {
+                setHiddenAll();
+                successSection.hidden = false;
+                title.textContent = 'Payment confirmed';
+                sub.textContent = 'Your order is confirmed and being prepared.';
+                const trackToken = String(payment.tracking_token || '').trim();
+                document.getElementById('success_track').href = '/tracking/?id=' + encodeURIComponent(payment.order_id || '')
+                    + (trackToken ? '&t=' + encodeURIComponent(trackToken) : '');
+                const refBox = document.getElementById('success_ref_box');
+                const trx = payment.trx_id || payment.gateway_reference || '';
+                refBox.textContent = 'Payment verified via ' + (payment.provider === 'zinipay' ? 'ZiniPay' : 'Manual verification') + (trx ? ' · TrxID: ' + trx : '');
+
+                // Cart, order history and receipts are committed only by /order/ after the
+                // paid status and persisted order record have both been verified.
+                stopPolling();
+                // Redirect directly to official receipt page
+                window.location.replace(withSession('/order/?payment=success&token=' + encodeURIComponent(payment.id) + '&order_id=' + encodeURIComponent(payment.order_id || '')));
+            }
+
+            function showRejected() {
+                setHiddenAll();
+                rejectedSection.hidden = false;
+                document.getElementById('rejected_note').textContent = 'Our team could not verify this payment. Please contact customer care or return to checkout to try again.';
+                stopPolling();
+                // Redirect back to review page with failed popup
+                window.location.replace(withSession('/order/?payment=failed&token=' + encodeURIComponent(payment.id) + '&order_id=' + encodeURIComponent(payment.order_id || '')));
+            }
+
+            function showPending() {
+                setHiddenAll();
+                pendingSection.hidden = false;
+                document.getElementById('pending_title').textContent = payment.status === 'amount_mismatch' ? 'Amount needs review' : 'Payment details submitted';
+                document.getElementById('pending_note').textContent = payment.status === 'amount_mismatch'
+                    ? 'The amount you entered does not match the order total. Your cart is still safe; correct the details or contact customer care.'
+                    : 'Your payment details are with our customer care team. We will verify the TrxID against our collection account. Your order is placed only after verification, and your cart is still safe.';
+                document.getElementById('pending_trx').textContent = 'Submitted TrxID: ' + (payment.trx_id || '—');
+                const pendingAction = document.getElementById('pending_track');
+                pendingAction.textContent = 'Return to checkout →';
+                pendingAction.href = '/order/';
+                startPolling();
+            }
+
+            function showForm() {
+                setHiddenAll();
+                applyGatewayMode();
+                methodSection.hidden = false;
+                if (isCancel) {
+                    cancelBanner.hidden = false;
+                    window.location.replace(withSession('/order/?payment=failed&token=' + encodeURIComponent(token) + '&order_id=' + encodeURIComponent((payment && payment.order_id) || '')));
+                    return;
+                }
+                const formatted = money(payment.amount);
+                zinipayBtnAmount.textContent = formatted;
+
+                if (payment.submitted_method && methodEnabled(payment.submitted_method)) selectedMethod = payment.submitted_method;
+                if (!selectedMethod || !methodEnabled(selectedMethod)) selectedMethod = methodEnabled('bkash_personal') ? 'bkash_personal' : (methodEnabled('nagad_personal') ? 'nagad_personal' : '');
+                methodButtons.forEach(function (button) {
+                    const enabled = methodEnabled(button.dataset.method);
+                    button.disabled = !enabled;
+                    button.classList.toggle('selected', button.dataset.method === selectedMethod);
+                });
+
+                collectionNumber.textContent = numberFor(selectedMethod);
+                collectionLabel.textContent = selectedMethod === 'bkash_personal' ? 'Poricroma bKash collection number' : 'Poricroma Nagad collection number';
+                // Sender numbers are intentionally never persisted in browser storage.
+                if (!amountInput.value) amountInput.value = payment.amount_sent != null ? payment.amount_sent : payment.amount;
+                if (!trxInput.value) trxInput.value = payment.trx_id || '';
+                if (payment.amount_mismatch) {
+                    amountNotice.textContent = 'You entered ৳' + Math.round(Number(payment.amount_sent) || 0).toLocaleString('en-US') + ' but the order total is ৳' + Math.round(Number(payment.expected_amount || payment.amount) || 0).toLocaleString('en-US') + '. Correct the amount or TrxID and submit again.';
+                    amountNotice.hidden = false;
+                    document.getElementById('manual_accordion').open = true;
+                    startPolling();
+                } else {
+                    amountNotice.hidden = true;
+                }
+            }
+
+            async function readJsonResponse(response, fallbackMessage) {
+                const contentType = (response && response.headers && response.headers.get('content-type')) || '';
+                const raw = response ? await response.text() : '';
+                const trimmed = String(raw || '').trim();
+                if (!trimmed) return null;
+                if (!contentType.includes('application/json') && trimmed.charAt(0) === '<') {
+                    throw new Error(fallbackMessage || 'The payment server returned an unexpected response. Please try again.');
+                }
+                try {
+                    return JSON.parse(trimmed);
+                } catch (error) {
+                    throw new Error(fallbackMessage || 'The payment server returned an unreadable response. Please try again.');
+                }
+            }
+
+            async function checkZiniPayReturn() {
+                if (!isReturn || !payment) return false;
+                setHiddenAll();
+                verifyingSection.hidden = false;
+                title.textContent = 'Verifying your payment';
+                sub.textContent = 'Communicating with ZiniPay…';
+                try {
+                    const valId = params.get('val_id') || params.get('invoice_id') || payment.gateway_reference || '';
+                    const response = await fetch('/api/payments/' + encodeURIComponent(payment.id) + '/verify_gateway', {
+                        method: 'POST',
+                        headers: paymentHeaders(),
+                        body: JSON.stringify({ val_id: valId })
+                    });
+                    const res = (await readJsonResponse(response, 'Payment verification returned an unexpected response.')) || {};
+                    if (res.payment) payment = res.payment;
+                    if (res.success && res.status === 'paid') {
+                        showSuccess();
+                        return true;
+                    }
+                    if (res.status === 'failed') {
+                        showRejected();
+                        return true;
+                    }
+                } catch (e) {
+                    console.warn('Verification call error:', e);
+                    startPolling();
+                }
+                render();
+                return true;
+            }
+
+            function render() {
+                if (!payment) return;
+                summary.hidden = false;
+                document.getElementById('pay_amount').textContent = money(payment.amount);
+                document.getElementById('pay_order').textContent = payment.order_id || '—';
+                document.getElementById('pay_reference').textContent = payment.reference || payment.id;
+                if (payment.status === 'paid') { showSuccess(); return; }
+                if (payment.status === 'rejected' || payment.status === 'failed') { showRejected(); return; }
+                if (payment.status === 'pending_verification' || payment.status === 'amount_mismatch') { showPending(); return; }
+                showForm();
+            }
+
+            function stopPolling() {
+                if (pollTimer) { window.clearInterval(pollTimer); pollTimer = null; }
+            }
+
+            function startPolling() {
+                if (pollTimer) return;
+                pollTimer = window.setInterval(refresh, 5000);
+            }
+
+            async function refresh() {
+                if (!payment) return;
+                try {
+                    const response = await fetch(withSession('/api/payments/' + encodeURIComponent(payment.id)), { cache: 'no-store' });
+                    if (!response.ok) return;
+                    const json = await readJsonResponse(response, 'Payment lookup failed.');
+                    if (!json || !json.payment) return;
+                    payment = json.payment;
+                    if (payment.status === 'paid') { showSuccess(); return; }
+                    if (payment.status === 'rejected' || payment.status === 'failed') { showRejected(); return; }
+                    if ((payment.status === 'pending_verification' || payment.status === 'amount_mismatch') && !pendingSection.hidden) showPending();
+                } catch (error) {}
+            }
+
+            async function loadConfig() {
+                try {
+                    const response = await fetch('/api/payments/config', { cache: 'no-store' });
+                    if (response.ok) {
+                        const json = await readJsonResponse(response, 'Payment config unavailable.');
+                        config = (json && json.config) || null;
+                        applyGatewayMode();
+                    }
+                } catch (error) {}
+            }
+
+            async function loadPayment() {
+                if (!token) { fail('This payment link is missing its reference. Return to checkout and try again.'); return; }
+                let response;
+                try {
+                    const fetchUrl = withSession('/api/payments/' + encodeURIComponent(token) + (isReturn ? '?return=1' : ''));
+                    response = await fetch(fetchUrl, { cache: 'no-store' });
+                } catch (error) {
+                    fail('Could not reach the payment server. Check your connection and refresh.');
+                    return;
+                }
+                if (!response.ok) { fail('This payment reference was not found.'); return; }
+                let json = null;
+                try {
+                    json = await readJsonResponse(response, 'This payment reference could not be loaded.');
+                } catch (error) {
+                    fail(error.message);
+                    return;
+                }
+                payment = (json && json.payment) || null;
+                if (!payment) { fail('This payment reference was not found.'); return; }
+                await loadConfig();
+
+                if (isReturn && payment.status !== 'paid') {
+                    const handled = await checkZiniPayReturn();
+                    if (handled) return;
+                }
+                render();
+            }
+
+            // Launch ZiniPay Hosted Checkout
+            btnZinipay.addEventListener('click', async function () {
+                if (!payment) return;
+                zinipayError.textContent = '';
+                btnZinipay.disabled = true;
+                const origHtml = btnZinipay.innerHTML;
+                btnZinipay.innerHTML = '<span>Connecting to ZiniPay…</span>';
+                try {
+                    const response = await fetch('/api/payments/' + encodeURIComponent(payment.id) + '/create_gateway_session', {
+                        method: 'POST',
+                        headers: paymentHeaders()
+                    });
+                    const res = await readJsonResponse(response, 'ZiniPay returned an unexpected response. Please try again.');
+                    if (!response.ok || !res || !res.success || !res.payment_url) {
+                        throw new Error((res && res.error) || 'Could not start ZiniPay session. Please try again or choose Cash on Delivery.');
+                    }
+                    // Redirect to ZiniPay secure payment page
+                    window.location.assign(res.payment_url);
+                } catch (error) {
+                    zinipayError.textContent = error.message;
+                    btnZinipay.disabled = false;
+                    btnZinipay.innerHTML = origHtml;
+                }
+            });
+
+            methodButtons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    selectedMethod = button.dataset.method;
+                    methodButtons.forEach(function (item) { item.classList.toggle('selected', item === button); });
+                    collectionNumber.textContent = numberFor(selectedMethod);
+                    collectionLabel.textContent = selectedMethod === 'bkash_personal' ? 'Poricroma bKash collection number' : 'Poricroma Nagad collection number';
+                    errorBox.textContent = '';
+                });
+            });
+
+            document.getElementById('copy_number').addEventListener('click', async function () {
+                const button = this;
+                const text = collectionNumber.textContent.trim();
+                try {
+                    await navigator.clipboard.writeText(text);
+                    button.textContent = 'Copied!';
+                } catch (error) {
+                    button.textContent = text;
+                }
+                window.setTimeout(function () { button.textContent = 'Copy'; }, 1800);
+            });
+
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                errorBox.textContent = '';
+                if (!payment || !selectedMethod) { errorBox.textContent = 'Choose bKash or Nagad to continue.'; return; }
+                const sender = String(senderInput.value || '').replace(/[\s-]/g, '');
+                const trxId = String(trxInput.value || '').trim();
+                const amountSent = Number(amountInput.value);
+                if (!/^01[3-9]\d{8}$/.test(sender)) { errorBox.textContent = 'Enter the 11-digit number you paid from.'; return; }
+                if (!Number.isFinite(amountSent) || amountSent <= 0) { errorBox.textContent = 'Enter the amount you sent.'; return; }
+                if (!/^[A-Za-z0-9]{6,40}$/.test(trxId)) { errorBox.textContent = 'Enter the valid Transaction ID from your confirmation message.'; return; }
+                submitButton.disabled = true;
+                submitButton.textContent = 'Verifying details…';
+                try {
+                    const response = await fetch('/api/payments/' + encodeURIComponent(payment.id) + '/submit', {
+                        method: 'POST',
+                        headers: paymentHeaders(),
+                        body: JSON.stringify({ method: selectedMethod, senderNumber: sender, amountSent: amountSent, trxId: trxId })
+                    });
+                    const json = await readJsonResponse(response, 'Payment submission returned an unexpected response. Please try again.');
+                    if (!response.ok || !json || !json.success) throw new Error((json && json.error) || 'Payment details could not be submitted.');
+                    payment = json.payment;
+                    window.dispatchEvent(new CustomEvent('poricroma:payment', {
+                        detail: {
+                            status: payment.status === 'amount_mismatch' ? 'failed' : 'submitted',
+                            reason: payment.status === 'amount_mismatch' ? 'mismatch' : '',
+                            paymentId: payment.id || '',
+                            orderId: payment.order_id || '',
+                            value: Math.round(Number(payment.expected_amount || payment.amount) || 0)
+                        }
+                    }));
+                    try { sessionStorage.removeItem('pc_payment_sender'); } catch (error) {}
+                    if (window.BroadcastChannel) {
+                        try {
+                            const channel = new BroadcastChannel('poricroma_sync');
+                            channel.postMessage({ type: 'PAYMENT_UPDATED', payment: payment, timestamp: Date.now() });
+                        } catch (error) {}
+                    }
+                    if (payment.status === 'amount_mismatch') {
+                        amountNotice.textContent = json.message + ' You can correct the amount or TrxID and submit again.';
+                        amountNotice.hidden = false;
+                        errorBox.textContent = '';
+                    } else {
+                        showPending();
+                    }
+                } catch (error) {
+                    window.dispatchEvent(new CustomEvent('poricroma:payment', {
+                        detail: { status: 'failed', reason: 'gateway_error', paymentId: payment && payment.id ? payment.id : '' }
+                    }));
+                    errorBox.textContent = error.message;
+                } finally {
+                    submitButton.disabled = false;
+                    submitButton.textContent = 'Submit TrxID for Verification →';
+                }
+            });
+
+            document.getElementById('edit_details').addEventListener('click', function () {
+                stopPolling();
+                showForm();
+                document.getElementById('manual_accordion').open = true;
+            });
+
+            window.addEventListener('beforeunload', stopPolling);
+            loadPayment();
+        }());
+    </script>
+    <script src="/shared/branding.js?v=1"></script>
+</body>
+</html>

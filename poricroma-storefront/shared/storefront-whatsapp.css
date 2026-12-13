@@ -1,0 +1,78 @@
+.topstrip .logo-link {
+    display: flex;
+    flex: 0 0 160px;
+    align-items: center;
+    width: 160px;
+    height: 50px;
+    overflow: hidden;
+}
+
+.topstrip #logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    object-position: center;
+}
+
+.storefront-whatsapp {
+    position: fixed;
+    right: 20px;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    z-index: 450;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #25d366;
+    color: #ffffff;
+    box-shadow: 0 5px 16px rgba(15, 23, 42, .24);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.storefront-whatsapp svg {
+    display: block;
+    width: 29px;
+    height: 29px;
+    flex: 0 0 auto;
+}
+
+.storefront-whatsapp:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, .3);
+}
+
+.storefront-whatsapp:focus-visible {
+    outline: 3px solid #0055b8;
+    outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+    .topstrip .logo-link {
+        flex: 0 1 auto;
+        width: min(188px, 58vw);
+        height: 54px;
+    }
+
+    .storefront-whatsapp {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        width: 50px;
+        height: 50px;
+    }
+
+    .storefront-whatsapp--above-checkout {
+        bottom: calc(104px + env(safe-area-inset-bottom));
+    }
+
+    .storefront-whatsapp svg {
+        width: 26px;
+        height: 26px;
+    }
+}

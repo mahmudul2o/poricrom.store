@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Poricroma - Your Cart</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="style.css?v=1.4">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+</head>
+<body>
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+
+        <nav id="otherpages">
+            <a href="/watches/" id="nav_watches">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <main class="cart-page">
+        <div class="cart-shell">
+            <div class="breadcrumb"><a href="/home/">Home</a><span>/</span><span>Your Cart</span></div>
+
+            <section class="cart-heading">
+                <div>
+                    <p class="kicker">ORDER REVIEW</p>
+                    <h1>Your Cart — <span id="cart_heading_count">0 items</span></h1>
+                    <p class="cart-subtitle">Review your watches, adjust quantities, and see the full item cost before checkout.</p>
+                </div>
+                <a href="/watches/" class="continue-link" id="continue_link">← Continue Shopping</a>
+            </section>
+
+            <div class="review-notice" id="review_notice" hidden>
+                <strong>Some items need your attention.</strong>
+                <span id="review_notice_text"></span>
+            </div>
+
+            <div class="cart-grid">
+                <div class="cart-main">
+                    <div class="cart-items" id="cart_items"></div>
+
+                    <section class="assurance-card" id="assurance_card" hidden>
+                        <h2>Shop with confidence</h2>
+                        <div class="assurance-grid" id="assurance_grid"></div>
+                        <a href="/about/">Read our terms and assurances →</a>
+                    </section>
+                </div>
+
+                <aside class="summary-column">
+                    <section class="summary-card">
+                        <p class="kicker">COST SUMMARY</p>
+                        <h2>Order Summary</h2>
+                        <div class="summary-row"><span>Items subtotal</span><strong id="subtotal_amount">৳0</strong></div>
+                        <p class="summary-note">Delivery charge and payment method are confirmed after you proceed to checkout.</p>
+                        <button type="button" class="checkout-button" id="checkout_button">Proceed to Checkout <span>→</span></button>
+                        <a href="/watches/" class="secondary-link" id="continue_link_bottom">Continue Shopping</a>
+                    </section>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <div class="mobile-checkout-bar" id="mobile_bar">
+        <div><span id="mobile_item_count">0 items</span><strong id="mobile_total">৳0</strong></div>
+        <button type="button" id="mobile_checkout_button">Checkout →</button>
+    </div>
+
+    <div class="undo-toast" id="undo_toast" role="status" aria-live="polite">
+        <span id="undo_text">Item removed.</span>
+        <button type="button" id="undo_button">Undo</button>
+    </div>
+
+    <script>
+        (function () {
+            const CART_KEY = 'poricroma_cart';
+            const cartItems = document.getElementById('cart_items');
+            const headingCount = document.getElementById('cart_heading_count');
+            const cartBadge = document.getElementById('cart_count');
+            const subtotalAmount = document.getElementById('subtotal_amount');
+            const mobileBar = document.getElementById('mobile_bar');
+            const mobileItemCount = document.getElementById('mobile_item_count');
+            const mobileTotal = document.getElementById('mobile_total');
+            const undoToast = document.getElementById('undo_toast');
+            const undoText = document.getElementById('undo_text');
+            const undoButton = document.getElementById('undo_button');
+            const reviewNotice = document.getElementById('review_notice');
+            const reviewNoticeText = document.getElementById('review_notice_text');
+            const assuranceCard = document.getElementById('assurance_card');
+            const assuranceGrid = document.getElementById('assurance_grid');
+            const checkoutButtons = [document.getElementById('checkout_button'), document.getElementById('mobile_checkout_button')];
+
+            const assuranceMeta = {
+                genuine: { icon: '✓', strip: '100% Genuine Certificate', title: 'Genuine timepieces', detail: 'Certified authentic watches.' },
+                warranty: { icon: '🛡', strip: '1-Year Official Warranty', title: '1-year warranty', detail: 'Official warranty support.' },
+                cod: { icon: '🚚', strip: 'Cash on Delivery All Over Bangladesh', title: 'Nationwide COD', detail: 'Pay when your order arrives.' }
+            };
+
+            let undoBuffer = null;
+            let undoTimer = 0;
+
+            function formatBDT(value) {
+                return '৳' + Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+            }
+
+            function escapeHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>'"]/g, function (character) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character];
+                });
+            }
+
+            function resolveImage(path) {
+                const value = String(path || '');
+                if (!value) return '/watches/images/watch-classic.jpg';
+                if (/^(https?:)?\/\//.test(value) || value.charAt(0) === '/') return value;
+                return '/watches/' + value.replace(/^\.\//, '');
+            }
+
+            function assuranceFlagsOf(item) {
+                const source = (item && item.assurances) || {};
+                return {
+                    genuine: source.genuine !== false,
+                    warranty: source.warranty !== false,
+                    cod: source.cod !== false
+                };
+            }
+
+            function applicableAssurances(cart) {
+                const keys = Object.keys(assuranceMeta);
+                if (!cart.length) return {};
+                return keys.reduce(function (result, key) {
+                    result[key] = cart.every(function (item) { return assuranceFlagsOf(item)[key]; });
+                    return result;
+                }, {});
+            }
+
+            function renderAssurances(cart) {
+                const flags = applicableAssurances(cart);
+                const keys = Object.keys(assuranceMeta).filter(function (key) { return flags[key]; });
+                assuranceGrid.innerHTML = keys.map(function (key) {
+                    const meta = assuranceMeta[key];
+                    return '<div><span>' + meta.icon + '</span><p><strong>' + meta.title + '</strong><small>' + meta.detail + '</small></p></div>';
+                }).join('');
+                assuranceCard.hidden = !keys.length;
+            }
+
+            function normalize(item) {
+                const price = Number(item && item.price);
+                return Object.assign({}, item, {
+                    id: String((item && (item.id || item.ref || item.name)) || ''),
+                    brand: String((item && item.brand) || 'Poricroma'),
+                    name: String((item && item.name) || 'Timepiece'),
+                    ref: String((item && item.ref) || (item && item.id) || ''),
+                    price: Number.isFinite(price) && price >= 0 ? price : null,
+                    quantity: Math.min(99, Math.max(1, Math.floor(Number(item && item.quantity) || 1))),
+                    image: (item && item.image) || '',
+                    inStock: !item || item.inStock !== false
+                });
+            }
+
+            function readCart() {
+                try {
+                    const stored = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+                    if (!Array.isArray(stored)) return [];
+                    return stored.filter(function (item) { return item && typeof item === 'object'; }).map(normalize);
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            function saveCart(cart) {
+                try {
+                    localStorage.setItem(CART_KEY, JSON.stringify(cart));
+                } catch (e) {}
+                window.dispatchEvent(new CustomEvent('PORICROMA_CART_UPDATED'));
+                if (window.parent !== window) window.parent.postMessage({ type: 'PORICROMA_CART_UPDATED' }, window.location.origin);
+            }
+
+            function variantOf(item) {
+                return item.variantName || item.color || item.finish || item.variant || 'Standard finish';
+            }
+
+            function variantKeyOf(item) {
+                return String((item && (item.variantId || item.variantName || item.color || item.finish || item.variant)) || '');
+            }
+
+            function countOf(cart) {
+                return cart.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+            }
+
+            function subtotalOf(cart) {
+                return cart.reduce(function (sum, item) { return sum + (item.price || 0) * item.quantity; }, 0);
+            }
+
+            function renderEmpty() {
+                cartItems.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 120 120" aria-hidden="true">
+                            <circle cx="60" cy="60" r="38"></circle>
+                            <circle cx="60" cy="60" r="26"></circle>
+                            <path d="M60 34v26l17 10"></path>
+                            <path d="M48 14h24M48 106h24"></path>
+                        </svg>
+                        <h2>Your cart is empty</h2>
+                        <p>Browse the collection and add a timepiece to begin your order.</p>
+                        <a href="/watches/" class="empty-cta">Browse Watches →</a>
+                        <div class="quick-pills">
+                            <a href="/watches/">All watches</a>
+                            <a href="/watches/?category=Automatic">Automatic</a>
+                            <a href="/watches/?category=Chronograph">Chronograph</a>
+                        </div>
+                    </div>`;
+            }
+
+            function renderItems(cart) {
+                cartItems.innerHTML = cart.map(function (item) {
+                    const lineTotal = item.price == null ? 'Price unavailable' : formatBDT(item.price * item.quantity);
+                    const productLink = '/watches/?watch=' + encodeURIComponent(item.id) + (variantKeyOf(item) ? '&variant=' + encodeURIComponent(variantKeyOf(item)) : '');
+                    const showBrand = !String(item.name || '').toLowerCase().startsWith(String(item.brand || '').toLowerCase());
+                    const stockLine = item.inStock ? '' : '<p class="item-stock stock-alert"><span>●</span> Out of stock · Remove or re-add</p>';
+                    const priceText = item.price == null ? 'Please remove and re-add this watch.' : formatBDT(item.price);
+                    return `
+                        <article class="cart-item" data-id="${escapeHtml(item.id)}" data-variant-id="${escapeHtml(variantKeyOf(item))}">
+                            <a class="item-image" href="${productLink}" aria-label="View ${escapeHtml(item.name)}">
+                                <img src="${escapeHtml(resolveImage(item.image))}" alt="${escapeHtml(item.name)}">
+                            </a>
+                            <div class="item-details">
+                                ${showBrand ? `<p class="item-brand">${escapeHtml(item.brand.toUpperCase())}</p>` : ''}
+                                <a class="item-title" href="${productLink}">${escapeHtml(item.name)}</a>
+                                ${item.ref ? `<p class="item-ref">Ref: ${escapeHtml(item.ref)}</p>` : ''}
+                                <p class="item-variant"><span class="variant-dot"></span> Finish: ${escapeHtml(variantOf(item))}</p>
+                                ${stockLine}
+                                <p class="item-unit">Unit price: <strong>${escapeHtml(priceText)}</strong></p>
+                            </div>
+                            <div class="item-controls">
+                                <div class="stepper" aria-label="Quantity for ${escapeHtml(item.name)}">
+                                    <button type="button" data-action="decrease" aria-label="Decrease quantity">−</button>
+                                    <input type="number" min="1" max="99" value="${item.quantity}" data-action="quantity" aria-label="Quantity">
+                                    <button type="button" data-action="increase" aria-label="Increase quantity">+</button>
+                                </div>
+                                <p class="line-total">${escapeHtml(lineTotal)}</p>
+                                <button type="button" class="remove-button" data-action="remove">Remove</button>
+                            </div>
+                        </article>`;
+                }).join('');
+            }
+
+            function updateSummary(cart) {
+                const count = countOf(cart);
+                const subtotal = subtotalOf(cart);
+                const hasItems = cart.length > 0;
+                const problemCount = cart.filter(function (item) {
+                    return item.price == null || !Number.isFinite(Number(item.price)) || Number(item.price) <= 0 || !item.inStock;
+                }).length;
+
+                headingCount.textContent = count + (count === 1 ? ' item' : ' items');
+                subtotalAmount.textContent = formatBDT(subtotal);
+                mobileItemCount.textContent = count + (count === 1 ? ' item' : ' items');
+                mobileTotal.textContent = formatBDT(subtotal);
+                mobileBar.classList.toggle('visible', count > 0);
+                cartBadge.textContent = count;
+                cartBadge.style.display = count > 0 ? 'inline-flex' : 'none';
+
+                if (hasItems && problemCount) {
+                    reviewNotice.hidden = false;
+                    reviewNoticeText.textContent = problemCount + (problemCount === 1 ? ' item has' : ' items have') + ' a price or stock issue. Remove and re-add it before checkout.';
+                } else {
+                    reviewNotice.hidden = true;
+                }
+                checkoutButtons.forEach(function (button) { button.disabled = !hasItems || problemCount > 0; });
+                if (checkoutButtons[0]) checkoutButtons[0].style.display = hasItems ? '' : 'none';
+            }
+
+            function render() {
+                const cart = readCart();
+                if (cart.length) renderItems(cart);
+                else renderEmpty();
+                renderAssurances(cart);
+                updateSummary(cart);
+            }
+
+            function hideUndo() {
+                window.clearTimeout(undoTimer);
+                undoBuffer = null;
+                undoToast.classList.remove('visible');
+            }
+
+            function showUndo(item, index) {
+                if (!item) return;
+                undoBuffer = { item: item, index: index };
+                undoText.textContent = item.name + ' was removed.';
+                undoToast.classList.add('visible');
+                window.clearTimeout(undoTimer);
+                undoTimer = window.setTimeout(hideUndo, 10000);
+            }
+
+            cartItems.addEventListener('click', function (event) {
+                const button = event.target.closest('button[data-action]');
+                if (!button) return;
+                const article = button.closest('.cart-item');
+                if (!article) return;
+                const cart = readCart();
+                const id = article.dataset.id;
+                const variantId = article.dataset.variantId || '';
+                const index = cart.findIndex(function (item) { return item.id === id && variantKeyOf(item) === variantId; });
+                if (index < 0) return;
+
+                if (button.dataset.action === 'increase') {
+                    cart[index].quantity = Math.min(99, cart[index].quantity + 1);
+                    saveCart(cart);
+                } else if (button.dataset.action === 'decrease') {
+                    if (cart[index].quantity > 1) {
+                        cart[index].quantity -= 1;
+                        saveCart(cart);
+                    } else {
+                        const removed = cart.splice(index, 1)[0];
+                        saveCart(cart);
+                        showUndo(removed, index);
+                    }
+                } else if (button.dataset.action === 'remove') {
+                    const removed = cart.splice(index, 1)[0];
+                    saveCart(cart);
+                    showUndo(removed, index);
+                }
+                render();
+            });
+
+            cartItems.addEventListener('change', function (event) {
+                const input = event.target.closest('input[data-action="quantity"]');
+                if (!input) return;
+                const article = input.closest('.cart-item');
+                if (!article) return;
+                const cart = readCart();
+                const variantId = article.dataset.variantId || '';
+                const index = cart.findIndex(function (item) { return item.id === article.dataset.id && variantKeyOf(item) === variantId; });
+                if (index < 0) return;
+                const value = Math.min(99, Math.max(1, Math.floor(Number(input.value) || 1)));
+                cart[index].quantity = value;
+                saveCart(cart);
+                render();
+            });
+
+            undoButton.addEventListener('click', function () {
+                if (!undoBuffer) return;
+                const cart = readCart();
+                const index = Math.min(Math.max(undoBuffer.index, 0), cart.length);
+                cart.splice(index, 0, undoBuffer.item);
+                saveCart(cart);
+                hideUndo();
+                render();
+            });
+
+            function goToCheckout() {
+                const items = readCart();
+                if (!items.length) return;
+                const value = items.reduce(function (sum, item) {
+                    return sum + (Number(item.price) || 0) * (Number(item.quantity) || 1);
+                }, 0);
+                window.dispatchEvent(new CustomEvent('poricroma:checkout-start', {
+                    detail: { itemId: items.map(function (item) { return item.id; }).join(','), quantity: items.reduce(function (sum, item) { return sum + (Number(item.quantity) || 1); }, 0), value: Math.round(value) }
+                }));
+                window.location.href = '/order/';
+            }
+
+            checkoutButtons.forEach(function (button) { button.addEventListener('click', goToCheckout); });
+
+            function setContinueTargets() {
+                let target = '/watches/';
+                try {
+                    const referrer = new URL(document.referrer);
+                    if (referrer.origin === window.location.origin && referrer.pathname.indexOf('/watches') === 0) target = document.referrer;
+                } catch (error) {
+                    target = '/watches/';
+                }
+                document.getElementById('continue_link').href = target;
+                document.getElementById('continue_link_bottom').href = target;
+            }
+
+            const hamburger = document.getElementById('hamburger');
+            const nav = document.getElementById('otherpages');
+            function setNavMenu(open) {
+                hamburger.classList.toggle('active', open);
+                nav.classList.toggle('active', open);
+                hamburger.setAttribute('aria-expanded', String(open));
+            }
+            hamburger.addEventListener('click', function () {
+                setNavMenu(!nav.classList.contains('active'));
+            });
+            hamburger.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    hamburger.click();
+                }
+            });
+            nav.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', function () { setNavMenu(false); }); });
+            document.addEventListener('click', function (event) {
+                if (!nav.contains(event.target) && !hamburger.contains(event.target)) setNavMenu(false);
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') setNavMenu(false);
+            });
+
+            window.addEventListener('storage', function (event) {
+                if (event.key === CART_KEY) {
+                    hideUndo();
+                    render();
+                }
+            });
+
+            window.addEventListener('message', function (event) {
+                if (event.origin !== window.location.origin || window.parent === window || event.source !== window.parent) return;
+                if (event.data && event.data.type === 'PORICROMA_CART_UPDATED') render();
+            });
+
+            setContinueTargets();
+            render();
+        }());
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

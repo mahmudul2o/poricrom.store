@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Poricroma - Checkout</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="style.css?v=2.9">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <style>
+        .checkout-honeypot {
+            position: absolute !important;
+            left: -10000px !important;
+            width: 1px !important;
+            height: 1px !important;
+            overflow: hidden !important;
+        }
+        @media (max-width: 600px) {
+            .order-page input,
+            .order-page select,
+            .order-page textarea,
+            .order-page .search-select-value,
+            .order-page .searchable-input input,
+            .order-page .coupon-row input { font-size: 16px; }
+            .order-page button { min-height: 44px; }
+            .order-page { max-width: 100%; overflow-x: hidden; }
+            .order-page .order-shell,
+            .order-page .field-grid,
+            .order-page .summary-item,
+            .order-page .review-lines p,
+            .order-page .mobile-checkout-bar { max-width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+
+        <nav id="otherpages">
+            <a href="/watches/">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <main class="order-page">
+        <div class="order-shell">
+            <div class="breadcrumb"><a href="/home/">Home</a><span>/</span><a href="/cart/">Cart</a><span>/</span><span>Checkout</span></div>
+
+            <div class="step-track" id="step_track" role="group" aria-label="Checkout progress">
+                <span class="step active" data-step="checkout"><i>01</i><span><strong>Delivery</strong><small>Contact and address</small></span></span>
+                <span class="step" data-step="review"><i>02</i><span><strong>Review</strong><small>Check your order</small></span></span>
+                <span class="step" data-step="success"><i>03</i><span><strong>Receipt</strong><small>Confirmation</small></span></span>
+            </div>
+
+            <section class="empty-checkout" id="empty_view" hidden>
+                <h1>Your cart is empty</h1>
+                <p>Add a timepiece before starting checkout.</p>
+                <a href="/watches/" class="primary-link">Browse Watches →</a>
+            </section>
+
+            <section id="checkout_view">
+                <div class="order-grid">
+                    <form class="checkout-form" id="checkout_form" novalidate>
+                        <div class="checkout-honeypot" aria-hidden="true">
+                            <label for="checkout_website">Leave this field empty</label>
+                            <input type="text" id="checkout_website" name="website" tabindex="-1" autocomplete="off">
+                        </div>
+                        <section class="form-card">
+                            <div class="card-head">
+                                <span>01</span>
+                                <div><h2>Contact information</h2><p>We will use this to confirm your order.</p></div>
+                            </div>
+                            <div class="field-grid">
+                                <label class="field"><span>Full name *</span><input type="text" id="customer_name" autocomplete="name" required></label>
+                                <label class="field"><span>Phone number *</span><input type="tel" id="customer_phone" autocomplete="tel" inputmode="numeric" placeholder="017XXXXXXXX" required><small class="field-help">11 digits, starting with 013–019.</small></label>
+                                <label class="field full"><span>Email <small>(optional)</small></span><input type="email" id="customer_email" autocomplete="email"></label>
+                            </div>
+                            <p class="field-help" id="contact_updates_note">We’ll send order updates to your email and phone number when available.</p>
+                        </section>
+
+                        <section class="form-card">
+                            <div class="card-head">
+                                <span>02</span>
+                                <div><h2>Delivery address</h2><p>Select your area and write the exact delivery point.</p></div>
+                            </div>
+                            <div class="field-grid">
+                                <div class="field"><label for="division">Division *</label><select id="division" required disabled><option value="">Select division</option></select></div>
+                                <div class="field"><label for="district">District *</label><select id="district" required disabled><option value="">Select district</option></select></div>
+                                <div class="field"><label for="upazila">Thana *</label><select id="upazila" required disabled><option value="">Select thana</option></select></div>
+                                <div class="field"><label id="area_label" for="union">Union *</label><select id="union" required disabled><option value="">Select union</option></select></div>
+                                <div class="field full"><label for="village">Village / Local area *</label><input type="text" id="village" required placeholder="Type or search your village / local area"><small class="field-help">Start typing to search places in the selected thana.</small><datalist id="village_options"></datalist></div>
+                                <label class="field full"><span>House number, road number, landmarks etc. *</span><textarea id="address_line" rows="3" required placeholder="House 12, Road 5, near central mosque"></textarea><small class="field-help">Include a nearby landmark so delivery can find you quickly.</small></label>
+                                <label class="field"><span>Postal code <small>(optional)</small></span><input type="text" id="postcode" inputmode="numeric" maxlength="4"></label>
+                                <label class="field"><span>Delivery note <small>(optional)</small></span><input type="text" id="delivery_note" placeholder="Landmark or instructions"></label>
+                            </div>
+                            <p class="source-note" id="address_source">Loading Bangladesh address data…</p>
+                        </section>
+
+                        <section class="form-card">
+                            <div class="card-head">
+                                <span>03</span>
+                                <div><h2>Delivery zone</h2><p>Charge is detected automatically from the selected district.</p></div>
+                            </div>
+                            <div class="zone-result">
+                                <span class="zone-mark" aria-hidden="true">৳</span>
+                                <div class="zone-copy"><small>Detected zone</small><strong id="zone_label">Inside Dhaka / Outside Dhaka</strong></div>
+                                <div class="zone-charge"><small>Delivery charge</small><strong id="zone_charge">৳65 / ৳120</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="form-card">
+                            <div class="card-head">
+                                <span>04</span>
+                                <div><h2>Payment option</h2><p>Choose how you would like to pay.</p></div>
+                            </div>
+                            <div class="payment-options">
+                                <label class="payment-option cod-payment-option" data-method="cod"><input type="radio" name="payment_method" value="cod" checked><span class="payment-copy"><strong>Cash on Delivery</strong><small id="cod_payment_desc">Pay in cash when your order arrives.</small><span class="payment-brand-row" aria-label="Cash on Delivery payment icon"><span class="payment-brand-chip"><img class="payment-brand cod-mark" src="/order/images/payment/cod.svg" alt="Cash on Delivery"></span></span></span><span class="payment-tag" id="cod_payment_tag">COD</span></label>
+                                <label class="payment-option online-payment-option" data-method="online"><input type="radio" name="payment_method" value="online"><span class="payment-copy"><strong>Online Payment</strong><small id="online_payment_desc">Instant bKash, Nagad, Cards via ZiniPay.</small><span class="payment-brand-row" aria-label="Accepted online payment methods: bKash, Nagad, Visa"><span class="payment-brand-chip"><img class="payment-brand bkash-mark" src="/order/images/payment/bkash.svg" alt="bKash"></span><span class="payment-brand-chip"><img class="payment-brand nagad-mark" src="/order/images/payment/nagad.png" alt="Nagad"></span><span class="payment-brand-chip"><img class="payment-brand visa-mark" src="/order/images/payment/visa.svg" alt="Visa"></span></span></span><span class="payment-tag" id="online_payment_tag">ONLINE</span></label>
+                            </div>
+                            <p class="payment-hint" id="online_notice">Online payment is powered by ZiniPay (bKash, Nagad, Cards) with instant automatic confirmation.</p>
+                        </section>
+
+                        <section class="form-card">
+                            <div class="card-head">
+                                <span>05</span>
+                                <div><h2>Discount coupon</h2><p>Try WELCOME200 or PORICROMA500 before confirming.</p></div>
+                            </div>
+                            <div class="coupon-row">
+                                <input type="text" id="coupon_input" placeholder="Enter coupon code">
+                                <button type="button" id="coupon_button">Apply</button>
+                            </div>
+                            <p class="coupon-message" id="coupon_message"></p>
+                        </section>
+
+                        <p class="form-error" id="form_error" role="alert"></p>
+                        <button type="submit" class="primary-button" id="review_button">Proceed to Confirm →</button>
+                    </form>
+
+                    <aside class="summary-column">
+                        <section class="summary-card">
+                            <p class="kicker">ORDER SUMMARY</p>
+                            <h2>Pricing details</h2>
+                            <div class="summary-items" data-summary-items></div>
+                            <div class="summary-row"><span>Total selected products</span><strong data-item-count>0</strong></div>
+                            <div class="summary-row"><span>Products subtotal</span><strong data-subtotal>৳0</strong></div>
+                            <div class="summary-row" data-delivery-row hidden><span>Delivery charge</span><strong data-delivery>—</strong></div>
+                            <div class="summary-row free-shipping-row" data-free-shipping hidden><span>Free delivery applied</span><strong>✓</strong></div>
+                            <div class="summary-row discount-row" data-discount-row hidden><span>Coupon discount</span><strong data-discount>-৳0</strong></div>
+                            <div class="summary-total" data-total-block><span data-total-label>Subtotal</span><strong data-total>—</strong><small data-total-note>Select your delivery district to see delivery charge and grand total.</small></div>
+                        </section>
+                    </aside>
+                </div>
+                <div class="mobile-checkout-bar">
+                    <div><small data-total-label>Subtotal</small><strong data-total>—</strong></div>
+                    <button type="submit" form="checkout_form" class="primary-button">Review order →</button>
+                </div>
+            </section>
+
+            <section class="panel-card" id="review_view" hidden>
+                <div class="review-head">
+                    <div><p class="kicker">FINAL CHECK</p><h1>Review your order before confirming.</h1></div>
+                    <button type="button" class="text-button" id="edit_button">← Edit details</button>
+                </div>
+
+                <div class="review-grid">
+                    <div class="review-details">
+                        <section class="review-card"><h2>Items</h2><div id="review_items"></div></section>
+                        <section class="review-card"><h2>Delivery</h2><div class="review-lines" id="review_delivery"></div></section>
+                        <section class="review-card"><h2>Payment</h2><p id="review_payment">Cash on Delivery</p></section>
+                    </div>
+                    <aside class="summary-card">
+                        <p class="kicker">ORDER SUMMARY</p>
+                        <h2>Pricing details</h2>
+                        <div class="summary-row"><span>Total selected products</span><strong data-item-count>0</strong></div>
+                        <div class="summary-row"><span>Products subtotal</span><strong data-subtotal>৳0</strong></div>
+                        <div class="summary-row"><span>Delivery charge</span><strong data-delivery>৳120</strong></div>
+                        <div class="summary-row free-shipping-row" data-free-shipping hidden><span>Free delivery applied</span><strong>✓</strong></div>
+                        <div class="summary-row discount-row" data-discount-row hidden><span>Coupon discount</span><strong data-discount>-৳0</strong></div>
+                        <div class="summary-total"><span>Grand total</span><strong data-total>—</strong></div>
+                        <p class="form-error" id="review_error" role="alert" hidden></p>
+                        <button type="button" class="primary-button" id="confirm_button">Confirm Order</button>
+                    </aside>
+                </div>
+            </section>
+
+            <section class="panel-card success-card" id="success_view" hidden>
+                <div class="success-head"><span>✓</span><div><p class="kicker">ORDER RECEIVED</p><h1>We’ve received your order.</h1><p>Reference: <strong id="success_ref"></strong></p></div></div>
+                <div class="next-steps-card" id="cod_next_steps"><div class="next-steps-title"><span class="next-steps-icon">↗</span><div><strong>What happens next?</strong><small>Your order is in the store's confirmation queue.</small></div></div><ol><li><span>01</span><div><strong>We verify your order</strong><small>Our team may call to confirm delivery details.</small></div></li><li><span>02</span><div><strong>Your watch is dispatched</strong><small>Tracking updates become available after courier handoff.</small></div></li><li><span>03</span><div><strong>Pay when it arrives</strong><small>Cash on Delivery; no online payment was taken.</small></div></li></ol></div>
+                <div class="next-steps-card" id="online_next_steps" hidden><div class="next-steps-title"><span class="next-steps-icon">↗</span><div><strong>What happens next?</strong><small>Your order is in the store's confirmation queue.</small></div></div><ol><li><span>01</span><div><strong>We verify your payment</strong><small>ZiniPay confirms the payment automatically after you pay.</small></div></li><li><span>02</span><div><strong>We confirm your order</strong><small>The store desk verifies the order after payment approval.</small></div></li><li><span>03</span><div><strong>Your watch is dispatched</strong><small>Tracking updates become available after courier handoff.</small></div></li></ol></div>
+                <div class="success-grid">
+                    <div class="review-details">
+                        <section class="review-card"><h2>Delivery details</h2><div class="review-lines" id="success_delivery"></div></section>
+                        <section class="review-card"><h2>Items</h2><div id="success_items"></div></section>
+                    </div>
+                    <aside class="summary-card">
+                        <p class="kicker">FINAL SUMMARY</p>
+                        <h2>Pricing details</h2>
+                        <div class="summary-row"><span>Total selected products</span><strong data-item-count>0</strong></div>
+                        <div class="summary-row"><span>Products subtotal</span><strong data-subtotal>৳0</strong></div>
+                        <div class="summary-row"><span>Delivery charge</span><strong data-delivery>৳120</strong></div>
+                        <div class="summary-row free-shipping-row" data-free-shipping hidden><span>Free delivery applied</span><strong>✓</strong></div>
+                        <div class="summary-row discount-row" data-discount-row hidden><span>Coupon discount</span><strong data-discount>-৳0</strong></div>
+                        <div class="summary-total" data-total-block><span data-total-label>Grand total</span><strong data-total>—</strong><small data-total-note></small></div>
+                        <button type="button" class="primary-button" id="download_receipt">Download Receipt (PDF)</button>
+                        <p class="receipt-error" id="receipt_error" role="alert" hidden></p>
+                        <a class="secondary-link" id="track_link" href="/tracking/">Track Order →</a>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- Payment Unsuccessful Modal Popup -->
+            <div class="payment-modal-backdrop" id="payment_fail_modal" hidden>
+                <div class="payment-modal" role="dialog" aria-modal="true" aria-labelledby="modal_failed_title">
+                    <div class="payment-modal-icon" aria-hidden="true">✕</div>
+                    <h2 id="modal_failed_title">Payment Unsuccessful</h2>
+                    <p id="modal_failed_message">Your online payment could not be completed, was cancelled, or the payment session timed out. No money has been deducted.</p>
+                    <p class="payment-modal-sub">You can review your order details below and try again, or switch to Cash on Delivery.</p>
+                    <div class="payment-modal-actions">
+                        <button type="button" class="primary-button" id="payment_modal_close">Review Order &amp; Try Again</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (async function () {
+            const CART_KEY = 'poricroma_cart';
+            const ORDERS_KEY = 'poricroma_orders';
+            const DELIVERY_FEES = { 'inside-dhaka': 65, 'outside-dhaka': 120 };
+            let pendingAddressRestore = null;
+            let settingsLoaded = false;
+            let settingsLoadPromise = null;
+            let FREE_SHIPPING_THRESHOLD = 10000;
+            let FREE_DELIVERY_COUPON = { enabled: false, code: 'FREESHIP', minimum: 0, message: 'Free delivery applied!' };
+            const COUPONS = {
+                PORICROMA500: { minimum: 5000, amount: 500, message: '৳500 discount applied!' },
+                WELCOME200: { minimum: 2000, amount: 200, message: '৳200 discount applied!' }
+            };
+            const DHAKA_AREAS = [
+                {
+                    label: 'Dhaka North City Corporation',
+                    areas: ['Abdullahpur', 'Adabor', 'Aftab Nagar', 'Agargaon', 'Badda', 'Banani', 'Banasree', 'Baridhara', 'Bashundhara', 'Bawnia', 'Beraid', 'Bochila', 'Cantonment area', 'Dakshinkhan', 'Farmgate', 'Gabtali', 'Gulshan', 'Kafrul', 'Kazipara', 'Khilgaon', 'Khilkhet', 'Mirpur', 'Mohakhali', 'Mohammadpur', 'Niketan', 'Pallabi', 'Rampura', 'Satarkul', 'Shahjadpur', 'Sher-e-Bangla Nagar', 'Tejgaon', 'Uttara', 'Uttarkhan', 'Vatara']
+                },
+                {
+                    label: 'Dhaka South City Corporation',
+                    areas: ['Bangla Bazar', 'Demra', 'Dhanmondi', 'Gulistan', 'Hazaribagh', 'Islampur', 'Japani Bazar', 'Jatrabari', 'Jigatola', 'Jurain', 'Kakrail', 'Kalabagan', 'Kamalapur', 'Kamrangirchar', 'Kotwali', 'Lalbagh', 'Matuail', 'Motijheel', 'Nimtoli', 'Paltan', 'Paribagh', 'Ramna', 'Sabujbagh', 'Sadarghat', 'Segunbagicha', 'Shahbagh', 'Shonir Akhra', 'Shyampur', 'Signboard', 'Sutrapur', 'Wari']
+                },
+                { label: 'Savar Upazila', areas: ['Ashulia', 'Birulia', 'Savar'] },
+                { label: 'Keraniganj Upazila', areas: ['Hasnabad', 'Jhilmil', 'Jinjira', 'Tegharia'] }
+            ];
+
+            const checkoutView = document.getElementById('checkout_view');
+            const reviewView = document.getElementById('review_view');
+            const successView = document.getElementById('success_view');
+            const emptyView = document.getElementById('empty_view');
+            const form = document.getElementById('checkout_form');
+            const formError = document.getElementById('form_error');
+            const divisionSelect = document.getElementById('division');
+            const districtSelect = document.getElementById('district');
+            const upazilaSelect = document.getElementById('upazila');
+            const unionSelect = document.getElementById('union');
+            const areaLabel = document.getElementById('area_label');
+            const villageInput = document.getElementById('village');
+            const villageOptions = document.getElementById('village_options');
+            const addressLine = document.getElementById('address_line');
+            const zoneLabel = document.getElementById('zone_label');
+            const zoneCharge = document.getElementById('zone_charge');
+            const couponInput = document.getElementById('coupon_input');
+            const couponMessage = document.getElementById('coupon_message');
+            const onlineNotice = document.getElementById('online_notice');
+            const addressSource = document.getElementById('address_source');
+            const failModal = document.getElementById('payment_fail_modal');
+            const failModalClose = document.getElementById('payment_modal_close');
+            const failModalMessage = document.getElementById('modal_failed_message');
+
+            function showPaymentFailedModal(message) {
+                window.dispatchEvent(new CustomEvent('poricroma:payment', {
+                    detail: { status: 'failed', reason: 'failed' }
+                }));
+                if (failModalMessage && message) {
+                    failModalMessage.textContent = message;
+                }
+                if (failModal) {
+                    failModal.hidden = false;
+                }
+            }
+
+            function hidePaymentFailedModal() {
+                if (failModal) {
+                    failModal.hidden = true;
+                }
+            }
+
+            if (failModalClose) {
+                failModalClose.addEventListener('click', hidePaymentFailedModal);
+            }
+            if (failModal) {
+                failModal.addEventListener('click', function (e) {
+                    if (e.target === failModal) hidePaymentFailedModal();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && failModal && !failModal.hidden) hidePaymentFailedModal();
+            });
+
+            let cart = [];
+            let addressData = null;
+            let addressLoading = true;
+            let submitLocked = false;
+            let orderIdempotencyKey = '';
+            let coupon = { code: '', amount: 0, freeDelivery: false };
+            let pendingOrder = null;
+            let paymentHandled = false;
+            let paymentConfig = null;
+            const searchableStates = new Map();
+            let villageSearchState = null;
+            let activeSearchPanel = null;
+
+            function formatBDT(value) {
+                return '৳' + Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+            }
+
+            function normalizePhone(value) {
+                let digits = String(value == null ? '' : value).replace(/[\s\-\+\(\)\.]/g, '');
+                if (digits.startsWith('880') && digits.length >= 12) digits = '0' + digits.slice(3);
+                else if (digits.startsWith('88') && digits.length > 10) digits = digits.slice(2);
+                return digits;
+            }
+
+            function escapeHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>'"]/g, function (character) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character];
+                });
+            }
+
+            function selectedPaymentMethod() {
+                const selected = document.querySelector('input[name="payment_method"]:checked');
+                return selected ? selected.value : '';
+            }
+
+            function paymentMethodEnabled(method) {
+                if (method === 'cod') {
+                    return !(paymentConfig && paymentConfig.methods && paymentConfig.methods.cod && paymentConfig.methods.cod.enabled === false);
+                }
+                if (method !== 'online') return false;
+                if (!paymentConfig || !paymentConfig.methods) return true;
+                if (paymentConfig.methods.online_payment && paymentConfig.methods.online_payment.enabled === false) return false;
+                return Boolean(
+                    paymentConfig.gateway_enabled ||
+                    (paymentConfig.methods.online_payment && paymentConfig.methods.online_payment.enabled) ||
+                    (paymentConfig.methods.bkash && paymentConfig.methods.bkash.enabled) ||
+                    (paymentConfig.methods.nagad && paymentConfig.methods.nagad.enabled)
+                );
+            }
+
+            function paymentMethodLabel(method) {
+                return method === 'cod' ? 'Cash on Delivery' : 'Online Payment';
+            }
+
+            function updatePaymentUI() {
+                const codInput = document.querySelector('input[name="payment_method"][value="cod"]');
+                const codOption = document.querySelector('.cod-payment-option');
+                const codTag = document.getElementById('cod_payment_tag');
+                const codDesc = document.getElementById('cod_payment_desc');
+                const onlineInput = document.querySelector('input[name="payment_method"][value="online"]');
+                const onlineOption = document.querySelector('.online-payment-option');
+                const onlineTag = document.getElementById('online_payment_tag');
+                const onlineDesc = document.getElementById('online_payment_desc');
+
+                const codDisabled = !paymentMethodEnabled('cod');
+                const onlineDisabled = !paymentMethodEnabled('online');
+
+                if (codInput) codInput.disabled = codDisabled;
+                if (codOption) codOption.classList.toggle('method-disabled', codDisabled);
+                if (codTag) codTag.textContent = codDisabled ? 'UNAVAILABLE' : 'COD';
+                if (codDesc) codDesc.textContent = codDisabled ? 'Cash on Delivery is currently unavailable.' : 'Pay in cash when your order arrives.';
+
+                if (onlineInput) onlineInput.disabled = onlineDisabled;
+                if (onlineOption) onlineOption.classList.toggle('method-disabled', onlineDisabled);
+                if (onlineTag) onlineTag.textContent = onlineDisabled ? 'UNAVAILABLE' : 'ONLINE';
+                if (onlineDesc) onlineDesc.textContent = onlineDisabled ? 'Online payment is currently unavailable.' : 'Instant bKash, Nagad, Cards via ZiniPay.';
+
+                const gatewayAuto = Boolean(paymentConfig && paymentConfig.gateway_auto);
+                const manualWalletAvailable = Boolean(paymentConfig && paymentConfig.methods && (
+                    (paymentConfig.methods.bkash && paymentConfig.methods.bkash.enabled) ||
+                    (paymentConfig.methods.nagad && paymentConfig.methods.nagad.enabled)
+                ));
+
+                if (codDisabled && onlineDisabled) {
+                    if (codInput) codInput.checked = false;
+                    if (onlineInput) onlineInput.checked = false;
+                    onlineNotice.textContent = 'Both Cash on Delivery and Online Payment are currently unavailable. Please contact support.';
+                    onlineNotice.classList.add('is-error');
+                } else {
+                    onlineNotice.classList.remove('is-error');
+                    const current = selectedPaymentMethod();
+                    if (onlineDisabled && current === 'online' && codInput) {
+                        codInput.checked = true;
+                    } else if (codDisabled && current === 'cod' && onlineInput) {
+                        onlineInput.checked = true;
+                    } else if (!current) {
+                        if (!codDisabled && codInput) codInput.checked = true;
+                        else if (!onlineDisabled && onlineInput) onlineInput.checked = true;
+                    }
+                    if (onlineDisabled) {
+                        onlineNotice.textContent = 'Online payment is currently unavailable. Please choose Cash on Delivery.';
+                    } else if (codDisabled) {
+                        onlineNotice.textContent = 'Cash on Delivery is currently unavailable. Please complete your order with Online Payment.';
+                    } else if (gatewayAuto) {
+                        onlineNotice.textContent = 'Online payment is powered by ZiniPay with instant confirmation.';
+                    } else if (manualWalletAvailable) {
+                        onlineNotice.textContent = 'Online payment uses manual bKash/Nagad transfer and requires TrxID verification.';
+                    } else {
+                        onlineNotice.textContent = 'Online payment status is unavailable. Please choose Cash on Delivery or contact support.';
+                    }
+                }
+            }
+
+            async function readJsonResponse(response, fallbackMessage) {
+                const contentType = (response && response.headers && response.headers.get('content-type')) || '';
+                const raw = response ? await response.text() : '';
+                const trimmed = String(raw || '').trim();
+                if (!trimmed) return null;
+                if (!contentType.includes('application/json') && trimmed.charAt(0) === '<') {
+                    throw new Error(fallbackMessage || 'The server returned an unexpected response. Please try again.');
+                }
+                try {
+                    return JSON.parse(trimmed);
+                } catch (error) {
+                    throw new Error(fallbackMessage || 'The server returned an unreadable response. Please try again.');
+                }
+            }
+
+            async function syncPaymentConfig() {
+                try {
+                    const response = await fetch('/api/payments/config', { cache: 'no-store' });
+                    if (!response.ok) return;
+                    const json = await readJsonResponse(response, 'Payment configuration unavailable.');
+                    if (json && json.config) {
+                        paymentConfig = json.config;
+                        updatePaymentUI();
+                    }
+                } catch (error) {
+                    console.warn('Payment config unavailable:', error);
+                }
+            }
+
+            function resolveImage(path) {
+                const value = String(path || '');
+                if (!value) return '/watches/images/watch-classic.jpg';
+                if (/^(https?:)?\/\//.test(value) || value.charAt(0) === '/') return value;
+                return '/watches/' + value.replace(/^\.\//, '');
+            }
+
+            function normalize(item) {
+                const price = Number(item && item.price);
+                return Object.assign({}, item, {
+                    id: String((item && (item.id || item.ref || item.name)) || ''),
+                    brand: String((item && item.brand) || 'Poricroma'),
+                    name: String((item && item.name) || 'Timepiece'),
+                    ref: String((item && item.ref) || (item && item.id) || ''),
+                    price: Number.isFinite(price) && price >= 0 ? price : null,
+                    quantity: Math.min(99, Math.max(1, Math.floor(Number(item && item.quantity) || 1))),
+                    image: (item && item.image) || '',
+                    inStock: !item || item.inStock !== false,
+                    variantId: String((item && (item.variantId || item.variant_id || item.sku)) || ''),
+                    variantName: (item && (item.variantName || item.color || item.finish || item.variant)) || 'Standard finish'
+                });
+            }
+
+            function normalizeOrder(order) {
+                const source = (order && typeof order === 'object') ? order : {};
+                const pick = function () {
+                    for (let index = 0; index < arguments.length; index += 1) {
+                        const value = arguments[index];
+                        if (value !== undefined && value !== null && value !== '') return value;
+                    }
+                    return '';
+                };
+                const number = function (value) {
+                    const parsed = Number(value);
+                    return Number.isFinite(parsed) ? parsed : 0;
+                };
+                const text = function (value) { return String(value === undefined || value === null ? '' : value); };
+
+                const rawItems = pick(source.items, source.order_items, source.orderItems, source.products);
+                const items = (Array.isArray(rawItems) ? rawItems : []).filter(function (item) {
+                    return item && typeof item === 'object';
+                }).map(function (item) {
+                    const variant = text(pick(item.variant, item.variantName, item.variant_name, item.color, item.finish, item.colorName, 'Standard finish'));
+                    return Object.assign({}, item, {
+                        id: text(pick(item.id, item.watch_id, item.watchId, item.ref, item.sku, item.name)),
+                        ref: text(pick(item.ref, item.sku, item.id, item.watch_id, item.watchId)),
+                        brand: text(pick(item.brand, item.company, item.manufacturer)),
+                        name: text(pick(item.name, item.title, item.product_name, item.productName, item.model, item.id, 'Timepiece')),
+                        price: number(pick(item.price, item.unit_price, item.unitPrice, item.amount)),
+                        quantity: number(pick(item.quantity, item.qty, item.count)),
+                        image: text(pick(item.image, item.image_url, item.imageUrl, item.photo)),
+                        variant: variant,
+                        variantId: text(pick(item.variantId, item.variant_id, item.sku)),
+                        variantName: variant
+                    });
+                });
+
+                const id = text(pick(source.id, source.ref, source.order_id, source.orderId, source.reference));
+                const customer = text(pick(source.customer, source.customer_name, source.customerName, source.name));
+                const upazila = text(pick(source.upazila, source.upazila_name, source.thana, source.thana_name));
+                const thana = text(pick(source.thana, source.thana_name, source.upazila, source.upazila_name));
+                const union = text(pick(source.union, source.union_name, source.unionName));
+                const area = text(pick(source.area, source.area_name, source.areaName));
+                const district = text(pick(source.district, source.district_name));
+                const division = text(pick(source.division, source.division_name));
+                const village = text(pick(source.village, source.village_name, source.local_area));
+                const addressLine = text(pick(source.addressLine, source.address_line, source.house, source.houseNo));
+                const address = (text(pick(source.address, source.full_address, source.fullAddress)) ||
+                    [addressLine, village, area || union, thana, district, division, 'Bangladesh'].filter(Boolean).join(', '))
+                    .replace(/,\s*-\s*(\d{4})(?=,|$)/g, ', $1');
+                const subtotal = number(pick(source.subtotal, source.sub_total, source.products_subtotal));
+                const deliveryFee = number(pick(source.deliveryFee, source.delivery_fee, source.deliveryCharge, source.delivery_charge));
+                const discount = number(pick(source.discount, source.discount_amount, source.coupon_discount));
+                const total = number(pick(source.total, source.grand_total, source.order_total)) || Math.max(0, subtotal + deliveryFee - discount);
+                const discountCode = text(pick(source.discountCode, source.discount_code, source.couponCode, source.coupon_code));
+                const count = number(pick(source.itemCount, source.item_count, source.items_count)) ||
+                    items.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+                let methodCode = text(pick(source.paymentMethodCode, source.payment_method_code, source.payment_code, source.method)).toLowerCase();
+                if (!methodCode) {
+                    const methodText = text(pick(source.paymentMethod, source.payment_method)).toLowerCase();
+                    methodCode = (methodText === 'cod' || methodText.indexOf('cash') !== -1) ? 'cod' : (methodText ? 'online' : 'cod');
+                }
+
+                return Object.assign({}, source, {
+                    id: id,
+                    ref: text(pick(source.ref, source.id, source.order_ref, source.orderRef)) || id,
+                    items: items,
+                    customer: customer,
+                    customer_name: customer,
+                    name: customer,
+                    phone: text(pick(source.phone, source.customer_phone, source.mobile)),
+                    email: text(pick(source.email, source.customer_email, source.customerEmail)),
+                    division: division,
+                    district: district,
+                    upazila: upazila,
+                    thana: thana,
+                    union: union,
+                    area: area,
+                    village: village,
+                    addressLine: addressLine,
+                    address: address,
+                    subtotal: subtotal,
+                    deliveryFee: deliveryFee,
+                    delivery_fee: deliveryFee,
+                    discount: discount,
+                    discountCode: discountCode,
+                    discount_code: discountCode,
+                    couponCode: discountCode,
+                    total: total,
+                    itemCount: count,
+                    paymentMethod: text(pick(source.paymentMethod, source.payment_method, methodCode === 'cod' ? 'Cash on Delivery' : 'Online Payment')),
+                    paymentMethodCode: methodCode,
+                    payment_method_code: methodCode,
+                    paymentStatus: text(pick(source.paymentStatus, source.payment_status)),
+                    payment_status: text(pick(source.paymentStatus, source.payment_status)),
+                    paymentReference: text(pick(source.paymentReference, source.payment_reference)),
+                    status: text(pick(source.status, source.order_status, 'processing')),
+                    placedAt: text(pick(source.placedAt, source.placed_at, source.created_at, source.createdAt, source.timestamp)),
+                    placed_at: text(pick(source.placedAt, source.placed_at, source.created_at, source.createdAt, source.timestamp)),
+                    deliveryNote: text(pick(source.deliveryNote, source.delivery_note, source.note)),
+                    delivery_note: text(pick(source.deliveryNote, source.delivery_note, source.note)),
+                    deliveryZone: text(pick(source.deliveryZone, source.delivery_zone, source.zone)),
+                    delivery_zone: text(pick(source.deliveryZone, source.delivery_zone, source.zone))
+                });
+            }
+
+            function readCart() {
+                try {
+                    const stored = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+                    if (!Array.isArray(stored)) return [];
+                    return stored.filter(function (item) { return item && typeof item === 'object'; }).map(normalize);
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            function variantOf(item) {
+                return item.variantName || 'Standard finish';
+            }
+
+            function countOf(items) {
+                return items.reduce(function (sum, item) { return sum + item.quantity; }, 0);
+            }
+
+            function subtotalOf(items) {
+                return items.reduce(function (sum, item) { return sum + (item.price || 0) * item.quantity; }, 0);
+            }
+
+            function zoneKey() {
+                const selected = districtSelect.selectedOptions[0];
+                if (!districtSelect.value || !selected) return '';
+                return selected.textContent.split(' (')[0].trim().toLowerCase() === 'dhaka' ? 'inside-dhaka' : 'outside-dhaka';
+            }
+
+            function zoneName() {
+                const zone = zoneKey();
+                if (!zone) return 'Inside Dhaka / Outside Dhaka';
+                return zone === 'inside-dhaka' ? 'Inside Dhaka' : 'Outside Dhaka';
+            }
+
+            function freeDeliveryCouponApplied(subtotal) {
+                const config = FREE_DELIVERY_COUPON || {};
+                const code = String(config.code || '').trim().toUpperCase();
+                return Boolean(config.enabled && code && coupon.code === code && Number(subtotal || 0) >= Number(config.minimum || 0));
+            }
+
+            function freeShippingApplied(subtotal) {
+                return (FREE_SHIPPING_THRESHOLD > 0 && Number(subtotal || 0) >= FREE_SHIPPING_THRESHOLD) || freeDeliveryCouponApplied(subtotal);
+            }
+
+            function effectiveDelivery(subtotal) {
+                if (freeShippingApplied(subtotal)) return 0;
+                const zone = zoneKey();
+                return zone ? DELIVERY_FEES[zone] : 0;
+            }
+
+            function selectedName(select) {
+                if (!select || !select.value || !select.selectedOptions.length) return '';
+                return select.selectedOptions[0].textContent.split(' (')[0].trim();
+            }
+
+            function fillSelect(select, rows, placeholder, valueKey, labelKey) {
+                select.innerHTML = '';
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = placeholder;
+                select.appendChild(option);
+                rows.forEach(function (row) {
+                    const item = document.createElement('option');
+                    item.value = String(row[valueKey]);
+                    item.textContent = row[labelKey];
+                    select.appendChild(item);
+                });
+                select.disabled = rows.length === 0;
+                syncSearchable(select);
+            }
+
+            function searchKey(value) {
+                return String(value == null ? '' : value).toLocaleLowerCase().trim();
+            }
+
+            function collectSelectOptions(select) {
+                const rows = [];
+                Array.prototype.forEach.call(select.children, function (child) {
+                    if (child.tagName === 'OPTGROUP') {
+                        Array.prototype.forEach.call(child.children, function (option) {
+                            rows.push({ value: option.value, label: option.textContent, group: child.label || '' });
+                        });
+                    } else if (child.tagName === 'OPTION') {
+                        rows.push({ value: child.value, label: child.textContent, group: '' });
+                    }
+                });
+                return rows;
+            }
+
+            function openSearchPanel(panel, control) {
+                if (activeSearchPanel && activeSearchPanel !== panel) {
+                    activeSearchPanel.hidden = true;
+                    if (activeSearchPanel.searchControl) activeSearchPanel.searchControl.setAttribute('aria-expanded', 'false');
+                }
+                panel.hidden = false;
+                panel.searchControl = control || null;
+                if (control) control.setAttribute('aria-expanded', 'true');
+                activeSearchPanel = panel;
+            }
+
+            function closeSearchPanel(panel) {
+                if (!panel) return;
+                panel.hidden = true;
+                if (panel.searchControl) panel.searchControl.setAttribute('aria-expanded', 'false');
+                if (activeSearchPanel === panel) activeSearchPanel = null;
+            }
+
+            function setActiveOption(list, offset) {
+                const options = Array.prototype.slice.call(list.querySelectorAll('.search-option, .search-suggest-option'));
+                if (!options.length) return -1;
+                let index = options.findIndex(function (option) { return option.classList.contains('is-active'); });
+                if (index === -1) index = offset > 0 ? 0 : options.length - 1;
+                else index = (index + offset + options.length) % options.length;
+                options.forEach(function (option, position) { option.classList.toggle('is-active', position === index); });
+                options[index].scrollIntoView({ block: 'nearest' });
+                return index;
+            }
+
+            function syncSearchable(select) {
+                const state = searchableStates.get(select);
+                if (!state) return;
+                state.options = collectSelectOptions(select);
+                const selected = state.options.find(function (row) { return row.value !== '' && row.value === select.value; });
+                if (!state.searching) {
+                    state.value.value = selected ? selected.label : state.placeholder;
+                    state.value.classList.toggle('is-placeholder', !selected);
+                }
+                state.value.disabled = select.disabled;
+                state.toggle.disabled = select.disabled;
+                state.control.classList.toggle('is-disabled', select.disabled);
+                if (!state.panel.hidden) renderSearchOptions(state, state.searching ? state.value.value : '');
+            }
+
+            function renderSearchOptions(state, query) {
+                const needle = searchKey(query);
+                const matches = state.options.filter(function (row) {
+                    return row.value !== '' && (!needle || searchKey(row.label).indexOf(needle) !== -1 || searchKey(row.group).indexOf(needle) !== -1);
+                });
+                state.list.innerHTML = '';
+                if (!matches.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'search-empty';
+                    empty.textContent = 'No matching options.';
+                    state.list.appendChild(empty);
+                    return;
+                }
+                let lastGroup = null;
+                matches.forEach(function (row) {
+                    if (row.group && row.group !== lastGroup) {
+                        const group = document.createElement('div');
+                        group.className = 'search-group';
+                        group.textContent = row.group;
+                        state.list.appendChild(group);
+                        lastGroup = row.group;
+                    }
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'search-option';
+                    option.dataset.value = row.value;
+                    option.textContent = row.label;
+                    option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', row.value === state.select.value ? 'true' : 'false');
+                    state.list.appendChild(option);
+                });
+            }
+
+            function chooseSearchable(state, value) {
+                state.select.value = value;
+                state.searching = false;
+                state.value.placeholder = '';
+                state.control.classList.remove('is-searching');
+                state.select.dispatchEvent(new Event('change', { bubbles: true }));
+                syncSearchable(state.select);
+                closeSearchPanel(state.panel);
+            }
+
+            function setupSearchableSelect(select) {
+                const placeholder = select.options.length ? select.options[0].textContent : 'Select';
+                const wrapper = document.createElement('div');
+                wrapper.className = 'searchable-select';
+                select.parentNode.insertBefore(wrapper, select);
+                wrapper.appendChild(select);
+                select.classList.add('native-select');
+                select.hidden = true;
+
+                const control = document.createElement('div');
+                control.className = 'search-select-control';
+                control.setAttribute('role', 'combobox');
+                control.setAttribute('aria-haspopup', 'listbox');
+                control.setAttribute('aria-expanded', 'false');
+                control.setAttribute('aria-label', placeholder);
+
+                const value = document.createElement('input');
+                value.type = 'text';
+                value.className = 'search-select-value is-placeholder';
+                value.autocomplete = 'off';
+                value.spellcheck = false;
+                value.setAttribute('aria-label', placeholder);
+                value.value = placeholder;
+                control.appendChild(value);
+
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'search-select-toggle';
+                toggle.setAttribute('aria-label', 'Show ' + placeholder + ' options');
+                const chevron = document.createElement('span');
+                chevron.className = 'search-select-chevron';
+                chevron.setAttribute('aria-hidden', 'true');
+                toggle.appendChild(chevron);
+                control.appendChild(toggle);
+
+                const field = select.closest('.field');
+                const fieldLabel = field && field.querySelector('label');
+                if (fieldLabel) {
+                    if (!fieldLabel.id) fieldLabel.id = 'label-' + select.id;
+                    control.setAttribute('aria-labelledby', fieldLabel.id);
+                    fieldLabel.addEventListener('click', function (event) {
+                        event.preventDefault();
+                        toggle.click();
+                    });
+                }
+
+                const panel = document.createElement('div');
+                panel.className = 'search-select-panel';
+                panel.hidden = true;
+                const list = document.createElement('div');
+                list.className = 'search-select-list';
+                list.setAttribute('role', 'listbox');
+                panel.appendChild(list);
+                wrapper.appendChild(control);
+                wrapper.appendChild(panel);
+
+                const state = { select: select, wrapper: wrapper, control: control, value: value, toggle: toggle, panel: panel, list: list, placeholder: placeholder, defaultPlaceholder: placeholder, options: [], searching: false };
+                searchableStates.set(select, state);
+
+                function resetSearch() {
+                    state.searching = false;
+                    value.placeholder = '';
+                    control.classList.remove('is-searching');
+                    syncSearchable(select);
+                }
+
+                function beginSearch() {
+                    if (select.disabled) return;
+                    if (!state.searching) {
+                        state.searching = true;
+                        value.value = '';
+                        value.placeholder = 'Type to find ' + placeholder.toLowerCase();
+                        control.classList.add('is-searching');
+                    }
+                    if (panel.hidden) openSearchPanel(panel, control);
+                    renderSearchOptions(state, value.value);
+                }
+
+                function toggleList() {
+                    if (select.disabled) return;
+                    if (!panel.hidden) {
+                        closeSearchPanel(panel);
+                        resetSearch();
+                        return;
+                    }
+                    if (document.activeElement === value) value.blur();
+                    resetSearch();
+                    openSearchPanel(panel, control);
+                    renderSearchOptions(state, '');
+                }
+
+                value.addEventListener('focus', beginSearch);
+                value.addEventListener('input', function () {
+                    if (!state.searching) beginSearch();
+                    renderSearchOptions(state, value.value);
+                });
+                value.addEventListener('keydown', function (event) {
+                    if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        if (panel.hidden) {
+                            resetSearch();
+                            openSearchPanel(panel, control);
+                            renderSearchOptions(state, '');
+                        } else {
+                            setActiveOption(list, 1);
+                        }
+                    } else if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        setActiveOption(list, -1);
+                    } else if (event.key === 'Enter') {
+                        const active = list.querySelector('.search-option.is-active');
+                        if (active) {
+                            event.preventDefault();
+                            chooseSearchable(state, active.dataset.value);
+                        }
+                    } else if (event.key === 'Escape') {
+                        closeSearchPanel(panel);
+                        resetSearch();
+                        value.blur();
+                    }
+                });
+                toggle.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    toggleList();
+                });
+                list.addEventListener('click', function (event) {
+                    const option = event.target.closest('.search-option');
+                    if (option) chooseSearchable(state, option.dataset.value);
+                });
+                document.addEventListener('click', function (event) {
+                    if (!wrapper.contains(event.target)) {
+                        closeSearchPanel(panel);
+                        resetSearch();
+                    }
+                });
+
+                new MutationObserver(function () { syncSearchable(select); }).observe(select, { childList: true, subtree: true });
+                syncSearchable(select);
+            }
+
+            function renderVillageOptions(state, query) {
+                const needle = searchKey(query);
+                const values = Array.prototype.map.call(state.datalist.options, function (option) { return option.value; }).filter(function (value) {
+                    return value && (!needle || searchKey(value).indexOf(needle) !== -1);
+                });
+                state.list.innerHTML = '';
+                if (!values.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'search-empty';
+                    empty.textContent = query.trim() ? 'No matching local area. You can still use your typed text.' : 'No local areas available for this thana.';
+                    state.list.appendChild(empty);
+                    return;
+                }
+                values.forEach(function (value) {
+                    const option = document.createElement('button');
+                    option.type = 'button';
+                    option.className = 'search-suggest-option';
+                    option.dataset.value = value;
+                    option.textContent = value;
+                    option.setAttribute('role', 'option');
+                    state.list.appendChild(option);
+                });
+            }
+
+            function setupVillageSearch(input, datalist) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'searchable-input';
+                input.parentNode.insertBefore(wrapper, input);
+                wrapper.appendChild(input);
+                datalist.hidden = true;
+
+                const panel = document.createElement('div');
+                panel.className = 'search-suggest-panel';
+                panel.hidden = true;
+                const list = document.createElement('div');
+                list.className = 'search-suggest-list';
+                list.setAttribute('role', 'listbox');
+                panel.appendChild(list);
+                wrapper.appendChild(panel);
+
+                const state = { input: input, datalist: datalist, wrapper: wrapper, panel: panel, list: list };
+                villageSearchState = state;
+
+                function open() {
+                    renderVillageOptions(state, input.value);
+                    openSearchPanel(panel, null);
+                }
+                input.addEventListener('focus', open);
+                input.addEventListener('click', open);
+                input.addEventListener('input', function () {
+                    renderVillageOptions(state, input.value);
+                    if (panel.hidden) openSearchPanel(panel, null);
+                });
+                input.addEventListener('keydown', function (event) {
+                    if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        if (panel.hidden) open();
+                        setActiveOption(list, 1);
+                    } else if (event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        setActiveOption(list, -1);
+                    } else if (event.key === 'Enter') {
+                        const active = list.querySelector('.search-suggest-option.is-active');
+                        if (active) {
+                            event.preventDefault();
+                            input.value = active.dataset.value;
+                            input.dispatchEvent(new Event('change', { bubbles: true }));
+                            closeSearchPanel(panel);
+                        }
+                    } else if (event.key === 'Escape') {
+                        closeSearchPanel(panel);
+                    }
+                });
+                list.addEventListener('click', function (event) {
+                    const option = event.target.closest('.search-suggest-option');
+                    if (!option) return;
+                    input.value = option.dataset.value;
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                    closeSearchPanel(panel);
+                });
+                document.addEventListener('click', function (event) {
+                    if (!wrapper.contains(event.target)) closeSearchPanel(panel);
+                });
+                new MutationObserver(function () {
+                    if (!panel.hidden) renderVillageOptions(state, input.value);
+                }).observe(datalist, { childList: true, subtree: true });
+            }
+
+            const ADDRESS_LOADING_TEXT = 'Loading address data…';
+
+            function applyAddressDisabledState(disabled) {
+                [divisionSelect, districtSelect, upazilaSelect, unionSelect].forEach(function (select) {
+                    select.disabled = disabled;
+                    const state = searchableStates.get(select);
+                    if (!state) return;
+                    state.placeholder = disabled ? ADDRESS_LOADING_TEXT : state.defaultPlaceholder;
+                    if (!state.searching) {
+                        state.value.value = state.placeholder;
+                        state.value.classList.add('is-placeholder');
+                    }
+                    state.value.disabled = disabled;
+                    state.toggle.disabled = disabled;
+                    state.control.classList.toggle('is-disabled', disabled);
+                    if (!state.panel.hidden) renderSearchOptions(state, state.searching ? state.value.value : '');
+                });
+            }
+
+            function beginAddressLoad() {
+                addressLoading = true;
+                applyAddressDisabledState(true);
+                if (addressSource) addressSource.textContent = ADDRESS_LOADING_TEXT;
+            }
+
+            function finishAddressLoad(message) {
+                addressLoading = false;
+                applyAddressDisabledState(false);
+                if (addressSource) addressSource.textContent = message || '';
+            }
+
+            function failAddressLoad(message) {
+                addressLoading = false;
+                applyAddressDisabledState(true);
+                if (addressSource) addressSource.textContent = message;
+            }
+
+            function isDhakaDistrict() {
+                return zoneKey() === 'inside-dhaka';
+            }
+
+            function fillDhakaAreas(select) {
+                select.innerHTML = '';
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'Select area';
+                select.appendChild(placeholder);
+                DHAKA_AREAS.forEach(function (group) {
+                    const optgroup = document.createElement('optgroup');
+                    optgroup.label = group.label;
+                    group.areas.forEach(function (area) {
+                        const option = document.createElement('option');
+                        option.value = area;
+                        option.textContent = area;
+                        optgroup.appendChild(option);
+                    });
+                    select.appendChild(optgroup);
+                });
+                select.disabled = false;
+                areaLabel.textContent = 'Area *';
+                syncSearchable(select);
+            }
+
+            function resetAreaField() {
+                areaLabel.textContent = 'Union *';
+                unionSelect.innerHTML = '<option value="">Select union</option>';
+                unionSelect.disabled = true;
+                syncSearchable(unionSelect);
+            }
+
+            function resetFrom(select) {
+                const selects = [districtSelect, upazilaSelect, unionSelect];
+                const start = selects.indexOf(select);
+                selects.forEach(function (target, index) {
+                    if (index < start) return;
+                    if (target === districtSelect) {
+                        target.innerHTML = '<option value="">Select district</option>';
+                    } else if (target === upazilaSelect) {
+                        target.innerHTML = '<option value="">Select thana</option>';
+                    } else {
+                        resetAreaField();
+                        return;
+                    }
+                    target.disabled = true;
+                });
+                villageInput.value = '';
+                villageOptions.innerHTML = '';
+            }
+
+            function currentDivision() {
+                if (!addressData) return null;
+                return addressData.divisions.find(function (entry) { return entry.id === divisionSelect.value; }) || null;
+            }
+
+            function currentDistrict() {
+                const division = currentDivision();
+                if (!division) return null;
+                return division.districts.find(function (entry) { return entry.id === districtSelect.value; }) || null;
+            }
+
+            function currentUpazila() {
+                const district = currentDistrict();
+                if (!district) return null;
+                return district.upazilas.find(function (entry) { return entry.id === upazilaSelect.value; }) || null;
+            }
+
+            function selectSavedOption(select, value) {
+                if (!select || !value) return false;
+                const wanted = searchKey(value);
+                const options = Array.prototype.slice.call(select.options || []);
+                const match = options.find(function (option) {
+                    return option.value && (searchKey(option.value) === wanted || searchKey(option.textContent) === wanted);
+                });
+                if (!match) return false;
+                select.value = match.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                return true;
+            }
+
+            function applyPendingAddressRestore() {
+                if (!pendingAddressRestore || !addressData) return;
+                const saved = pendingAddressRestore;
+                selectSavedOption(divisionSelect, saved.division);
+                selectSavedOption(districtSelect, saved.district);
+                selectSavedOption(upazilaSelect, saved.thana || saved.upazila);
+                selectSavedOption(unionSelect, saved.area || saved.union);
+                if (saved.village) villageInput.value = saved.village;
+                const postcodeInput = document.getElementById('postcode');
+                if (postcodeInput && saved.postcode) postcodeInput.value = saved.postcode;
+                const noteInput = document.getElementById('delivery_note');
+                if (noteInput && (saved.deliveryNote || saved.delivery_note)) noteInput.value = saved.deliveryNote || saved.delivery_note;
+                pendingAddressRestore = null;
+                updateZone();
+            }
+
+            function updateZone() {
+                const zone = zoneKey();
+                const subtotal = subtotalOf(cart);
+                zoneLabel.textContent = zoneName();
+                if (freeShippingApplied(subtotal)) {
+                    zoneCharge.textContent = 'FREE';
+                } else if (!zone) {
+                    zoneCharge.textContent = formatBDT(DELIVERY_FEES['inside-dhaka']) + ' / ' + formatBDT(DELIVERY_FEES['outside-dhaka']);
+                } else {
+                    zoneCharge.textContent = formatBDT(DELIVERY_FEES[zone]);
+                }
+                updateTotals();
+            }
+
+            function addressReadyForTotals(source) {
+                if (source) return true;
+                return Boolean(String(districtSelect.value || '').trim());
+            }
+
+            function updateTotals(order) {
+                const source = order ? normalizeOrder(order) : null;
+                const items = source ? source.items : cart;
+                const subtotal = source ? Number(source.subtotal || 0) : subtotalOf(cart);
+                const delivery = source ? Number(source.deliveryFee || 0) : effectiveDelivery(subtotal);
+                const discount = source ? Number(source.discount || 0) : Number(coupon.amount || 0);
+                const total = source ? Math.max(0, Number(source.total || 0) || (subtotal + delivery - discount)) : Math.max(0, subtotal + delivery - discount);
+                const hasAddress = addressReadyForTotals(source);
+                const displayTotal = hasAddress ? total : Math.max(0, subtotal - discount);
+                const sourceCode = String((source && (source.discountCode || source.couponCode)) || '').trim().toUpperCase();
+                const sourceFree = source ? (
+                    source.freeShipping === true
+                    || source.freeDelivery === true
+                    || (FREE_DELIVERY_COUPON && FREE_DELIVERY_COUPON.enabled && sourceCode === String(FREE_DELIVERY_COUPON.code || '').trim().toUpperCase())
+                    || (FREE_SHIPPING_THRESHOLD > 0 && Number(subtotal) >= FREE_SHIPPING_THRESHOLD)
+                ) : freeShippingApplied(subtotal);
+                const showFree = delivery === 0 && sourceFree;
+                document.querySelectorAll('[data-item-count]').forEach(function (node) { node.textContent = String(source ? Number(source.itemCount || countOf(items) || 0) : countOf(cart)); });
+                document.querySelectorAll('[data-subtotal]').forEach(function (node) { node.textContent = formatBDT(subtotal); });
+                document.querySelectorAll('[data-delivery-row]').forEach(function (node) { node.hidden = !hasAddress; });
+                document.querySelectorAll('[data-delivery]').forEach(function (node) { node.textContent = hasAddress ? formatBDT(delivery) : '—'; });
+                document.querySelectorAll('[data-free-shipping]').forEach(function (node) { node.hidden = !(hasAddress && showFree); });
+                document.querySelectorAll('[data-discount]').forEach(function (node) { node.textContent = '-' + formatBDT(discount); });
+                document.querySelectorAll('[data-total]').forEach(function (node) { node.textContent = formatBDT(displayTotal); });
+                document.querySelectorAll('[data-discount-row]').forEach(function (node) { node.hidden = !(discount > 0); });
+                document.querySelectorAll('[data-total-label]').forEach(function (node) { node.textContent = hasAddress ? 'Grand total' : 'Subtotal'; });
+                document.querySelectorAll('[data-total-note]').forEach(function (node) {
+                    if (source) {
+                        node.textContent = '';
+                        node.hidden = true;
+                        return;
+                    }
+                    node.hidden = false;
+                    node.textContent = hasAddress
+                        ? 'Delivery charge included for ' + zoneName() + '.'
+                        : 'Select your delivery district to see delivery charge and grand total.';
+                });
+            }
+
+            function renderSummaryItems(targets) {
+                const markup = cart.map(function (item) {
+                    return `<div class="summary-item">
+                        <img src="${escapeHtml(resolveImage(item.image))}" alt="${escapeHtml(item.name)}">
+                        <div><strong title="${escapeHtml(item.name)}" aria-label="${escapeHtml(item.name)}">${escapeHtml(item.name)}</strong><small>${item.quantity} × ${formatBDT(item.price || 0)} · ${escapeHtml(variantOf(item))}</small></div>
+                        <span>${formatBDT((item.price || 0) * item.quantity)}</span>
+                    </div>`;
+                }).join('');
+                targets.forEach(function (target) { target.innerHTML = markup; });
+            }
+
+            function showView(name) {
+                checkoutView.hidden = name !== 'checkout';
+                reviewView.hidden = name !== 'review';
+                successView.hidden = name !== 'success';
+                const steps = ['checkout', 'review', 'success'];
+                const currentIndex = steps.indexOf(name);
+                document.querySelectorAll('[data-step]').forEach(function (node) {
+                    const index = steps.indexOf(node.dataset.step);
+                    node.classList.toggle('active', index === currentIndex);
+                    node.classList.toggle('done', index !== -1 && index < currentIndex);
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function validate() {
+                formError.textContent = '';
+                if (addressLoading) return fail('Please wait for the address data to finish loading.');
+                if (!addressData) return fail('Address data could not be loaded. Refresh the page to try again.');
+                if (cart.some(function (item) { return item.price == null || !item.inStock; })) {
+                    formError.textContent = 'Some cart items have a price or stock issue. Return to the cart and correct them.';
+                    return false;
+                }
+                if (document.getElementById('customer_name').value.trim().length < 2) return fail('Please enter your full name.');
+                if (!/^01[3-9][0-9]{8}$/.test(normalizePhone(document.getElementById('customer_phone').value))) return fail('Enter an 11-digit Bangladeshi mobile number starting with 013, 014, 015, 016, 017, 018 or 019.');
+                const email = document.getElementById('customer_email').value.trim();
+                if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Please enter a valid email address.');
+                if (!divisionSelect.value || !districtSelect.value || !upazilaSelect.value || !unionSelect.value) return fail(isDhakaDistrict() ? 'Please complete division, district, thana and area.' : 'Please complete division, district, thana and union.');
+                if (!villageInput.value.trim()) return fail('Please enter your village or local area.');
+                if (!addressLine.value.trim()) return fail('Please enter the house number, road number or landmark.');
+                const postcode = document.getElementById('postcode').value.trim();
+                if (postcode && !/^[0-9]{4}$/.test(postcode)) return fail('Postal code must be 4 digits.');
+                const method = selectedPaymentMethod();
+                if (!method || !paymentMethodEnabled(method)) return fail('This payment method is currently unavailable. Please choose another option.');
+                return true;
+            }
+
+            function fail(message) {
+                formError.textContent = message;
+                formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return false;
+            }
+
+            function buildOrder() {
+                const subtotal = subtotalOf(cart);
+                const delivery = effectiveDelivery(subtotal);
+                const total = Math.max(0, subtotal + delivery - coupon.amount);
+                const division = selectedName(divisionSelect);
+                const district = selectedName(districtSelect);
+                const upazila = selectedName(upazilaSelect);
+                const areaName = selectedName(unionSelect);
+                const union = isDhakaDistrict() ? '' : areaName;
+                const area = isDhakaDistrict() ? areaName : '';
+                const village = villageInput.value.trim();
+                const postcodeValue = document.getElementById('postcode').value.trim();
+                const address = [addressLine.value.trim(), village, areaName, upazila, district, division, postcodeValue, 'Bangladesh'].filter(Boolean).join(', ');
+                const location = {
+                    division: division,
+                    district: district,
+                    thana: upazila,
+                    upazila: upazila,
+                    area: area,
+                    union: union,
+                    village: village,
+                    addressLine: addressLine.value.trim(),
+                    address: address,
+                    destination: district + ', ' + division,
+                    deliveryZone: zoneName()
+                };
+                const reference = 'PC-' + Math.floor(1000 + Math.random() * 9000);
+                const method = selectedPaymentMethod();
+                const metaPixelEventId = window.crypto && window.crypto.randomUUID
+                    ? window.crypto.randomUUID()
+                    : 'purchase-' + reference + '-' + Date.now().toString(36);
+                return {
+                    id: reference,
+                    metaPixelEventId: metaPixelEventId,
+                    attribution: window.PoricromaAnalytics && typeof window.PoricromaAnalytics.attribution === 'function'
+                        ? window.PoricromaAnalytics.attribution()
+                        : {},
+                    status: 'processing',
+                    step: 0,
+                    placedAt: new Date().toISOString(),
+                    expectedDelivery: new Date(Date.now() + (zoneKey() === 'inside-dhaka' ? 2 : 3) * 86400000).toISOString(),
+                    source: 'Website',
+                    customer: document.getElementById('customer_name').value.trim(),
+                    phone: normalizePhone(document.getElementById('customer_phone').value),
+                    email: document.getElementById('customer_email').value.trim(),
+                    division: division,
+                    district: district,
+                    upazila: upazila,
+                    thana: upazila,
+                    union: union,
+                    area: area,
+                    village: village,
+                    addressLine: addressLine.value.trim(),
+                    location: location,
+                    deliveryNote: document.getElementById('delivery_note').value.trim() || 'Order received and in preparation. Awaiting customer desk confirmation.',
+                    destination: district + ', ' + division,
+                    address: address,
+                    items: cart.slice(),
+                    itemCount: countOf(cart),
+                    subtotal: subtotal,
+                    deliveryFee: delivery,
+                    deliveryZone: zoneName(),
+                    discount: coupon.amount,
+                    discountCode: coupon.code,
+                    freeDelivery: coupon.freeDelivery === true,
+                    freeShipping: coupon.freeDelivery === true,
+                    total: total,
+                    paymentMethod: paymentMethodLabel(method),
+                    paymentMethodCode: method,
+                    paymentStatus: method === 'cod' ? 'unpaid' : 'awaiting_details',
+                    paymentDetails: null
+                };
+            }
+
+            function validCheckoutEmail(value) {
+                return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+            }
+
+            function syncConsentOptions() {
+                return validCheckoutEmail(document.getElementById('customer_email').value);
+            }
+
+            async function syncCheckoutConsent() {
+                return;
+            }
+
+            const CHECKOUT_DRAFT_ID_KEY = 'pc_checkout_draft_id';
+            const CHECKOUT_DRAFT_TOKEN_KEY = 'pc_checkout_draft_token';
+
+            function clearBrowserDraftPII() {
+                try {
+                    sessionStorage.removeItem('poricroma_pending_order');
+                    localStorage.removeItem('poricroma_pending_order');
+                } catch (e) {}
+            }
+
+            async function createCheckoutDraft(order) {
+                const response = await fetch('/api/payment-drafts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ order: order })
+                });
+                const data = await response.json().catch(function () { return {}; });
+                if (!response.ok || !data.success || !data.draft_id || !data.draft_token) {
+                    throw new Error(data.error || 'Could not secure your checkout session.');
+                }
+                try {
+                    sessionStorage.setItem(CHECKOUT_DRAFT_ID_KEY, data.draft_id);
+                    sessionStorage.setItem(CHECKOUT_DRAFT_TOKEN_KEY, data.draft_token);
+                } catch (e) {}
+                clearBrowserDraftPII();
+                return { id: data.draft_id, token: data.draft_token };
+            }
+
+            async function loadCheckoutDraft() {
+                let draftId = '';
+                let draftToken = '';
+                try {
+                    draftId = sessionStorage.getItem(CHECKOUT_DRAFT_ID_KEY) || '';
+                    draftToken = sessionStorage.getItem(CHECKOUT_DRAFT_TOKEN_KEY) || '';
+                } catch (e) {}
+                if (!draftId || !draftToken) return null;
+                try {
+                    const response = await fetch('/api/payment-drafts/' + encodeURIComponent(draftId), {
+                        cache: 'no-store',
+                        headers: { 'X-Poricroma-Draft-Token': draftToken }
+                    });
+                    const data = await response.json().catch(function () { return null; });
+                    return response.ok && data && data.success ? data.order : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            async function deleteCheckoutDraft() {
+                let draftId = '';
+                let draftToken = '';
+                try {
+                    draftId = sessionStorage.getItem(CHECKOUT_DRAFT_ID_KEY) || localStorage.getItem(CHECKOUT_DRAFT_ID_KEY) || '';
+                    draftToken = sessionStorage.getItem(CHECKOUT_DRAFT_TOKEN_KEY) || localStorage.getItem(CHECKOUT_DRAFT_TOKEN_KEY) || '';
+                    sessionStorage.removeItem(CHECKOUT_DRAFT_ID_KEY);
+                    sessionStorage.removeItem(CHECKOUT_DRAFT_TOKEN_KEY);
+                    localStorage.removeItem(CHECKOUT_DRAFT_ID_KEY);
+                    localStorage.removeItem(CHECKOUT_DRAFT_TOKEN_KEY);
+                } catch (e) {}
+                clearBrowserDraftPII();
+                if (!draftId || !draftToken) return;
+                try {
+                    await fetch('/api/payment-drafts/' + encodeURIComponent(draftId), {
+                        method: 'DELETE',
+                        headers: { 'X-Poricroma-Draft-Token': draftToken }
+                    });
+                } catch (e) {}
+            }
+
+            function deliveryLines(order) {
+                return [
+                    ['Name', order.customer],
+                    ['Phone', order.phone],
+                    ['Email', order.email || '—'],
+                    ['Thana', order.thana || order.upazila || '—'],
+                    [order.area ? 'Area' : 'Union', order.area || order.union || '—'],
+                    ['Address', order.address],
+                    ['Delivery note', order.deliveryNote || '—'],
+                    ['Zone', order.deliveryZone]
+                ];
+            }
+
+            function renderLines(target, lines) {
+                target.innerHTML = lines.map(function (line) {
+                    return `<p><span>${escapeHtml(line[0])}</span><strong>${escapeHtml(line[1])}</strong></p>`;
+                }).join('');
+            }
+
+            function renderReview(order) {
+                const viewOrder = normalizeOrder(order);
+                document.getElementById('review_items').innerHTML = viewOrder.items.map(function (item) {
+                    return `<div class="review-item"><span>${escapeHtml(item.name)} <small>× ${item.quantity}</small></span><strong>${formatBDT((item.price || 0) * item.quantity)}</strong></div>`;
+                }).join('');
+                renderLines(document.getElementById('review_delivery'), deliveryLines(viewOrder));
+                document.getElementById('review_payment').textContent = viewOrder.paymentMethod;
+                const isOnline = Boolean(viewOrder.paymentMethodCode && viewOrder.paymentMethodCode !== 'cod');
+                const confirmBtn = document.getElementById('confirm_button');
+                if (confirmBtn) {
+                    confirmBtn.textContent = isOnline
+                        ? `Proceed to Payment (${formatBDT(viewOrder.total)}) →`
+                        : 'Confirm Order →';
+                }
+                updateTotals(viewOrder);
+            }
+
+            function renderSuccess(order) {
+                const viewOrder = normalizeOrder(order);
+                pendingOrder = viewOrder;
+                document.getElementById('success_ref').textContent = viewOrder.id || viewOrder.ref || '';
+                renderLines(document.getElementById('success_delivery'), deliveryLines(viewOrder));
+                document.getElementById('success_items').innerHTML = viewOrder.items.map(function (item) {
+                    return `<div class="review-item"><span>${escapeHtml(item.name)} <small>× ${item.quantity}</small></span><strong>${formatBDT((item.price || 0) * item.quantity)}</strong></div>`;
+                }).join('');
+                const trackingToken = String(viewOrder.tracking_token || '').trim();
+                document.getElementById('track_link').href = '/tracking/?id=' + encodeURIComponent(viewOrder.id || viewOrder.ref || '')
+                    + (trackingToken ? '&t=' + encodeURIComponent(trackingToken) : '');
+                const isOnlineOrder = Boolean(viewOrder.paymentMethodCode && viewOrder.paymentMethodCode !== 'cod');
+                document.getElementById('cod_next_steps').hidden = isOnlineOrder;
+                document.getElementById('online_next_steps').hidden = !isOnlineOrder;
+                updateTotals(viewOrder);
+            }
+
+            function pdfText(value) {
+                return String(value == null ? '' : value)
+                    .replace(/[^\x20-\x7E]/g, '?')
+                    .replace(/\\/g, '\\\\')
+                    .replace(/\(/g, '\\(')
+                    .replace(/\)/g, '\\)');
+            }
+
+            function pdfMoney(value) {
+                return 'BDT ' + Math.max(0, Math.round(Number(value) || 0)).toLocaleString('en-US');
+            }
+
+            function wrapPdfText(text, maxChars) {
+                const words = String(text == null ? '' : text).split(/\s+/).filter(Boolean);
+                const lines = [];
+                let current = '';
+                words.forEach(function (word) {
+                    while (word.length > maxChars) {
+                        if (current) {
+                            lines.push(current);
+                            current = '';
+                        }
+                        lines.push(word.slice(0, maxChars));
+                        word = word.slice(maxChars);
+                    }
+                    if (!current) {
+                        current = word;
+                    } else if ((current + ' ' + word).length <= maxChars) {
+                        current += ' ' + word;
+                    } else {
+                        lines.push(current);
+                        current = word;
+                    }
+                });
+                if (current) lines.push(current);
+                return lines.length ? lines : [''];
+            }
+
+            const RECEIPT_LOGO_WIDTH = 460;
+            const RECEIPT_LOGO_HEIGHT = 214;
+
+            async function receiptLogoJpeg() {
+                const customSrc = (window.PoricromaBranding && typeof window.PoricromaBranding.getReceiptLogoSrc === 'function')
+                    ? window.PoricromaBranding.getReceiptLogoSrc()
+                    : '/home/images/logo.png?v=2';
+                const loadImg = function (src) {
+                    return new Promise(function (resolve, reject) {
+                        const img = new Image();
+                        img.onload = function () { resolve(img); };
+                        img.onerror = reject;
+                        img.src = src;
+                    });
+                };
+                let image;
+                try {
+                    image = await loadImg(customSrc);
+                } catch (e) {
+                    if (customSrc !== '/home/images/logo.png?v=2') {
+                        image = await loadImg('/home/images/logo.png?v=2');
+                    } else {
+                        throw e;
+                    }
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = RECEIPT_LOGO_WIDTH;
+                canvas.height = RECEIPT_LOGO_HEIGHT;
+                const context = canvas.getContext('2d');
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                const naturalW = Math.max(1, image.naturalWidth || image.width || canvas.width);
+                const naturalH = Math.max(1, image.naturalHeight || image.height || canvas.height);
+                const scale = Math.min(canvas.width / naturalW, canvas.height / naturalH);
+                const drawW = Math.max(1, Math.round(naturalW * scale));
+                const drawH = Math.max(1, Math.round(naturalH * scale));
+                context.drawImage(image, Math.round((canvas.width - drawW) / 2), Math.round((canvas.height - drawH) / 2), drawW, drawH);
+                const jpeg = await new Promise(function (resolve, reject) {
+                    canvas.toBlob(function (blob) {
+                        if (!blob) return reject(new Error('Could not prepare receipt logo'));
+                        blob.arrayBuffer().then(resolve, reject);
+                    }, 'image/jpeg', 0.92);
+                });
+                return new Uint8Array(jpeg);
+            }
+
+            async function buildPdfBlob(order) {
+                order = normalizeOrder(order);
+                const pageWidth = 595;
+                const pageHeight = 842;
+                const blue = '0.08 0.27 1.00';
+                const dark = '0.07 0.10 0.16';
+                const muted = '0.38 0.43 0.51';
+                const line = '0.87 0.90 0.94';
+                const light = '0.94 0.97 1.00';
+                const x0 = 44;
+                const contentWidth = 507;
+                const bottomLimit = 82;
+                const streams = [];
+                let content = '';
+                let y = 0;
+                const number = function (value) { return Number(value.toFixed(2)).toString(); };
+                const rect = function (x, yPos, width, height, color) {
+                    content += 'q ' + color + ' rg ' + [x, yPos, width, height].map(number).join(' ') + ' re f Q\n';
+                };
+                const rule = function (x1, y1, x2, y2, color, thickness) {
+                    content += 'q ' + color + ' RG ' + number(thickness || 0.7) + ' w ' + [x1, y1, 'm', x2, y2, 'l S'].join(' ') + ' Q\n';
+                };
+                const text = function (value, x, yPos, size, color, bold) {
+                    content += 'BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + color + ' rg 1 0 0 1 ' + number(x) + ' ' + number(yPos) + ' Tm (' + pdfText(value) + ') Tj ET\n';
+                };
+                const rightText = function (value, right, yPos, size, color, bold) {
+                    const clean = pdfText(value);
+                    const approxWidth = clean.length * size * (bold ? 0.56 : 0.51);
+                    text(clean, right - approxWidth, yPos, size, color, bold);
+                };
+                const wrapped = function (value, x, yPos, maxWidth, size, color, bold, maxLines) {
+                    const maxChars = Math.max(12, Math.floor(maxWidth / (size * 0.52)));
+                    const chunks = wrapPdfText(value, maxChars).slice(0, maxLines || 5);
+                    chunks.forEach(function (chunk, index) { text(chunk, x, yPos - index * (size + 3), size, color, bold); });
+                    return yPos - chunks.length * (size + 3);
+                };
+                const methodCodeNormalized = String(order.paymentMethodCode || ((String(order.paymentMethod || '').toLowerCase().indexOf('cash') !== -1 || String(order.paymentMethod || '').toLowerCase() === 'cod') ? 'cod' : (order.paymentMethod ? 'online' : 'cod'))).toLowerCase();
+                const isOnlinePayment = Boolean(methodCodeNormalized && methodCodeNormalized !== 'cod');
+                const paymentStatusNormalized = String(order.paymentStatus || order.payment_status || '').trim().toLowerCase();
+                const isPaidOnline = isOnlinePayment && paymentStatusNormalized === 'paid';
+                const rawPaymentMethod = String(order.paymentMethod || '').trim();
+                const paymentMethodDisplay = !isOnlinePayment
+                    ? (rawPaymentMethod || 'Cash on Delivery')
+                    : (/online\s*payment/i.test(rawPaymentMethod)
+                        ? rawPaymentMethod
+                        : ('Online Payment' + (rawPaymentMethod ? ' (' + rawPaymentMethod + ')' : '')));
+                const footerPaymentLabel = isPaidOnline
+                    ? 'ONLINE PAYMENT (PAID)'
+                    : (isOnlinePayment ? 'ONLINE PAYMENT' : 'CASH ON DELIVERY');
+                const footer = function (pageNumber) {
+                    rule(x0, 56, x0 + contentWidth, 56, line, 0.65);
+                    text('PORICROMA  |  100% GENUINE  |  ' + footerPaymentLabel, x0, 38, 7.5, muted, true);
+                    rightText('PAGE ' + pageNumber, x0 + contentWidth, 38, 7.5, muted, true);
+                };
+                const startPage = function (continued) {
+                    if (content) streams.push(content);
+                    content = '';
+                    rect(0, 716, pageWidth, 126, light);
+                    content += 'q 122 0 0 57 42 752 cm /Logo Do Q\n';
+                    text(continued ? 'ORDER RECEIPT  /  CONTINUED' : 'ORDER RECEIPT', 337, 804, 15, blue, true);
+                    text('OFFICIAL CUSTOMER COPY', 338, 786, 7.5, muted, true);
+                    text('ORDER REFERENCE', 338, 763, 7, muted, true);
+                    text(order.id || order.ref || '-', 338, 744, 14, dark, true);
+                    text('ORDER DATE', 338, 726, 7, muted, true);
+                    const placed = new Date(order.placedAt);
+                    text(Number.isNaN(placed.getTime()) ? String(order.placedAt || '-') : placed.toISOString().replace('T', ' ').slice(0, 16) + ' UTC', 390, 726, 8, dark, false);
+                    rule(0, 716, pageWidth, 716, blue, 1.4);
+                    y = 696;
+                };
+                const requireSpace = function (height) {
+                    if (y - height < bottomLimit) {
+                        footer(streams.length + 1);
+                        startPage(true);
+                        return true;
+                    }
+                    return false;
+                };
+
+                let logoBytes;
+                try { logoBytes = await receiptLogoJpeg(); }
+                catch (error) {
+                    const fallbackCanvas = document.createElement('canvas');
+                    fallbackCanvas.width = RECEIPT_LOGO_WIDTH;
+                    fallbackCanvas.height = RECEIPT_LOGO_HEIGHT;
+                    const fallbackContext = fallbackCanvas.getContext('2d');
+                    fallbackContext.fillStyle = '#ffffff';
+                    fallbackContext.fillRect(0, 0, RECEIPT_LOGO_WIDTH, RECEIPT_LOGO_HEIGHT);
+                    fallbackContext.fillStyle = '#1446ff';
+                    fallbackContext.font = 'bold 48px Georgia';
+                    fallbackContext.fillText('PORICROMA', 12, 128);
+                    const fallbackBlob = await new Promise(function (resolve) { fallbackCanvas.toBlob(resolve, 'image/jpeg', 0.92); });
+                    logoBytes = new Uint8Array(await fallbackBlob.arrayBuffer());
+                }
+                startPage(false);
+
+                const cardGap = 14;
+                const cardWidth = (contentWidth - cardGap) / 2;
+                const cardTop = 692;
+                const cardBottom = 574;
+                rect(x0, cardBottom, cardWidth, cardTop - cardBottom, '0.98 0.99 1.00');
+                rect(x0 + cardWidth + cardGap, cardBottom, cardWidth, cardTop - cardBottom, '0.98 0.99 1.00');
+                text('CUSTOMER', x0 + 14, 674, 8, blue, true);
+                rule(x0 + 14, 663, x0 + cardWidth - 14, 663, line, 0.6);
+                text(order.customer || '-', x0 + 14, 645, 11, dark, true);
+                text('PHONE', x0 + 14, 625, 7, muted, true);
+                text(order.phone || '-', x0 + 14, 612, 9, dark, false);
+                if (order.email) {
+                    text('EMAIL', x0 + 14, 594, 7, muted, true);
+                    wrapped(order.email, x0 + 14, 581, cardWidth - 28, 8, dark, false, 1);
+                }
+                const deliveryX = x0 + cardWidth + cardGap;
+                text('DELIVER TO', deliveryX + 14, 674, 8, blue, true);
+                rule(deliveryX + 14, 663, deliveryX + cardWidth - 14, 663, line, 0.6);
+                const destination = [order.village, order.area || order.union, order.thana || order.upazila, order.district, order.division].filter(Boolean).join(', ');
+                wrapped(destination || order.address || '-', deliveryX + 14, 645, cardWidth - 28, 8.5, dark, true, 2);
+                wrapped(order.addressLine || '', deliveryX + 14, 619, cardWidth - 28, 8, muted, false, 2);
+                text(String(order.deliveryZone || 'Outside Dhaka').toUpperCase() + ' DELIVERY  /  ' + pdfMoney(order.deliveryFee), deliveryX + 14, 588, 7.5, blue, true);
+
+                y = 550;
+                text('YOUR ITEMS', x0, y, 9, blue, true);
+                text(String(order.itemCount || order.items.reduce(function (sum, item) { return sum + (Number(item.quantity) || 0); }, 0)) + ' PRODUCT(S)', x0 + contentWidth - 88, y, 7.5, muted, true);
+                y -= 17;
+                const tableHeader = function () {
+                    rect(x0, y - 19, contentWidth, 24, '0.95 0.97 0.99');
+                    text('TIMEPIECE', x0 + 10, y - 10, 7, muted, true);
+                    text('QTY', x0 + contentWidth - 116, y - 10, 7, muted, true);
+                    rightText('AMOUNT', x0 + contentWidth - 10, y - 10, 7, muted, true);
+                    y -= 31;
+                };
+                tableHeader();
+                order.items.forEach(function (item, index) {
+                    const nameLines = wrapPdfText(item.name || 'Timepiece', 43).slice(0, 2);
+                    const variant = variantOf(item);
+                    const rowHeight = Math.max(39, 23 + nameLines.length * 10 + (variant && variant !== 'Standard finish' ? 8 : 0));
+                    if (requireSpace(rowHeight + 3)) tableHeader();
+                    nameLines.forEach(function (chunk, lineIndex) { text(chunk, x0 + 10, y - 10 - lineIndex * 10, 8.5, dark, lineIndex === 0); });
+                    if (variant && variant !== 'Standard finish') text(variant, x0 + 10, y - 10 - nameLines.length * 10, 7.2, muted, false);
+                    text(String(item.quantity || 1), x0 + contentWidth - 116, y - 12, 8.5, dark, false);
+                    rightText(pdfMoney((item.price || 0) * item.quantity), x0 + contentWidth - 10, y - 12, 8.5, dark, true);
+                    y -= rowHeight;
+                    rule(x0, y, x0 + contentWidth, y, line, 0.45);
+                    y -= 3;
+                });
+
+                requireSpace(160);
+                const totalsBottom = y - 133;
+                const totalsX = x0 + 278;
+                const totalsWidth = contentWidth - 278;
+                rect(x0, totalsBottom, 263, 126, '0.96 0.98 1.00');
+                text('PAYMENT', x0 + 14, totalsBottom + 104, 7, muted, true);
+                text(paymentMethodDisplay, x0 + 14, totalsBottom + 87, paymentMethodDisplay.length > 34 ? 8.8 : 10, dark, true);
+                if (isPaidOnline) {
+                    text('Status: Paid', x0 + 14, totalsBottom + 70, 8, '0.10 0.52 0.31', true);
+                } else {
+                    text(isOnlinePayment ? 'Status: Verification pending' : 'No online payment was taken.', x0 + 14, totalsBottom + 70, 8, muted, false);
+                }
+                text(isOnlinePayment ? 'Ref: ' + (order.paymentReference || order.id) : 'Pay when your order arrives.', x0 + 14, totalsBottom + 57, 8, muted, false);
+                text('Need an update?', x0 + 14, totalsBottom + 30, 8, blue, true);
+                text('Track with this reference at /tracking/', x0 + 14, totalsBottom + 16, 7, muted, false);
+                rect(totalsX, totalsBottom, totalsWidth, 126, '0.94 0.97 1.00');
+                text('ORDER TOTAL', totalsX + 14, totalsBottom + 105, 8, blue, true);
+                text('Products subtotal', totalsX + 14, totalsBottom + 83, 8, muted, false);
+                rightText(pdfMoney(order.subtotal), totalsX + totalsWidth - 14, totalsBottom + 83, 8, dark, false);
+                text('Delivery', totalsX + 14, totalsBottom + 66, 8, muted, false);
+                rightText(pdfMoney(order.deliveryFee), totalsX + totalsWidth - 14, totalsBottom + 66, 8, dark, false);
+                text('Discount' + (order.discountCode ? ' (' + order.discountCode + ')' : ''), totalsX + 14, totalsBottom + 49, 8, muted, false);
+                rightText('-' + pdfMoney(order.discount), totalsX + totalsWidth - 14, totalsBottom + 49, 8, order.discount ? '0.10 0.52 0.31' : muted, Boolean(order.discount));
+                rule(totalsX + 14, totalsBottom + 39, totalsX + totalsWidth - 14, totalsBottom + 39, '0.78 0.85 0.93', 0.6);
+                text(isPaidOnline ? 'TOTAL PAID' : 'TOTAL DUE', totalsX + 14, totalsBottom + 20, 7, muted, true);
+                rightText(pdfMoney(order.total), totalsX + totalsWidth - 14, totalsBottom + 17, 13, blue, true);
+                y = totalsBottom - 18;
+                if (y > 72) {
+                    text('Thank you for choosing Poricroma.', x0, y, 9, dark, true);
+                    text('We will contact you if we need to confirm your delivery details.', x0, y - 15, 8, muted, false);
+                }
+                footer(streams.length + 1);
+                streams.push(content);
+
+                const pageStartId = 6;
+                const streamStartId = pageStartId + streams.length;
+                const pageIds = streams.map(function (_, index) { return pageStartId + index; });
+                const streamIds = streams.map(function (_, index) { return streamStartId + index; });
+                const imageObjectId = 5;
+                const encoder = new TextEncoder();
+                const objects = [
+                    encoder.encode('<< /Type /Catalog /Pages 2 0 R >>'),
+                    encoder.encode('<< /Type /Pages /Kids [' + pageIds.map(function (id) { return id + ' 0 R'; }).join(' ') + '] /Count ' + streams.length + ' >>'),
+                    encoder.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),
+                    encoder.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+                ];
+                const imageHeader = encoder.encode('<< /Type /XObject /Subtype /Image /Width ' + RECEIPT_LOGO_WIDTH + ' /Height ' + RECEIPT_LOGO_HEIGHT + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + logoBytes.length + ' >>\nstream\n');
+                const imageFooter = encoder.encode('\nendstream');
+                const imageStream = new Uint8Array(imageHeader.length + logoBytes.length + imageFooter.length);
+                imageStream.set(imageHeader, 0);
+                imageStream.set(logoBytes, imageHeader.length);
+                imageStream.set(imageFooter, imageHeader.length + logoBytes.length);
+                objects.push(imageStream);
+                streams.forEach(function (_, index) {
+                    objects.push(encoder.encode('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth + ' ' + pageHeight + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Logo ' + imageObjectId + ' 0 R >> >> /Contents ' + streamIds[index] + ' 0 R >>'));
+                });
+                streams.forEach(function (stream) {
+                    const bytes = encoder.encode(stream);
+                    const head = encoder.encode('<< /Length ' + bytes.length + ' >>\nstream\n');
+                    const tail = encoder.encode('endstream');
+                    const streamObject = new Uint8Array(head.length + bytes.length + tail.length);
+                    streamObject.set(head, 0);
+                    streamObject.set(bytes, head.length);
+                    streamObject.set(tail, head.length + bytes.length);
+                    objects.push(streamObject);
+                });
+
+                const parts = [encoder.encode('%PDF-1.4\n')];
+                const offsets = [0];
+                let byteOffset = parts[0].length;
+                objects.forEach(function (object, index) {
+                    const prefix = encoder.encode((index + 1) + ' 0 obj\n');
+                    const suffix = encoder.encode('\nendobj\n');
+                    offsets[index + 1] = byteOffset;
+                    parts.push(prefix, object, suffix);
+                    byteOffset += prefix.length + object.length + suffix.length;
+                });
+                const xrefOffset = byteOffset;
+                let xref = 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+                for (let index = 1; index <= objects.length; index += 1) xref += String(offsets[index]).padStart(10, '0') + ' 00000 n \n';
+                xref += 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
+                parts.push(encoder.encode(xref));
+                return new Blob(parts, { type: 'application/pdf' });
+            }
+
+            async function downloadReceipt(order) {
+                const blob = await buildPdfBlob(order);
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'Poricroma-receipt-' + order.id + '.pdf';
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            }
+
+            divisionSelect.addEventListener('change', function () {
+                const division = currentDivision();
+                fillSelect(districtSelect, division ? division.districts : [], 'Select district', 'id', 'name');
+                resetFrom(upazilaSelect);
+                updateZone();
+            });
+
+            districtSelect.addEventListener('change', function () {
+                const district = currentDistrict();
+                fillSelect(upazilaSelect, district ? district.upazilas : [], 'Select thana', 'id', 'name');
+                resetFrom(unionSelect);
+                if (isDhakaDistrict()) fillDhakaAreas(unionSelect);
+                updateZone();
+            });
+
+            upazilaSelect.addEventListener('change', function () {
+                const upazila = currentUpazila();
+                villageOptions.innerHTML = '';
+                if (isDhakaDistrict()) {
+                    fillDhakaAreas(unionSelect);
+                    DHAKA_AREAS.forEach(function (group) {
+                        group.areas.forEach(function (area) {
+                            const option = document.createElement('option');
+                            option.value = area;
+                            villageOptions.appendChild(option);
+                        });
+                    });
+                } else {
+                    fillSelect(unionSelect, upazila ? upazila.unions : [], 'Select union', 'id', 'name');
+                    if (upazila) {
+                        upazila.places.forEach(function (place) {
+                            const option = document.createElement('option');
+                            option.value = place[0] + (place[2] ? ' (' + place[2].toLowerCase() + ')' : '');
+                            villageOptions.appendChild(option);
+                        });
+                    }
+                }
+                villageInput.value = '';
+            });
+
+            document.querySelectorAll('input[name="payment_method"]').forEach(function (input) {
+                input.addEventListener('change', function () {
+                    updatePaymentUI();
+                    window.dispatchEvent(new CustomEvent('poricroma:payment-method', { detail: { method: input.value } }));
+                });
+            });
+            document.getElementById('coupon_button').addEventListener('click', async function () {
+                if (!settingsLoaded) {
+                    await loadStoreSettings();
+                    if (!settingsLoaded) {
+                        couponMessage.className = 'coupon-message error';
+                        couponMessage.textContent = 'Delivery settings are unavailable right now. Please try again.';
+                        return;
+                    }
+                }
+                const code = couponInput.value.trim().toUpperCase();
+                const freeConfig = FREE_DELIVERY_COUPON || {};
+                const freeCode = String(freeConfig.code || '').trim().toUpperCase();
+                const subtotal = subtotalOf(cart);
+                const selected = freeConfig.enabled && code && code === freeCode
+                    ? {
+                        minimum: Number(freeConfig.minimum || 0),
+                        amount: 0,
+                        message: freeConfig.message || 'Free delivery applied!',
+                        freeDelivery: true,
+                        expiresAt: freeConfig.expiresAt,
+                        usageLimit: freeConfig.usageLimit,
+                        usageCount: freeConfig.usageCount
+                    }
+                    : COUPONS[code];
+                const expiry = String(selected && (selected.expiresAt || selected.expires_at) || '').slice(0, 10);
+                const dateParts = new Intl.DateTimeFormat('en-CA', {
+                    timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit'
+                }).formatToParts(new Date()).reduce((parts, part) => {
+                    if (part.type !== 'literal') parts[part.type] = part.value;
+                    return parts;
+                }, {});
+                const todayInDhaka = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
+                const usageLimit = Number(selected && (selected.usageLimit || selected.usage_limit) || 0);
+                const usageCount = Number(selected && selected.usageCount || 0);
+                if (!selected) {
+                    coupon = { code: '', amount: 0, freeDelivery: false };
+                    couponMessage.className = 'coupon-message error';
+                    couponMessage.textContent = 'Invalid coupon code.';
+                    window.dispatchEvent(new CustomEvent('poricroma:coupon', { detail: { applied: false, code: code, reason: 'invalid' } }));
+                } else if (expiry && todayInDhaka > expiry) {
+                    coupon = { code: '', amount: 0, freeDelivery: false };
+                    couponMessage.className = 'coupon-message error';
+                    couponMessage.textContent = 'This coupon has expired.';
+                    window.dispatchEvent(new CustomEvent('poricroma:coupon', { detail: { applied: false, code: code, reason: 'expired' } }));
+                } else if (usageLimit > 0 && usageCount >= usageLimit) {
+                    coupon = { code: '', amount: 0, freeDelivery: false };
+                    couponMessage.className = 'coupon-message error';
+                    couponMessage.textContent = 'This coupon has reached its usage limit.';
+                    window.dispatchEvent(new CustomEvent('poricroma:coupon', { detail: { applied: false, code: code, reason: 'usage_limit' } }));
+                } else if (subtotal < selected.minimum) {
+                    coupon = { code: '', amount: 0, freeDelivery: false };
+                    couponMessage.className = 'coupon-message error';
+                    couponMessage.textContent = 'This coupon starts at ' + formatBDT(selected.minimum) + '.';
+                    window.dispatchEvent(new CustomEvent('poricroma:coupon', { detail: { applied: false, code: code, reason: 'minimum_not_met' } }));
+                } else {
+                    coupon = { code: code, amount: selected.amount || 0, freeDelivery: selected.freeDelivery === true };
+                    couponMessage.className = 'coupon-message success';
+                    couponMessage.textContent = selected.message;
+                    window.dispatchEvent(new CustomEvent('poricroma:coupon', { detail: { applied: true, code: code, discount: selected.amount || 0, freeDelivery: coupon.freeDelivery, value: Math.round(subtotal) } }));
+                }
+                updateZone();
+            });
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                if (!settingsLoaded || !addressData) {
+                    formError.textContent = 'Checking delivery details — please try again in a moment.';
+                    return;
+                }
+                if (!validate()) return;
+                pendingOrder = buildOrder();
+                orderIdempotencyKey = '';
+                renderReview(pendingOrder);
+                showView('review');
+            });
+
+            const checkoutEmail = document.getElementById('customer_email');
+            checkoutEmail.addEventListener('input', syncConsentOptions);
+            syncConsentOptions();
+
+            document.getElementById('edit_button').addEventListener('click', function () { showView('checkout'); });
+
+            function unlockConfirm(button, label) {
+                submitLocked = false;
+                if (!button) return;
+                button.disabled = false;
+                if (label) button.textContent = label;
+            }
+
+            document.getElementById('confirm_button').addEventListener('click', async function () {
+                if (!pendingOrder || submitLocked) return;
+                submitLocked = true;
+                const confirmBtn = document.getElementById('confirm_button');
+                const originalText = confirmBtn.textContent;
+                const reviewError = document.getElementById('review_error');
+                if (reviewError) { reviewError.textContent = ''; reviewError.hidden = true; }
+                formError.textContent = '';
+                confirmBtn.disabled = true;
+
+                await syncCheckoutConsent();
+
+                if (!orderIdempotencyKey) {
+                    const fingerprint = [
+                        pendingOrder.id || pendingOrder.ref || '',
+                        pendingOrder.phone || '',
+                        pendingOrder.total || 0,
+                        (pendingOrder.items || []).map(function (item) { return (item.id || item.ref || item.name || '') + 'x' + (item.quantity || 1); }).join('|')
+                    ].join('::');
+                    let hash = 0;
+                    for (let i = 0; i < fingerprint.length; i++) hash = ((hash << 5) - hash + fingerprint.charCodeAt(i)) | 0;
+                    orderIdempotencyKey = 'web-' + Math.abs(hash).toString(36) + '-' + Date.now().toString(36);
+                }
+
+                const methodCode = pendingOrder.paymentMethodCode || 'cod';
+
+                // =========================================================================
+                // ONLINE PAYMENT FLOW:
+                // Do NOT insert into orders database yet! Do NOT wipe the customer cart yet!
+                // Directly initiate payment session with ZiniPay and redirect customer.
+                // =========================================================================
+                if (methodCode !== 'cod') {
+                    confirmBtn.textContent = 'Connecting to ZiniPay…';
+                    try {
+                        const checkoutDraft = await createCheckoutDraft(pendingOrder);
+
+                        const paymentResponse = await fetch('/api/payments/initiate', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                draft_id: checkoutDraft.id,
+                                draft_token: checkoutDraft.token,
+                                method: 'online',
+                                amount: pendingOrder.total,
+                                source: 'checkout'
+                            })
+                        });
+                        const paymentResult = await readJsonResponse(paymentResponse, 'Payment service returned an unexpected response. Please try again.');
+                        if (!paymentResponse.ok || !paymentResult || !paymentResult.success) {
+                            throw new Error((paymentResult && paymentResult.error) || 'Payment could not be started.');
+                        }
+                        if (paymentResult.checkout_url) {
+                            try {
+                                sessionStorage.setItem('pc_pending_order_id', paymentResult.order_id || pendingOrder.id);
+                                sessionStorage.setItem('pc_pending_payment_id', (paymentResult.payment && paymentResult.payment.id) || '');
+                                sessionStorage.setItem('pc_pending_payment_session', paymentResult.session_token || '');
+                            } catch (e) {}
+                            window.dispatchEvent(new CustomEvent('poricroma:payment', {
+                                detail: { status: 'initiated', orderId: paymentResult.order_id || pendingOrder.id || '', paymentId: (paymentResult.payment && paymentResult.payment.id) || '', value: Math.round(Number(pendingOrder.total) || 0) }
+                            }));
+                            window.location.assign(paymentResult.checkout_url);
+                            return;
+                        } else {
+                            throw new Error('Payment gateway did not provide a checkout URL.');
+                        }
+                    } catch (error) {
+                        window.dispatchEvent(new CustomEvent('poricroma:payment', { detail: { status: 'failed', reason: 'gateway_error', value: Math.round(Number(pendingOrder.total) || 0) } }));
+                        formError.textContent = error.message;
+                        formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        unlockConfirm(confirmBtn, originalText);
+                        showView('checkout');
+                        return;
+                    }
+                }
+
+                // =========================================================================
+                // CASH ON DELIVERY (COD) FLOW:
+                // Save to database immediately, broadcast sync, empty cart, and show receipt.
+                // =========================================================================
+                confirmBtn.textContent = 'Confirming...';
+                let savedOrder = null;
+                let saveError = '';
+                try {
+                    const res = await fetch('/api/orders', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Idempotency-Key': orderIdempotencyKey
+                        },
+                        body: JSON.stringify(Object.assign({}, pendingOrder, {
+                            website: document.getElementById('checkout_website').value
+                        }))
+                    });
+                    let json = null;
+                    json = await readJsonResponse(res, 'The order server returned an unreadable response.');
+                    if (!res.ok || !json || !json.success || !json.order || !json.order.id) {
+                        throw new Error((json && json.error) || 'The order could not be saved. Please try again.');
+                    }
+                    savedOrder = json.order;
+                } catch (error) {
+                    saveError = (error && error.message) || 'The order could not be saved. Please try again.';
+                }
+
+                if (!savedOrder) {
+                    const message = 'We could not save your order: ' + saveError + ' Your cart and items are safe. Please try again.';
+                    formError.textContent = message;
+                    if (reviewError) {
+                        reviewError.textContent = message;
+                        reviewError.hidden = false;
+                    }
+                    unlockConfirm(confirmBtn, 'Confirm Order →');
+                    return;
+                }
+
+                pendingOrder = normalizeOrder(savedOrder);
+
+                window.dispatchEvent(new CustomEvent('poricroma:order-placed', {
+                    detail: {
+                        orderId: pendingOrder.id,
+                        value: Math.round(Number(pendingOrder.total) || 0),
+                        status: 'processing',
+                        metaPixelEventId: pendingOrder.metaPixelEventId,
+                        email: pendingOrder.email,
+                        phone: pendingOrder.phone
+                    }
+                }));
+
+                // Broadcast new order to Admin dashboard in real time
+                if (window.BroadcastChannel) {
+                    try {
+                        const bc = new BroadcastChannel('poricroma_sync');
+                        bc.postMessage({ type: 'ORDER_PLACED', order: pendingOrder, timestamp: Date.now() });
+                    } catch (err) {}
+                }
+                try {
+                    localStorage.setItem('poricroma_orders_sync', Date.now());
+                } catch (err) {}
+
+                // Also maintain local device cache
+                let orders = [];
+                try { orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]'); } catch (error) { orders = []; }
+                if (!Array.isArray(orders)) orders = [];
+                orders.unshift(pendingOrder);
+                try {
+                    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders.slice(0, 50)));
+                } catch (err) {}
+                cart = [];
+                try {
+                    localStorage.removeItem(CART_KEY);
+                    window.dispatchEvent(new CustomEvent('PORICROMA_CART_UPDATED'));
+                } catch (err) {}
+                document.getElementById('cart_count').textContent = '0';
+                document.getElementById('cart_count').style.display = 'none';
+
+                renderSuccess(pendingOrder);
+                showView('success');
+                unlockConfirm(confirmBtn, originalText);
+            });
+
+            document.getElementById('download_receipt').addEventListener('click', async function () {
+                if (!pendingOrder) return;
+                const button = this;
+                const originalText = button.textContent;
+                button.disabled = true;
+                button.textContent = 'Preparing PDF…';
+                const receiptError = document.getElementById('receipt_error');
+                receiptError.hidden = true;
+                try {
+                    await downloadReceipt(pendingOrder);
+                } catch (error) {
+                    console.error('Receipt generation failed:', error);
+                    receiptError.textContent = 'Could not prepare the receipt. Please try again.';
+                    receiptError.hidden = false;
+                } finally {
+                    button.disabled = false;
+                    button.textContent = originalText;
+                }
+            });
+
+            const hamburger = document.getElementById('hamburger');
+            const nav = document.getElementById('otherpages');
+            function setNavMenu(open) {
+                hamburger.classList.toggle('active', open);
+                nav.classList.toggle('active', open);
+                hamburger.setAttribute('aria-expanded', String(open));
+            }
+            hamburger.addEventListener('click', function () {
+                setNavMenu(!nav.classList.contains('active'));
+            });
+            hamburger.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    hamburger.click();
+                }
+            });
+            nav.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', function () { setNavMenu(false); }); });
+            document.addEventListener('click', function (event) {
+                if (!nav.contains(event.target) && !hamburger.contains(event.target)) setNavMenu(false);
+            });
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') setNavMenu(false);
+            });
+
+            [divisionSelect, districtSelect, upazilaSelect, unionSelect].forEach(function (select) { setupSearchableSelect(select); });
+            setupVillageSearch(villageInput, villageOptions);
+            beginAddressLoad();
+
+            cart = readCart();
+
+            async function checkPaymentReturn() {
+                const params = new URLSearchParams(window.location.search);
+                const paymentStatus = (params.get('payment') || '').toLowerCase();
+                const returnParam = params.get('return') === '1';
+                const cancelParam = params.get('cancel') === '1';
+                let token = '';
+                let orderId = '';
+                let paymentSession = '';
+                try {
+                    token = (params.get('token') || sessionStorage.getItem('pc_pending_payment_id') || '').trim();
+                    orderId = (params.get('order_id') || params.get('receipt') || sessionStorage.getItem('pc_pending_order_id') || '').trim();
+                    paymentSession = (params.get('session') || params.get('session_token') || sessionStorage.getItem('pc_pending_payment_session') || '').trim();
+                } catch (e) {
+                    token = (params.get('token') || '').trim();
+                    orderId = (params.get('order_id') || params.get('receipt') || '').trim();
+                    paymentSession = (params.get('session') || params.get('session_token') || '').trim();
+                }
+                const valId = (params.get('val_id') || params.get('invoice_id') || '').trim();
+
+                // 1. If viewing an existing receipt via ?receipt=PC-XXXX
+                if (params.has('receipt') && !paymentStatus) {
+                    const recId = params.get('receipt').trim().toUpperCase();
+                    const receiptToken = (params.get('t') || params.get('tracking_token') || '').trim();
+                    try {
+                        const receiptQuery = receiptToken ? '?t=' + encodeURIComponent(receiptToken) : '';
+                        const res = await fetch('/api/orders/' + encodeURIComponent(recId) + receiptQuery);
+                        if (res.ok) {
+                            const data = await readJsonResponse(res, 'Receipt data unavailable.');
+                            if (data && data.order) {
+                                pendingOrder = data.order;
+                                renderSuccess(pendingOrder);
+                                showView('success');
+                                return true;
+                            }
+                        }
+                    } catch (e) {}
+                }
+
+                // 2. SUCCESSFUL PAYMENT RETURN: Confirmed on ZiniPay -> Redirect to Receipt page
+                if (paymentStatus === 'success' || (token && returnParam && !cancelParam)) {
+                    showView('review');
+                    const confirmBtn = document.getElementById('confirm_button');
+                    if (confirmBtn) {
+                        confirmBtn.disabled = true;
+                        confirmBtn.textContent = 'Verifying payment with ZiniPay…';
+                    }
+
+                    let verifiedPayment = null;
+                    if (token) {
+                        try {
+                            const verifyHeaders = { 'Content-Type': 'application/json' };
+                            if (paymentSession) verifyHeaders['X-Poricroma-Payment-Token'] = paymentSession;
+                            const verifyRes = await fetch('/api/payments/' + encodeURIComponent(token) + '/verify_gateway', {
+                                method: 'POST',
+                                headers: verifyHeaders,
+                                body: JSON.stringify({ val_id: valId })
+                            });
+                            const resJson = await readJsonResponse(verifyRes, 'Payment verification returned an unexpected response.');
+                            if (resJson && resJson.payment) verifiedPayment = resJson.payment;
+                        } catch (e) {
+                            console.warn('Verify call error:', e);
+                        }
+
+                        if (!verifiedPayment || verifiedPayment.status !== 'paid') {
+                            try {
+                                const sessionQs = paymentSession ? '&session=' + encodeURIComponent(paymentSession) : '';
+                                const pollRes = await fetch('/api/payments/' + encodeURIComponent(token) + '?return=1&val_id=' + encodeURIComponent(valId) + sessionQs);
+                                const pollJson = await readJsonResponse(pollRes, 'Payment lookup returned an unexpected response.');
+                                if (pollJson && pollJson.payment) verifiedPayment = pollJson.payment;
+                            } catch (e) {}
+                        }
+                    }
+
+                    // Restore pendingOrder data
+                    let orderData = await loadCheckoutDraft();
+                    if (!orderData && verifiedPayment && verifiedPayment.meta && verifiedPayment.meta.order_data) {
+                        orderData = verifiedPayment.meta.order_data;
+                    }
+                    if (!orderData) {
+                        try {
+                            orderData = JSON.parse(sessionStorage.getItem('poricroma_pending_order') || localStorage.getItem('poricroma_pending_order') || 'null');
+                        } catch (e) {}
+                    }
+
+                    const isPaid = Boolean(verifiedPayment && verifiedPayment.status === 'paid');
+                    if (isPaid) {
+                        const paidOrderId = String((verifiedPayment && verifiedPayment.order_id) || (orderData && (orderData.id || orderData.ref)) || orderId || '').trim();
+                        const verifiedTrackToken = String((verifiedPayment && verifiedPayment.tracking_token) || '').trim();
+                        let committedOrder = null;
+                        if (paidOrderId) {
+                            try {
+                                const orderUrl = '/api/orders/' + encodeURIComponent(paidOrderId) + (verifiedTrackToken ? '?t=' + encodeURIComponent(verifiedTrackToken) : '');
+                                const orderRes = await fetch(orderUrl, { cache: 'no-store' });
+                                if (orderRes.ok) {
+                                    const orderJson = await readJsonResponse(orderRes, 'Order lookup returned an unexpected response.');
+                                    if (orderJson && orderJson.order) committedOrder = orderJson.order;
+                                }
+                            } catch (e) {}
+                        }
+
+                        if (!committedOrder) {
+                            if (orderData) {
+                                pendingOrder = normalizeOrder(orderData);
+                                renderReview(pendingOrder);
+                            }
+                            unlockConfirm(confirmBtn, 'Confirm Order →');
+                            showView('review');
+                            showPaymentFailedModal('Payment was verified, but the order record is not available yet. Your cart has been kept. Contact customer care with payment reference ' + (token || paidOrderId || '—') + ' before trying again.');
+                            try { window.history.replaceState(null, '', '/order/'); } catch (e) {}
+                            return true;
+                        }
+
+                        const finalOrder = normalizeOrder(Object.assign({}, orderData || {}, committedOrder || {}, {
+                            id: (committedOrder && (committedOrder.id || committedOrder.ref)) || paidOrderId || (orderData && (orderData.id || orderData.ref)) || 'PC-' + Math.floor(1000 + Math.random() * 9000),
+                            ref: (committedOrder && (committedOrder.ref || committedOrder.id)) || paidOrderId || (orderData && (orderData.ref || orderData.id)) || '',
+                            tracking_token: (committedOrder && committedOrder.tracking_token) || verifiedTrackToken || '',
+                            status: (committedOrder && committedOrder.status) || 'confirmed',
+                            step: (committedOrder && committedOrder.step != null) ? committedOrder.step : 1,
+                            paymentStatus: 'paid',
+                            paymentMethod: (committedOrder && (committedOrder.paymentMethod || committedOrder.payment_method)) || 'Online Payment (ZiniPay)',
+                            paymentMethodCode: 'online',
+                            paymentReference: (committedOrder && (committedOrder.paymentReference || committedOrder.payment_reference)) || (verifiedPayment && (verifiedPayment.trx_id || verifiedPayment.gateway_reference || verifiedPayment.reference)) || token,
+                            discount: (committedOrder && committedOrder.discount != null) ? committedOrder.discount : (orderData && orderData.discount != null ? orderData.discount : 0),
+                            discountCode: (committedOrder && (committedOrder.discountCode || committedOrder.discount_code)) || (orderData && (orderData.discountCode || orderData.discount_code || orderData.couponCode || orderData.coupon_code)) || ''
+                        }));
+                        if (!Array.isArray(finalOrder.items) || !finalOrder.items.length) {
+                            finalOrder.items = (orderData && Array.isArray(orderData.items) && orderData.items.length ? orderData.items : cart.slice());
+                        }
+
+                        pendingOrder = finalOrder;
+
+                        // Save to device orders list
+                        try {
+                            let orders = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]');
+                            if (!Array.isArray(orders)) orders = [];
+                            if (!orders.some(function (o) { return String(o.id || '').toUpperCase() === String(finalOrder.id || '').toUpperCase(); })) {
+                                orders.unshift(finalOrder);
+                                localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+                            }
+                        } catch (e) {}
+
+                        window.dispatchEvent(new CustomEvent('poricroma:payment', {
+                            detail: { status: 'verified', orderId: finalOrder.id, paymentId: token || '', value: Math.round(Number(finalOrder.total) || 0) }
+                        }));
+                        window.dispatchEvent(new CustomEvent('poricroma:order-placed', {
+                            detail: {
+                                orderId: finalOrder.id,
+                                value: Math.round(Number(finalOrder.total) || 0),
+                                status: finalOrder.status || 'confirmed',
+                                metaPixelEventId: finalOrder.metaPixelEventId || (finalOrder.attribution && finalOrder.attribution.metaPixelEventId),
+                                email: finalOrder.email,
+                                phone: finalOrder.phone
+                            }
+                        }));
+
+                        // Empty cart
+                        cart = [];
+                        try {
+                            localStorage.removeItem(CART_KEY);
+                            window.dispatchEvent(new CustomEvent('PORICROMA_CART_UPDATED'));
+                            await deleteCheckoutDraft();
+                            sessionStorage.removeItem('pc_pending_payment_id');
+                            localStorage.removeItem('pc_pending_payment_id');
+                            sessionStorage.removeItem('pc_pending_payment_session');
+                            sessionStorage.removeItem('pc_pending_order_id');
+                            localStorage.removeItem('pc_pending_order_id');
+                        } catch (e) {}
+                        const cartCountEl = document.getElementById('cart_count');
+                        if (cartCountEl) {
+                            cartCountEl.textContent = '0';
+                            cartCountEl.style.display = 'none';
+                        }
+
+                        try {
+                            const receiptToken = String(finalOrder.tracking_token || '').trim();
+                            window.history.replaceState(null, '', '/order/?receipt=' + encodeURIComponent(finalOrder.id)
+                                + (receiptToken ? '&t=' + encodeURIComponent(receiptToken) : ''));
+                        } catch (e) {}
+
+                        renderSuccess(finalOrder);
+                        showView('success');
+                        return true;
+                    }
+
+                    if (orderData) {
+                        pendingOrder = normalizeOrder(orderData);
+                        renderReview(pendingOrder);
+                    }
+                    unlockConfirm(confirmBtn, 'Confirm Order →');
+                    showView('review');
+                    showPaymentFailedModal('Payment could not be verified. No order has been placed, and your cart is still safe. Please try again or choose Cash on Delivery.');
+                    try { window.history.replaceState(null, '', '/order/'); } catch (e) {}
+                    return true;
+                }
+
+                // 3. UNSUCCESSFUL / CANCELLED / TIME ENDED: Return to Review page with popup
+                if (paymentStatus === 'failed' || paymentStatus === 'cancel' || paymentStatus === 'cancelled' || cancelParam) {
+                    let savedOrder = await loadCheckoutDraft();
+                    if (!savedOrder) {
+                        try {
+                            savedOrder = JSON.parse(sessionStorage.getItem('poricroma_pending_order') || localStorage.getItem('poricroma_pending_order') || 'null');
+                        } catch (e) {}
+                    }
+
+                    if (savedOrder) {
+                        pendingOrder = savedOrder;
+                        if (!cart.length && savedOrder.items && savedOrder.items.length) {
+                            cart = savedOrder.items.slice();
+                            try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (e) {}
+                            const count = countOf(cart);
+                            const cartCountEl = document.getElementById('cart_count');
+                            if (cartCountEl) {
+                                cartCountEl.textContent = count;
+                                cartCountEl.style.display = 'inline-flex';
+                            }
+                        }
+
+                        if (savedOrder.customer) document.getElementById('customer_name').value = savedOrder.customer;
+                        if (savedOrder.phone) document.getElementById('customer_phone').value = savedOrder.phone;
+                        if (savedOrder.email) document.getElementById('customer_email').value = savedOrder.email;
+                        if (savedOrder.addressLine) addressLine.value = savedOrder.addressLine;
+                        if (savedOrder.village) villageInput.value = savedOrder.village;
+                        if (savedOrder.postcode) document.getElementById('postcode').value = savedOrder.postcode;
+                        if (savedOrder.deliveryNote || savedOrder.delivery_note) document.getElementById('delivery_note').value = savedOrder.deliveryNote || savedOrder.delivery_note;
+                        pendingAddressRestore = savedOrder;
+                        applyPendingAddressRestore();
+
+                        const onlineRadio = document.querySelector('input[name="payment_method"][value="online"]');
+                        if (onlineRadio) onlineRadio.checked = true;
+
+                        renderSummaryItems(document.querySelectorAll('[data-summary-items]'));
+                        updateZone();
+                        renderReview(pendingOrder);
+                        showView('review');
+
+                        // Show Popup saying Payment Unsuccessful
+                        showPaymentFailedModal('Your online payment was not completed or the payment session timed out. No money has been deducted.');
+
+                        try {
+                            window.history.replaceState(null, '', '/order/');
+                        } catch (e) {}
+                        return true;
+                    } else if (cart.length) {
+                        showView('checkout');
+                        showPaymentFailedModal('Your online payment was cancelled or timed out. Please review your order and try again.');
+                        try {
+                            window.history.replaceState(null, '', '/order/');
+                        } catch (e) {}
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            paymentHandled = await checkPaymentReturn();
+            if (paymentHandled) {
+                syncStoreSettings();
+                syncPaymentConfig();
+                fetch('/api/addresses')
+                    .then(function (response) {
+                        if (!response.ok) throw new Error('Address data unavailable');
+                        return readJsonResponse(response, 'Address data unavailable');
+                    })
+                    .then(function (data) {
+                        if (!data || !Array.isArray(data.divisions)) throw new Error('Address data unavailable');
+                        addressData = data;
+                        finishAddressLoad();
+                        fillSelect(divisionSelect, data.divisions, 'Select division', 'id', 'name');
+                        applyPendingAddressRestore();
+                    }).catch(function () {
+                        failAddressLoad('Address data could not be loaded. Refresh the page to try again.');
+                    });
+                return;
+            }
+
+            if (!cart.length) {
+                emptyView.hidden = false;
+                checkoutView.hidden = true;
+                document.getElementById('step_track').hidden = true;
+                return;
+            }
+
+            const count = countOf(cart);
+            document.getElementById('cart_count').textContent = count;
+            document.getElementById('cart_count').style.display = 'inline-flex';
+            renderSummaryItems(document.querySelectorAll('[data-summary-items]'));
+            updateZone();
+
+            // Synchronize dynamic store settings & promo coupons from SQLite database
+            function loadStoreSettings() {
+                if (settingsLoadPromise) return settingsLoadPromise;
+                settingsLoadPromise = (async function () {
+                    try {
+                        const res = await fetch('/api/settings', { cache: 'no-store' });
+                        if (res.ok) {
+                            const data = await readJsonResponse(res, 'Store settings unavailable.');
+                            if (data && data.settings) {
+                            if (data.settings.coupons) Object.assign(COUPONS, data.settings.coupons);
+                            if (data.settings.free_delivery_coupon) {
+                                const configured = data.settings.free_delivery_coupon;
+                                FREE_DELIVERY_COUPON = {
+                                    enabled: configured.enabled === true,
+                                    code: String(configured.code || '').trim().toUpperCase(),
+                                    minimum: Math.max(0, Number(configured.minimum || 0)),
+                                    message: configured.message || 'Free delivery applied!',
+                                    expiresAt: configured.expiresAt || configured.expires_at || '',
+                                    usageLimit: configured.usageLimit || configured.usage_limit || null,
+                                    usageCount: Number(configured.usageCount || 0)
+                                };
+                            }
+                            if (data.settings.delivery_inside_dhaka) DELIVERY_FEES['inside-dhaka'] = data.settings.delivery_inside_dhaka;
+                                if (data.settings.delivery_outside_dhaka) DELIVERY_FEES['outside-dhaka'] = data.settings.delivery_outside_dhaka;
+                                FREE_SHIPPING_THRESHOLD = Math.max(0, Number(data.settings.free_shipping_threshold || 0));
+                                settingsLoaded = true;
+                                updateZone();
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Store settings sync warning, running defaults:', e);
+                    }
+                    return settingsLoaded;
+                })();
+                return settingsLoadPromise;
+            }
+            function syncStoreSettings() {
+                settingsLoadPromise = null;
+                return loadStoreSettings();
+            }
+            loadStoreSettings();
+            syncPaymentConfig();
+            updatePaymentUI();
+
+            // Listen for settings and coupon updates from Admin
+            if (window.BroadcastChannel) {
+                try {
+                    const bc = new BroadcastChannel('poricroma_sync');
+                    bc.onmessage = function (ev) {
+                        if (!ev.data || typeof ev.data !== 'object' || typeof ev.data.type !== 'string') return;
+                        if (ev.data.type === 'SETTINGS_UPDATED') {
+                            syncStoreSettings();
+                            syncPaymentConfig();
+                        }
+                    };
+                } catch (e) {}
+            }
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'poricroma_settings_sync') {
+                    syncStoreSettings();
+                    syncPaymentConfig();
+                } else if (e.key === CART_KEY) {
+                    cart = readCart();
+                    const nextCount = countOf(cart);
+                    const badge = document.getElementById('cart_count');
+                    if (badge) {
+                        badge.textContent = nextCount;
+                        badge.style.display = nextCount > 0 ? 'inline-flex' : 'none';
+                    }
+                    renderSummaryItems(document.querySelectorAll('[data-summary-items]'));
+                    updateZone();
+                    if (!cart.length && emptyView && checkoutView && successView.hidden) {
+                        emptyView.hidden = false;
+                        checkoutView.hidden = true;
+                        reviewView.hidden = true;
+                        document.getElementById('step_track').hidden = true;
+                    }
+                }
+            });
+
+            fetch('/api/addresses')
+                .then(function (response) {
+                    if (!response.ok) throw new Error('Address data unavailable');
+                    return readJsonResponse(response, 'Address data unavailable');
+                })
+                .then(function (data) {
+                    if (!data || !Array.isArray(data.divisions)) throw new Error('Address data unavailable');
+                    addressData = data;
+                    finishAddressLoad();
+                    fillSelect(divisionSelect, data.divisions, 'Select division', 'id', 'name');
+                    applyPendingAddressRestore();
+                    const coverage = data.coverage || {};
+                    addressSource.textContent = 'Address data: ' + (coverage.divisions || 0) + ' divisions · ' + (coverage.districts || 0) + ' districts · ' + (coverage.upazilas || 0) + ' thanas/upazilas · ' + (coverage.unions || 0) + ' unions · ' + (coverage.places || 0) + ' local areas. Dhaka areas follow the Wikipedia neighbourhood list (CC BY-SA 4.0).';
+                })
+                .catch(function () {
+                    failAddressLoad('Address data could not be loaded. Refresh the page to try again.');
+                });
+        }());
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

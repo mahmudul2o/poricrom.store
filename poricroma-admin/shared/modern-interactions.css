@@ -1,0 +1,490 @@
+/* ==========================================================================
+   PORICROMA - MODERN UI/UX INTERACTION & ANIMATION SYSTEM
+   High-Tech Swiss Precision & Casio Luxury Fluid Micro-Interactions
+   ========================================================================== */
+
+:root {
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+    --glow-blue: rgba(0, 85, 184, 0.28);
+    --glow-blue-subtle: rgba(0, 85, 184, 0.12);
+    --glass-blur: blur(12px);
+}
+
+/* ==========================================================================
+   1. KEYFRAME ANIMATIONS
+   ========================================================================== */
+
+@keyframes sheenSweep {
+    0% {
+        transform: translateX(-120%) rotate(25deg);
+        opacity: 0;
+    }
+    30% {
+        opacity: 0.85;
+    }
+    100% {
+        transform: translateX(220%) rotate(25deg);
+        opacity: 0;
+    }
+}
+
+@keyframes cartBadgeBounce {
+    0% { transform: scale(0.6); }
+    50% { transform: scale(1.35); }
+    75% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+}
+
+@keyframes pulseAura {
+    0% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.55), 0 5px 16px rgba(15, 23, 42, 0.24);
+    }
+    70% {
+        box-shadow: 0 0 0 14px rgba(37, 211, 102, 0), 0 5px 16px rgba(15, 23, 42, 0.24);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0), 0 5px 16px rgba(15, 23, 42, 0.24);
+    }
+}
+
+@keyframes bluePulseAura {
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 85, 184, 0.45), 0 4px 12px rgba(0, 85, 184, 0.2);
+    }
+    70% {
+        box-shadow: 0 0 0 12px rgba(0, 85, 184, 0), 0 4px 12px rgba(0, 85, 184, 0.2);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(0, 85, 184, 0), 0 4px 12px rgba(0, 85, 184, 0.2);
+    }
+}
+
+@keyframes gentleFloat {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes stepGlow {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(0, 85, 184, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(0, 85, 184, 0);
+    }
+}
+
+@keyframes rippleFade {
+    0% {
+        transform: scale(0);
+        opacity: 0.5;
+    }
+    100% {
+        transform: scale(2.5);
+        opacity: 0;
+    }
+}
+
+/* ==========================================================================
+   2. SMART SCROLL REVEALS
+   ========================================================================== */
+
+.smart-reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.55s var(--ease-spring), transform 0.55s var(--ease-spring);
+    will-change: opacity, transform;
+}
+
+.smart-reveal.is-revealed {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.stagger-1 { transition-delay: 0.05s; }
+.stagger-2 { transition-delay: 0.10s; }
+.stagger-3 { transition-delay: 0.15s; }
+.stagger-4 { transition-delay: 0.20s; }
+.stagger-5 { transition-delay: 0.25s; }
+.stagger-6 { transition-delay: 0.30s; }
+
+/* ==========================================================================
+   3. SMART PRODUCT CARDS & GLASS ELEVATION
+   ========================================================================== */
+
+.watch-card {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    transition: transform 0.32s var(--ease-spring),
+                box-shadow 0.32s var(--ease-spring),
+                border-color 0.25s ease;
+    will-change: transform, box-shadow;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Mouse-Driven Elevation & Dynamic Light Sheen (Desktop Only) */
+@media (hover: hover) and (pointer: fine) {
+    .watch-card:hover {
+        transform: translateY(-8px) scale(1.006);
+        box-shadow: 0 20px 42px -10px rgba(0, 85, 184, 0.13),
+                    0 4px 12px -2px rgba(0, 0, 0, 0.05);
+        border-color: #cbd5e1;
+    }
+
+    .watch-card:hover .card-image-wrap::after {
+        animation: sheenSweep 0.9s var(--ease-spring) forwards;
+    }
+
+    .watch-card:hover .watch-thumb {
+        transform: scale(1.08);
+        filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.12));
+    }
+
+    .watch-card:hover .quick-view-btn {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        box-shadow: 0 8px 20px rgba(0, 85, 184, 0.18);
+    }
+}
+
+/* Touchscreens (Phones/Tablets): Tactile Active Feedback Without Sticky Hover */
+@media (hover: none), (pointer: coarse) {
+    .watch-card:active {
+        transform: scale(0.982);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .add-cart-btn:active,
+    .order-confirm-btn:active,
+    .cart-checkout-btn:active,
+    .btn-primary:active {
+        transform: scale(0.96);
+    }
+}
+
+/* Dynamic Light Sheen Layer */
+.watch-card .card-image-wrap {
+    position: relative;
+    overflow: hidden;
+}
+
+.watch-card .card-image-wrap::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+        60deg,
+        rgba(255, 255, 255, 0) 30%,
+        rgba(255, 255, 255, 0.45) 50%,
+        rgba(255, 255, 255, 0) 70%
+    );
+    transform: translateX(-120%) rotate(25deg);
+    pointer-events: none;
+    z-index: 5;
+}
+
+.watch-card .watch-thumb {
+    transition: transform 0.45s var(--ease-spring), filter 0.35s ease;
+}
+
+/* Quick View floating action pill inside card */
+.watch-card .quick-view-btn {
+    transition: transform 0.3s var(--ease-spring),
+                opacity 0.25s ease,
+                background-color 0.2s ease,
+                box-shadow 0.25s ease,
+                color 0.2s ease;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.watch-card .quick-view-btn:hover {
+    background-color: #0055b8 !important;
+    color: #ffffff !important;
+    border-color: #0055b8 !important;
+    transform: translate(-50%, -2px) scale(1.03);
+    box-shadow: 0 10px 24px rgba(0, 85, 184, 0.32);
+}
+
+/* ==========================================================================
+   4. TACTILE BUTTONS & CTAs
+   ========================================================================== */
+
+.add-cart-btn,
+.order-confirm-btn,
+.reset-filter-btn,
+.btn-primary,
+.cart-checkout-btn,
+.btn-order-submit {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.22s var(--ease-spring),
+                box-shadow 0.25s ease,
+                background-color 0.2s ease,
+                filter 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.add-cart-btn:hover,
+.order-confirm-btn:hover,
+.reset-filter-btn:hover,
+.btn-primary:hover,
+.cart-checkout-btn:hover,
+.btn-order-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px -3px rgba(0, 85, 184, 0.35);
+}
+
+.add-cart-btn:active,
+.order-confirm-btn:active,
+.reset-filter-btn:active,
+.btn-primary:active,
+.cart-checkout-btn:active,
+.btn-order-submit:active {
+    transform: translateY(1px) scale(0.975);
+    box-shadow: 0 2px 8px rgba(0, 85, 184, 0.25);
+}
+
+/* Hero Shop Now Glassmorphic Button */
+.start-btn {
+    transition: transform 0.3s var(--ease-spring),
+                background-color 0.25s ease,
+                box-shadow 0.3s var(--ease-spring) !important;
+}
+
+.start-btn:hover {
+    transform: translateY(-4px) scale(1.02) !important;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
+}
+
+.start-btn .btn-icon {
+    transition: transform 0.3s var(--ease-spring), box-shadow 0.25s ease !important;
+}
+
+.start-btn:hover .btn-icon {
+    transform: scale(1.15) translateX(2px) !important;
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.6) !important;
+}
+
+/* ==========================================================================
+   5. NAVIGATION & TOPSTRIP GLASS HIGHLIGHTS
+   ========================================================================== */
+
+.topstrip {
+    transition: transform 0.28s var(--ease-smooth),
+                background-color 0.3s ease,
+                backdrop-filter 0.3s ease,
+                box-shadow 0.3s var(--ease-spring) !important;
+    will-change: transform;
+}
+
+.topstrip.is-nav-hidden {
+    transform: translate3d(0, calc(-100% - 14px), 0);
+    pointer-events: none;
+}
+
+.topstrip.is-nav-hidden:focus-within {
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+}
+
+.topstrip.is-scrolled {
+    background: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    box-shadow: 0 4px 18px rgba(10, 10, 10, 0.08) !important;
+    border-bottom: 1px solid rgba(0, 85, 184, 0.08) !important;
+}
+
+#otherpages a {
+    transition: color 0.2s ease, transform 0.2s var(--ease-spring) !important;
+}
+
+#otherpages a:hover {
+    transform: translateY(-1px);
+}
+
+.cart-icon-wrapper {
+    position: relative;
+    transition: transform 0.25s var(--ease-spring);
+}
+
+.cart-link:hover .cart-icon-wrapper {
+    transform: scale(1.12);
+}
+
+.cart-badge.has-popped {
+    animation: cartBadgeBounce 0.45s var(--ease-bounce);
+}
+
+/* ==========================================================================
+   6. SMART INPUTS & FILTER PILLS
+   ========================================================================== */
+
+.search-input-box {
+    transition: border-color 0.25s ease,
+                box-shadow 0.3s var(--ease-spring),
+                transform 0.25s var(--ease-spring) !important;
+}
+
+.search-input-box:focus-within {
+    border-color: #0055b8 !important;
+    box-shadow: 0 0 0 4px rgba(0, 85, 184, 0.14),
+                0 4px 16px rgba(0, 85, 184, 0.08) !important;
+    transform: translateY(-1px);
+}
+
+.filter-pill {
+    transition: transform 0.2s var(--ease-spring),
+                background-color 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease !important;
+}
+
+.filter-pill:hover:not(.active) {
+    transform: translateY(-1.5px);
+    border-color: #94a3b8 !important;
+    background-color: #f1f5f9 !important;
+}
+
+.filter-pill:active {
+    transform: scale(0.95);
+}
+
+.filter-pill.active {
+    animation: cartBadgeBounce 0.3s var(--ease-bounce);
+}
+
+/* ==========================================================================
+   7. MODAL & QUICK VIEW PHYSICS
+   ========================================================================== */
+
+.modal-backdrop {
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    transition: opacity 0.3s var(--ease-spring), visibility 0.3s ease !important;
+}
+
+.modal-card {
+    transition: transform 0.35s var(--ease-spring), opacity 0.3s ease !important;
+    box-shadow: 0 28px 70px -10px rgba(0, 0, 0, 0.35),
+                0 0 0 1px rgba(255, 255, 255, 0.6) inset !important;
+}
+
+.modal-backdrop:not(.active) .modal-card {
+    transform: translateY(24px) scale(0.95) !important;
+}
+
+.modal-backdrop.active .modal-card {
+    transform: translateY(0) scale(1) !important;
+}
+
+.modal-photo-thumb {
+    transition: transform 0.25s var(--ease-spring),
+                border-color 0.2s ease,
+                box-shadow 0.2s ease !important;
+}
+
+.modal-photo-thumb:hover {
+    transform: translateY(-2px) scale(1.06);
+    border-color: #0055b8 !important;
+    box-shadow: 0 4px 10px rgba(0, 85, 184, 0.2);
+}
+
+.modal-color-swatch {
+    transition: transform 0.25s var(--ease-spring),
+                box-shadow 0.25s ease !important;
+}
+
+.modal-color-swatch:hover {
+    transform: scale(1.14);
+}
+
+.modal-color-swatch.active {
+    animation: cartBadgeBounce 0.35s var(--ease-bounce);
+}
+
+/* ==========================================================================
+   8. WHATSAPP & FLOATING ACTIONS
+   ========================================================================== */
+
+.storefront-whatsapp {
+    animation: pulseAura 2.6s infinite ease-out !important;
+    transition: transform 0.25s var(--ease-spring), box-shadow 0.25s ease !important;
+}
+
+.storefront-whatsapp:hover {
+    transform: translateY(-4px) scale(1.08) rotate(4deg) !important;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35) !important;
+}
+
+.storefront-whatsapp:active {
+    transform: scale(0.95) !important;
+}
+
+#btn_back_to_watches {
+    animation: gentleFloat 3.5s ease-in-out infinite, bluePulseAura 3s infinite ease-out !important;
+    transition: transform 0.25s var(--ease-spring), background-color 0.2s ease !important;
+}
+
+#btn_back_to_watches:hover {
+    animation-play-state: paused;
+    transform: translateY(-4px) scale(1.05) !important;
+    background-color: #003b99 !important;
+    box-shadow: 0 10px 24px rgba(0, 85, 184, 0.4) !important;
+}
+
+/* ==========================================================================
+   9. ACCESSIBILITY OVERRIDE (PREFERS-REDUCED-MOTION)
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .smart-reveal {
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .modal-card {
+        transition: height 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
+                    border-radius 0.28s ease !important;
+    }
+    .modal-card.is-sheet-dragging {
+        transition: none !important;
+    }
+    .modal-card.is-sheet-closing {
+        transform: translateY(100%) !important;
+        transition: transform 0.26s cubic-bezier(0.32, 0, 0.67, 0) !important;
+    }
+    .modal-backdrop.active:not(.is-closing) .modal-card {
+        transform: translateY(0) !important;
+    }
+    .modal-backdrop:not(.active) .modal-card,
+    .modal-backdrop.is-closing .modal-card {
+        transform: translateY(100%) !important;
+    }
+}

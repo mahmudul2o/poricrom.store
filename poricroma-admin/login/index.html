@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>Poricroma Horology — Admin Sign In</title>
+    <meta name="theme-color" content="#0055b8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Poricroma Admin">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=1.0">
+</head>
+<body>
+    <main class="login-shell">
+        <section class="login-showcase" aria-label="Poricroma Store Control Center">
+            <img class="login-showcase-media" src="/home/images/hero.jpg" alt="" aria-hidden="true">
+            <div class="login-showcase-scrim" aria-hidden="true"></div>
+
+            <div class="login-showcase-top">
+                <a href="https://poricroma.store/home/" class="showcase-brand" aria-label="Poricroma Storefront">
+                    <img src="/home/images/logo-wordmark.svg" width="150" height="18" alt="Poricroma">
+                </a>
+                <span class="showcase-pill">
+                    <span class="showcase-dot" aria-hidden="true"></span>
+                    <span>Store Operations</span>
+                </span>
+            </div>
+        </section>
+
+        <section class="login-panel-wrap" aria-label="Sign in form">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <span class="login-kicker" id="login_kicker">Protected area</span>
+                    <h1 class="login-title" id="login_heading">Welcome back</h1>
+                    <p class="login-subtitle" id="login_subtitle">
+                        Sign in with your assigned username and password to open the admin panel.
+                    </p>
+                </div>
+
+                <div class="login-notice" id="login_notice" role="status" hidden></div>
+
+                <form class="login-form" id="login_form">
+                    <div class="login-field">
+                        <label class="login-label" for="login_username">
+                            <span>Username or email</span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="text"
+                                id="login_username"
+                                class="login-input"
+                                autocomplete="username"
+                                spellcheck="false"
+                                autocapitalize="none"
+                                placeholder="Username"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="login-field">
+                        <label class="login-label" for="login_password">
+                            <span>Password</span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="password"
+                                id="login_password"
+                                class="login-input has-toggle"
+                                autocomplete="current-password"
+                                maxlength="256"
+                                placeholder="Enter your password"
+                                required
+                            >
+                            <button type="button" class="login-password-toggle" data-toggle-pw="login_password" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="login-field" id="login_totp_field">
+                        <label class="login-label" for="login_totp">
+                            <span>Authenticator code</span>
+                            <span class="login-label-hint"></span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="text"
+                                id="login_totp"
+                                class="login-input"
+                                inputmode="numeric"
+                                autocomplete="one-time-code"
+                                pattern="[0-9]{6}"
+                                maxlength="6"
+                                placeholder="6-digit code"
+                            >
+                        </div>
+                    </div>
+
+                    <p class="login-error" id="login_error" role="alert" aria-live="polite"></p>
+
+                    <button type="submit" class="login-submit-btn" id="login_submit_btn">Sign in to Admin</button>
+                </form>
+
+                <form class="login-form" id="change_password_form" hidden>
+                    <div class="login-field">
+                        <label class="login-label" for="current_password">
+                            <span>Current / temporary password</span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="password"
+                                id="current_password"
+                                class="login-input has-toggle"
+                                autocomplete="current-password"
+                                maxlength="256"
+                                required
+                            >
+                            <button type="button" class="login-password-toggle" data-toggle-pw="current_password" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="login-field">
+                        <label class="login-label" for="new_password">
+                            <span>New password</span>
+                            <span class="login-label-hint">Min 12 characters</span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="password"
+                                id="new_password"
+                                class="login-input has-toggle"
+                                autocomplete="new-password"
+                                minlength="12"
+                                maxlength="256"
+                                required
+                            >
+                            <button type="button" class="login-password-toggle" data-toggle-pw="new_password" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="login-field">
+                        <label class="login-label" for="confirm_password">
+                            <span>Confirm new password</span>
+                        </label>
+                        <div class="login-input-wrap">
+                            <input
+                                type="password"
+                                id="confirm_password"
+                                class="login-input has-toggle"
+                                autocomplete="new-password"
+                                minlength="12"
+                                maxlength="256"
+                                required
+                            >
+                            <button type="button" class="login-password-toggle" data-toggle-pw="confirm_password" aria-label="Show password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
+
+                    <p class="login-error" id="change_password_error" role="alert" aria-live="polite"></p>
+
+                    <button type="submit" class="login-submit-btn" id="change_password_submit_btn">Save password &amp; continue</button>
+                </form>
+
+                
+            </div>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const loginForm = document.getElementById('login_form');
+            const loginError = document.getElementById('login_error');
+            const loginSubmitBtn = document.getElementById('login_submit_btn');
+            const loginNotice = document.getElementById('login_notice');
+            const loginTotpField = document.getElementById('login_totp_field');
+            const loginTotpInput = document.getElementById('login_totp');
+
+            const passwordForm = document.getElementById('change_password_form');
+            const passwordError = document.getElementById('change_password_error');
+            const passwordSubmitBtn = document.getElementById('change_password_submit_btn');
+
+            const headingEl = document.getElementById('login_heading');
+            const subtitleEl = document.getElementById('login_subtitle');
+            const kickerEl = document.getElementById('login_kicker');
+
+            let csrfToken = '';
+
+            function targetAdminUrl() {
+                const params = new URLSearchParams(window.location.search);
+                const next = String(params.get('next') || '').trim();
+                if (next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') && !next.startsWith('/login')) {
+                    return next;
+                }
+                return '/';
+            }
+
+            function goToAdmin() {
+                window.location.replace(targetAdminUrl());
+            }
+
+            function showPasswordChangeStep() {
+                if (loginForm) loginForm.hidden = true;
+                if (passwordForm) passwordForm.hidden = false;
+                if (kickerEl) kickerEl.textContent = 'First sign-in security';
+                if (headingEl) headingEl.textContent = 'Set your password';
+                if (subtitleEl) subtitleEl.textContent = 'Create a new personal password (at least 12 characters) before opening the admin panel.';
+                if (loginNotice) loginNotice.hidden = true;
+                requestAnimationFrame(function () {
+                    const el = document.getElementById('current_password');
+                    if (el) el.focus();
+                });
+            }
+
+            async function readJsonSafe(res, fallbackMsg) {
+                try {
+                    return await res.json();
+                } catch (e) {
+                    return { success: false, error: fallbackMsg || 'Unexpected server response.' };
+                }
+            }
+
+            document.querySelectorAll('[data-toggle-pw]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const target = document.getElementById(btn.getAttribute('data-toggle-pw'));
+                    if (!target) return;
+                    const visible = target.type === 'text';
+                    target.type = visible ? 'password' : 'text';
+                    btn.textContent = visible ? 'Show' : 'Hide';
+                    btn.setAttribute('aria-label', visible ? 'Show password' : 'Hide password');
+                    btn.setAttribute('aria-pressed', visible ? 'false' : 'true');
+                });
+            });
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('signed_out') === '1' && loginNotice) {
+                loginNotice.textContent = 'You have been signed out safely.';
+                loginNotice.hidden = false;
+            } else if (params.get('expired') === '1' && loginNotice) {
+                loginNotice.textContent = 'Your session expired. Sign in again to continue.';
+                loginNotice.hidden = false;
+            }
+
+            // Check if already signed in
+            (async function checkExistingSession() {
+                try {
+                    const res = await fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await readJsonSafe(res);
+                    if (data && data.csrf_token && data.user) {
+                        csrfToken = String(data.csrf_token);
+                        if (data.user.must_change_password) {
+                            showPasswordChangeStep();
+                        } else {
+                            goToAdmin();
+                        }
+                    }
+                } catch (e) {}
+            })();
+
+            if (loginForm) {
+                loginForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    if (loginError) loginError.textContent = '';
+                    if (loginTotpField) loginTotpField.classList.remove('is-highlighted');
+                    const username = String(document.getElementById('login_username').value || '').trim();
+                    const password = String(document.getElementById('login_password').value || '');
+                    const totpCode = String(loginTotpInput ? loginTotpInput.value : '').trim();
+
+                    if (loginSubmitBtn) {
+                        loginSubmitBtn.disabled = true;
+                        loginSubmitBtn.textContent = 'Signing in…';
+                    }
+
+                    try {
+                        const response = await fetch('/api/admin/login', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ username: username, password: password, totp_code: totpCode })
+                        });
+                        const data = await readJsonSafe(response, 'Could not sign in.');
+                        if (!response.ok || !data.success) {
+                            if (data && (data.code === 'MFA_REQUIRED' || data.code === 'INVALID_MFA_CODE') && loginTotpField && loginTotpInput) {
+                                loginTotpField.classList.add('is-highlighted');
+                                loginTotpInput.focus();
+                            }
+                            throw new Error(data.error || 'Username or password is incorrect.');
+                        }
+                        csrfToken = String(data.csrf_token || '');
+                        document.getElementById('login_password').value = '';
+                        if (loginTotpInput) loginTotpInput.value = '';
+                        if (data.user && data.user.must_change_password) {
+                            const curPw = document.getElementById('current_password');
+                            if (curPw) curPw.value = password;
+                            showPasswordChangeStep();
+                            return;
+                        }
+                        goToAdmin();
+                    } catch (error) {
+                        if (loginError) loginError.textContent = error.message || 'Could not sign in.';
+                    } finally {
+                        if (loginSubmitBtn) {
+                            loginSubmitBtn.disabled = false;
+                            loginSubmitBtn.textContent = 'Sign in to Admin';
+                        }
+                    }
+                });
+            }
+
+            if (passwordForm) {
+                passwordForm.addEventListener('submit', async function (event) {
+                    event.preventDefault();
+                    if (passwordError) passwordError.textContent = '';
+                    const current = String(document.getElementById('current_password').value || '');
+                    const next = String(document.getElementById('new_password').value || '');
+                    const confirm = String(document.getElementById('confirm_password').value || '');
+                    if (next.length < 12 || next.length > 256) {
+                        if (passwordError) passwordError.textContent = 'Password must be between 12 and 256 characters.';
+                        return;
+                    }
+                    if (next !== confirm) {
+                        if (passwordError) passwordError.textContent = 'New password and confirmation do not match.';
+                        return;
+                    }
+                    if (passwordSubmitBtn) {
+                        passwordSubmitBtn.disabled = true;
+                        passwordSubmitBtn.textContent = 'Saving…';
+                    }
+                    try {
+                        const sessionRes = await fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' });
+                        const sessionData = await readJsonSafe(sessionRes, 'Session expired.');
+                        if (!sessionRes.ok || !sessionData.csrf_token) {
+                            window.location.replace('/login/?expired=1');
+                            return;
+                        }
+                        csrfToken = String(sessionData.csrf_token);
+                        const response = await fetch('/api/admin/change-password', {
+                            method: 'POST',
+                            credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                            body: JSON.stringify({ current_password: current, new_password: next })
+                        });
+                        const data = await readJsonSafe(response, 'Could not change password.');
+                        if (!response.ok || !data.success) throw new Error(data.error || 'Could not change password.');
+                        goToAdmin();
+                    } catch (error) {
+                        if (passwordError) passwordError.textContent = error.message || 'Could not change password.';
+                    } finally {
+                        if (passwordSubmitBtn) {
+                            passwordSubmitBtn.disabled = false;
+                            passwordSubmitBtn.textContent = 'Save password & continue';
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/pwa.js?v=1"></script>
+</body>
+</html>

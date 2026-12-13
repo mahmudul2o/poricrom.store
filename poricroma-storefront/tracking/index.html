@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Poricroma - Track Your Order</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="style.css?v=2.6">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <style>
+        @media (max-width: 600px) {
+            .track-page .track-search-bar .track-input {
+                min-height: 44px;
+                font-size: 16px;
+                line-height: 1.2;
+            }
+            .track-page .track-search-bar .track-input::placeholder {
+                font-size: 16px;
+            }
+            .track-page .track-search-bar .track-btn,
+            .track-page .track-search-bar .clear-input-btn {
+                min-height: 44px;
+            }
+            .track-page .track-search-bar .clear-input-btn {
+                min-width: 44px;
+            }
+        }
+    </style>
+    <script>
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('in-iframe');
+        }
+    </script>
+</head>
+<body>
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+
+        <nav id="otherpages">
+            <a href="/watches/">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/" class="active-nav">Order Tracking</a>
+            <a href="/about/">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <main class="track-page">
+        <p class="track-kicker">Poricroma Delivery Desk</p>
+        <h1 class="track-title">Track Your Order</h1>
+        <p class="track-sub">Enter your phone number to see all your timepiece orders, or search by Order Reference ID.</p>
+
+        <!-- Unified Seamless Search Bar -->
+        <div class="search-bar-wrapper">
+            <form class="track-search-bar" id="track_form" novalidate>
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+                </svg>
+                <input type="text" id="track_input" class="track-input" placeholder="Search" autocomplete="off" aria-label="Order reference or phone number">
+                <button type="button" id="clear_input_btn" class="clear-input-btn" title="Clear input" aria-label="Clear input">&times;</button>
+                <button type="submit" class="track-btn" aria-label="Search Order">
+                    <span>Search</span>
+                </button>
+            </form>
+        </div>
+
+        <p class="track-error" id="track_error" role="alert"></p>
+
+        <!-- Dynamic Results Panel (Handles Single Order or All Orders by Phone) -->
+        <section class="result-panel" id="result_panel" aria-live="polite" aria-hidden="true"></section>
+
+    </main>
+
+    <script>
+        (function () {
+            const form = document.getElementById('track_form');
+            const input = document.getElementById('track_input');
+            const clearInputBtn = document.getElementById('clear_input_btn');
+            const errorText = document.getElementById('track_error');
+            const panel = document.getElementById('result_panel');
+            const cartBadge = document.getElementById('cart_count');
+            const hamburger = document.getElementById('hamburger');
+            const navMenu = document.getElementById('otherpages');
+
+            // 4 Official Order Tracking Steps
+            const STEP_DEFINITIONS = [
+                { key: 'processing', label: 'Order Placed', note: 'Order placed & in preparation' },
+                { key: 'confirmed', label: 'Confirmed', note: 'Verified by customer desk' },
+                { key: 'courier', label: 'Handed over to the courier', note: 'In transit with Steadfast / Pathao' },
+                { key: 'delivered', label: 'Delivered', note: 'Inspected & delivered to doorstep' }
+            ];
+
+            const statusStepMap = {
+                processing: 0,
+                placed: 0,
+                received: 0,
+                confirmed: 1,
+                verified: 1,
+                packed: 1,
+                courier: 2,
+                handedover: 2,
+                shipped: 2,
+                transit: 2,
+                ontheway: 2,
+                outfordelivery: 2,
+                delivered: 3,
+                complete: 3
+            };
+
+            function dateLabel(offsetDays) {
+                const date = new Date();
+                date.setDate(date.getDate() + offsetDays);
+                return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+
+            function formatSavedDate(value) {
+                if (!value) return dateLabel(0);
+                const date = new Date(value);
+                if (Number.isNaN(date.getTime())) return dateLabel(0);
+                return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            }
+
+            function normalizePhone(num) {
+                let digits = String(num == null ? '' : num).replace(/[\s\-\+\(\)\.]/g, '');
+                if (digits.startsWith('880') && digits.length >= 12) digits = '0' + digits.slice(3);
+                else if (digits.startsWith('88') && digits.length > 10) digits = digits.slice(2);
+                return digits;
+            }
+
+            function isPhoneQuery(query) {
+                const cleaned = normalizePhone(query);
+                return /^01[3-9]\d{8}$/.test(cleaned) || (cleaned.length >= 7 && /^\d+$/.test(cleaned));
+            }
+
+            function filterOrdersByQuery(orders, queryType, value) {
+                if (queryType === 'phone') {
+                    const norm = normalizePhone(value);
+                    return orders.filter(o => {
+                        const p = normalizePhone(o.phone);
+                        return p && (p === norm || p.includes(norm) || norm.includes(p));
+                    });
+                }
+                const ref = String(value || '').toUpperCase();
+                return orders.filter(o => {
+                    const id = String(o.id || o.ref || '').toUpperCase();
+                    return id === ref || id.replace(/[^A-Z0-9]/g, '') === ref.replace(/[^A-Z0-9]/g, '');
+                });
+            }
+
+            function getSavedOrders() {
+                try {
+                    const raw = localStorage.getItem('poricroma_orders');
+                    const parsed = JSON.parse(raw || '[]');
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function getStepIndex(order) {
+                const raw = String(order.status || '').toLowerCase().replace(/[\s_-]+/g, '');
+                if (raw === 'cancelled' || raw === 'canceled') return 1;
+                if (raw === 'returned' || raw === 'refused') return 3;
+                if (Object.prototype.hasOwnProperty.call(statusStepMap, raw)) return statusStepMap[raw];
+                const numeric = Number(order.step);
+                if (Number.isFinite(numeric)) return Math.max(0, Math.min(3, Math.round(numeric)));
+                return 1;
+            }
+
+            function getStatusBadge(order) {
+                const raw = String(order.status || '').toLowerCase().replace(/[\s_-]+/g, '');
+                if (raw === 'cancelled' || raw === 'canceled') {
+                    return { label: 'Cancelled', className: 'status-cancelled' };
+                }
+                if (raw === 'returned' || raw === 'refused') {
+                    return { label: 'Cancelled / Returned', className: 'status-cancelled' };
+                }
+                const step = getStepIndex(order);
+                switch (step) {
+                    case 0: return { label: 'Processing', className: 'status-processing' };
+                    case 1: return { label: 'Confirmed', className: 'status-confirmed' };
+                    case 2: return { label: 'Handed over to courier', className: 'status-transit' };
+                    case 3: return { label: 'Delivered', className: 'status-delivered' };
+                    default: return { label: 'Processing', className: 'status-processing' };
+                }
+            }
+
+            function formatDateTime(value) {
+                if (!value) return '';
+                try {
+                    const d = new Date(value);
+                    if (Number.isNaN(d.getTime())) return String(value);
+                    return d.toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true
+                    });
+                } catch(e) {
+                    return String(value);
+                }
+            }
+
+            function timeAgo(value) {
+                if (!value) return '';
+                try {
+                    const d = new Date(value);
+                    const now = new Date();
+                    const diffSec = Math.floor((now.getTime() - d.getTime()) / 1000);
+                    if (diffSec < 60) return 'Just now';
+                    const diffMin = Math.floor(diffSec / 60);
+                    if (diffMin < 60) return diffMin + 'm ago';
+                    const diffHr = Math.floor(diffMin / 60);
+                    if (diffHr < 24) return diffHr + 'h ago';
+                    const diffDays = Math.floor(diffHr / 24);
+                    return diffDays + 'd ago';
+                } catch(e) {
+                    return '';
+                }
+            }
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function safeImageUrl(path) {
+                const value = String(path || '').trim();
+                if (!value) return '/watches/images/watch-classic.jpg';
+                if (value.charAt(0) === '/' && value.charAt(1) !== '/') return value;
+                try {
+                    const parsed = new URL(value, window.location.origin);
+                    if (parsed.origin === window.location.origin) return parsed.pathname + parsed.search + parsed.hash;
+                } catch (e) {}
+                return '/watches/images/watch-classic.jpg';
+            }
+
+            // Build Timeline HTML for an Order
+            function buildTimelineHTML(order) {
+                const rawStatus = String(order.status || '').toLowerCase();
+                const isCancelled = rawStatus === 'cancelled' || rawStatus === 'canceled';
+                const isReturned = rawStatus === 'returned' || rawStatus === 'refused';
+                const currentStep = getStepIndex(order);
+                const timeline = Array.isArray(order.timeline) ? order.timeline : [];
+
+                return STEP_DEFINITIONS.map((def, idx) => {
+                    let stepClass = 'pending';
+                    let label = def.label;
+                    let note = def.note;
+                    let timeDisplay = '';
+                    let isCompleted = false;
+
+                    if (isCancelled && idx === 1) {
+                        stepClass = 'cancelled';
+                        label = 'Cancelled';
+                        note = 'Order cancelled before dispatch';
+                        const evt = timeline.find(t => ['cancelled', 'canceled'].includes(String(t.status).toLowerCase()));
+                        timeDisplay = formatDateTime(order.cancelled_at || (evt ? evt.time : order.updated_at));
+                    } else if (isReturned && idx === 3) {
+                        stepClass = 'cancelled';
+                        label = 'Cancelled / Returned';
+                        note = 'Package returned to hub';
+                        timeDisplay = formatDateTime(order.cancelled_at || order.updated_at);
+                    } else if (!isCancelled && !isReturned) {
+                        if (idx < currentStep) {
+                            stepClass = 'done';
+                            isCompleted = true;
+                        } else if (idx === currentStep) {
+                            stepClass = 'current';
+                            isCompleted = true;
+                        } else {
+                            stepClass = 'pending';
+                        }
+                    } else {
+                        if (idx < currentStep) {
+                            stepClass = 'done';
+                            isCompleted = true;
+                        } else {
+                            stepClass = 'pending';
+                        }
+                    }
+
+                    const timelineTime = (statuses) => {
+                        const evt = timeline.find(t => statuses.includes(String(t.status || '').toLowerCase()));
+                        return evt ? (evt.time || evt.timestamp || evt.at || '') : '';
+                    };
+                    if (stepClass === 'cancelled') {
+                        if (!timeDisplay) timeDisplay = formatDateTime(order.cancelled_at || order.cancelledAt || order.updated_at || order.updatedAt);
+                    } else if (idx === 0) {
+                        const t = order.placed_at || order.placedAt || order.created_at || order.createdAt || timelineTime(['placed', 'processing', 'received']);
+                        timeDisplay = t ? formatDateTime(t) : '';
+                    } else if (idx === 1) {
+                        const t = order.confirmed_at || order.confirmedAt || timelineTime(['confirmed', 'verified', 'packed']);
+                        timeDisplay = t && isCompleted ? formatDateTime(t) : '';
+                    } else if (idx === 2) {
+                        const t = order.dispatched_at || order.dispatchedAt || order.handed_over_at || order.handedOverAt || timelineTime(['courier', 'handedover', 'handed_over', 'shipped', 'transit', 'ontheway', 'outfordelivery', 'in_transit']);
+                        timeDisplay = t && isCompleted ? formatDateTime(t) : '';
+                    } else if (idx === 3) {
+                        const t = order.delivered_at || order.deliveredAt || timelineTime(['delivered', 'complete', 'completed']);
+                        timeDisplay = t && isCompleted ? formatDateTime(t) : '';
+                    }
+
+                    return `
+                        <li class="step ${stepClass}">
+                            <div class="step-text-wrap">
+                                <strong>${label}</strong>
+                                <span>${note}</span>
+                                ${timeDisplay ? `
+                                    <span class="step-time-badge ${stepClass === 'cancelled' ? 'cancelled' : (isCompleted ? '' : 'pending')}">
+                                        🕒 ${escapeHtml(timeDisplay)}
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </li>
+                    `;
+                }).join('');
+            }
+
+            function resolveItemImage(path) {
+                const value = String(path || '').trim();
+                if (!value) return '/watches/images/watch-classic.jpg';
+                if (/^(https?:)?\/\//.test(value) || value.charAt(0) === '/') return value;
+                return '/watches/' + value.replace(/^\.\//, '');
+            }
+
+            // Build Items Ordered List HTML
+            function buildItemsHTML(order) {
+                if (!order.items || !Array.isArray(order.items) || order.items.length === 0) {
+                    return '';
+                }
+
+                return `
+                    <div class="order-items-preview">
+                        <span class="order-items-header">Ordered Items (${order.items.length})</span>
+                        <div class="order-items-list">
+                            ${order.items.map(item => {
+                                const itemName = escapeHtml(item.name || 'Poricroma Timepiece');
+                                const variantName = escapeHtml(item.variantName || '');
+                                const price = Number(item.price || 0) || 0;
+                                const quantity = Number(item.quantity || 1) || 1;
+                                return `
+                                <div class="order-item-row">
+                                    <img src="${safeImageUrl(resolveItemImage(item.image))}" alt="${itemName}" class="order-item-thumb">
+                                    <div class="order-item-details">
+                                        <span class="order-item-name" title="${itemName}" aria-label="${itemName}">${itemName}</span>
+                                        <span class="order-item-meta">
+                                            ${variantName ? 'Finish: ' + variantName + ' • ' : ''}
+                                            Qty: ${quantity} • ৳${price.toLocaleString('en-US')}
+                                        </span>
+                                    </div>
+                                    <span class="order-item-total">৳${(price * quantity).toLocaleString('en-US')}</span>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            function paymentMethodLabel(order) {
+                const raw = String(order.payment_method || order.paymentMethod || '').toLowerCase();
+                if (raw.includes('bkash')) return 'bKash · Verified Online Payment';
+                if (raw.includes('nagad')) return 'Nagad · Verified Online Payment';
+                if (raw.includes('gateway') || raw.includes('zinipay') || raw.includes('card') || raw.includes('online')) return 'Verified Online Payment';
+                return 'Cash on Delivery (COD)';
+            }
+
+            // Build Full Order Card HTML
+            function renderOrderCard(order, isMultiOrder = false) {
+                const badge = getStatusBadge(order);
+                const paymentLabel = paymentMethodLabel(order);
+                const inspectionLabel = paymentLabel.indexOf('Cash on Delivery') === 0 ? 'Open-Box Allowed' : 'Paid & Verified';
+                const placedDateTime = formatDateTime(order.placed_at || order.placedAt || order.created_at || order.createdAt);
+                const placedAgo = timeAgo(order.placed_at || order.placedAt || order.created_at || order.createdAt);
+                const deliveryDate = formatSavedDate(order.expected_delivery || order.expectedDelivery || order.deliveryDate);
+                const destination = order.destination || order.address || order.city || 'Bangladesh';
+                const timeline = Array.isArray(order.timeline) ? order.timeline : [];
+                const note = order.delivery_note || order.note || (badge.label === 'Delivered'
+                    ? 'Delivered to your address via ' + paymentLabel + '. Thank you for choosing Poricroma.'
+                    : 'Order confirmed and verified. Tracking updates live as courier milestones are recorded.');
+                const orderRef = escapeHtml(order.id || order.ref || 'PC-ORDER');
+                const recipient = order.customer
+                    ? `<span class="customer-name-sub">Recipient: ${escapeHtml(order.customer)}${order.phone ? ' (' + escapeHtml(order.phone) + ')' : ''}</span>`
+                    : '';
+                const detailLink = (order.redacted && order.tracking_token)
+                    ? `<a class="order-details-link" href="/tracking/?id=${encodeURIComponent(order.id || order.ref || '')}&amp;t=${encodeURIComponent(order.tracking_token)}">View full details →</a>`
+                    : '';
+
+                return `
+                    <div class="result-card ${badge.label === 'Cancelled' ? 'card-cancelled' : ''}">
+                        <div class="result-head">
+                            <div class="result-head-info">
+                                <span class="result-label">Order Reference</span>
+                                <h2 class="result-ref">${orderRef}</h2>
+                                ${recipient}
+                            </div>
+                            <span class="status-pill ${badge.className}">${badge.label}</span>
+                        </div>
+
+                        <div class="result-grid">
+                            <div class="result-cell">
+                                <span>Destination</span>
+                                <strong>${escapeHtml(destination)}</strong>
+                            </div>
+                            <div class="result-cell">
+                                <span>Payment Method</span>
+                                <strong>${escapeHtml(paymentLabel)}</strong>
+                            </div>
+                            <div class="result-cell">
+                                <span>Doorstep Inspection</span>
+                                <strong>${escapeHtml(inspectionLabel)}</strong>
+                            </div>
+                        </div>
+
+                        ${buildItemsHTML(order)}
+
+                        <div class="timeline-container">
+                            <ol class="timeline">
+                                ${buildTimelineHTML(order)}
+                            </ol>
+                        </div>
+
+                        <div class="result-note ${badge.label === 'Cancelled' ? 'note-cancelled' : ''}">
+                            <div class="note-inner">
+                                <svg class="note-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                                </svg>
+                                <span>${escapeHtml(note)}</span>
+                            </div>
+                        </div>
+                        ${detailLink}
+
+                        <div class="order-card-footer">
+                            <div class="delivery-trust-box">
+                                <div class="trust-item">
+                                    <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                    </svg>
+                                    <span>${escapeHtml(paymentLabel.indexOf('Cash on Delivery') === 0 ? 'Cash on Delivery (Open-Box Inspection)' : paymentLabel)}</span>
+                                </div>
+                                <div class="trust-item">
+                                    <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <rect x="1" y="3" width="15" height="13"></rect>
+                                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                    </svg>
+                                    <span>Courier Partner: Steadfast / Pathao</span>
+                                </div>
+                            </div>
+                            ${order.total ? `<div class="order-total-badge">Total Payable: <strong>৳${Number(order.total).toLocaleString('en-US')}</strong></div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Fetch orders from the central database, then use locally saved real orders if offline.
+            async function fetchOrdersFromDB(queryType, value) {
+                try {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const trackingToken = (urlParams.get('t') || urlParams.get('tracking_token') || '').trim();
+                    let url = queryType === 'phone'
+                        ? '/api/orders?phone=' + encodeURIComponent(value)
+                        : '/api/orders?id=' + encodeURIComponent(value);
+                    if (trackingToken) url += '&t=' + encodeURIComponent(trackingToken);
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const orders = data && Array.isArray(data.orders)
+                            ? data.orders
+                            : (data && data.order ? [data.order] : []);
+                        if (orders.length > 0) return orders;
+                        if (data && (Array.isArray(data.orders) || data.order)) return [];
+                    }
+                } catch (e) {
+                    console.warn('Backend database unreachable, checking local fallback:', e);
+                }
+
+                return filterOrdersByQuery(getSavedOrders(), queryType, value);
+            }
+
+            // Search Execution
+            async function performSearch(query) {
+                const trimmed = query.trim();
+                if (!trimmed) {
+                    errorText.textContent = 'Please enter your phone number or Order Reference ID.';
+                    panel.classList.remove('open');
+                    panel.setAttribute('aria-hidden', 'true');
+                    panel.innerHTML = '';
+                    input.focus();
+                    return;
+                }
+
+                errorText.textContent = '';
+                const searchBtn = form.querySelector('.track-btn');
+                const btnOriginalHtml = searchBtn.innerHTML;
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = '<span>Searching...</span>';
+
+                try {
+                    // 1. Check if user is searching by PHONE NUMBER
+                    if (isPhoneQuery(trimmed)) {
+                        const normSearch = normalizePhone(trimmed);
+                        const matchedOrders = await fetchOrdersFromDB('phone', normSearch);
+
+                        if (!matchedOrders || matchedOrders.length === 0) {
+                            errorText.textContent = `No orders found for phone number "${trimmed}". Please make sure you entered the correct 11-digit number used during checkout, or search by Order Reference ID.`;
+                            panel.classList.remove('open');
+                            panel.setAttribute('aria-hidden', 'true');
+                            panel.innerHTML = '';
+                            return;
+                        }
+
+                        // Sort orders by placed date descending
+                        matchedOrders.sort((a, b) => new Date(b.placed_at || b.placedAt || b.createdAt || 0) - new Date(a.placed_at || a.placedAt || a.createdAt || 0));
+
+                        // Render Phone Orders Banner + All Order Cards
+                        panel.innerHTML = `
+                            <div class="phone-results-banner">
+                                <div class="phone-banner-left">
+                                    <svg class="phone-banner-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                                    </svg>
+                                    <div>
+                                        <h3 class="phone-banner-title">Orders for Phone: <strong>${escapeHtml(trimmed)}</strong></h3>
+                                        <p class="phone-banner-sub">Found ${matchedOrders.length} verified timepiece ${matchedOrders.length === 1 ? 'order' : 'orders'} in database.</p>
+                                    </div>
+                                </div>
+                                <span class="phone-orders-badge">${matchedOrders.length} ${matchedOrders.length === 1 ? 'Order' : 'Orders'}</span>
+                            </div>
+                            <div class="orders-cards-stack">
+                                ${matchedOrders.map(order => renderOrderCard(order, true)).join('')}
+                            </div>
+                        `;
+
+                        panel.classList.add('open');
+                        panel.setAttribute('aria-hidden', 'false');
+
+                        setTimeout(function () {
+                            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 120);
+                        return;
+                    }
+
+                    // 2. Search by ORDER REFERENCE ID (e.g. PC-2048)
+                    const refQuery = trimmed.toUpperCase();
+                    const matchedOrders = await fetchOrdersFromDB('id', refQuery);
+
+                    if (matchedOrders && matchedOrders.length > 0) {
+                        const matchedOrder = matchedOrders[0];
+                        panel.innerHTML = `
+                            <div class="orders-cards-stack">
+                                ${renderOrderCard(matchedOrder, false)}
+                            </div>
+                        `;
+                        panel.classList.add('open');
+                        panel.setAttribute('aria-hidden', 'false');
+
+                        setTimeout(function () {
+                            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 120);
+                    } else {
+                        // Clean honest output - no fake simulated orders
+                        errorText.textContent = `No order found with Reference ID "${trimmed}". Please verify the reference code on your receipt or search using your 11-digit phone number.`;
+                        panel.classList.remove('open');
+                        panel.setAttribute('aria-hidden', 'true');
+                        panel.innerHTML = '';
+                    }
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = btnOriginalHtml;
+                }
+            }
+
+            // Input Clear Button handling
+            input.addEventListener('input', function () {
+                if (clearInputBtn) {
+                    clearInputBtn.style.display = input.value.trim() ? 'flex' : 'none';
+                }
+            });
+
+            if (clearInputBtn) {
+                clearInputBtn.addEventListener('click', function () {
+                    input.value = '';
+                    clearInputBtn.style.display = 'none';
+                    errorText.textContent = '';
+                    input.focus();
+                });
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                input.blur(); // Dismiss phone keyboard
+                performSearch(input.value);
+            });
+
+            function updateCartBadge() {
+                try {
+                    const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                    const total = cart.reduce(function (sum, item) {
+                        return sum + (item.quantity || 1);
+                    }, 0);
+                    cartBadge.textContent = total;
+                    cartBadge.style.display = total > 0 ? 'inline-flex' : 'none';
+                } catch (e) {
+                    cartBadge.textContent = '0';
+                    cartBadge.style.display = 'none';
+                }
+            }
+
+            function setNavMenu(open) {
+                hamburger.classList.toggle('active', open);
+                navMenu.classList.toggle('active', open);
+                hamburger.setAttribute('aria-expanded', String(open));
+            }
+            hamburger.addEventListener('click', function () {
+                setNavMenu(!navMenu.classList.contains('active'));
+            });
+            hamburger.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    hamburger.click();
+                }
+            });
+            navMenu.querySelectorAll('a').forEach(function (link) { link.addEventListener('click', function () { setNavMenu(false); }); });
+            document.addEventListener('click', function (e) {
+                if (navMenu.classList.contains('active') && !navMenu.contains(e.target) && !hamburger.contains(e.target)) setNavMenu(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') setNavMenu(false);
+            });
+
+            window.addEventListener('storage', function (event) {
+                if (event.key === 'poricroma_cart') updateCartBadge();
+            });
+
+            updateCartBadge();
+
+            // Auto search if ?ref= or ?phone= or ?query= is present in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const queryParam = urlParams.get('ref') || urlParams.get('id') || urlParams.get('phone') || urlParams.get('q');
+            if (queryParam) {
+                input.value = queryParam;
+                if (clearInputBtn) clearInputBtn.style.display = 'flex';
+                performSearch(queryParam);
+            }
+        })();
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

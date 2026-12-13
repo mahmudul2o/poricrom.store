@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poricroma - Timeless Elegance</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="style.css?v=4.6">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <style>
+        /* Casio Blue Active Tab Indicator (Prominent Underline & Color) */
+        #otherpages a {
+            position: relative;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        #otherpages a.active-nav {
+            color: #0055b8 !important;
+            font-weight: 700 !important;
+        }
+        #otherpages a.active-nav::after {
+            content: '' !important;
+            position: absolute !important;
+            left: 0 !important;
+            bottom: -2px !important;
+            width: 100% !important;
+            height: 3px !important;
+            background-color: #0055b8 !important;
+            border-radius: 2px !important;
+            box-shadow: 0 2px 5px rgba(0, 85, 184, 0.35) !important;
+            display: block !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Dynamic Announcement Bar (Controllable via /admin/) -->
+    <div id="announcement_bar" style="display: none; width: 100%; max-width: 100%; box-sizing: border-box; padding: 8px 14px; font-size: 0.82rem; font-weight: 500; text-align: center; letter-spacing: 0.3px; z-index: 105; position: relative; word-break: break-word;">
+        <span id="announcement_text"></span>
+        <a id="announcement_link" href="#" style="display: none; margin-left: 8px; text-decoration: underline; font-weight: 600; white-space: nowrap;">Shop Now &rarr;</a>
+    </div>
+
+    <!-- Topstrip Navigation (White Theme) -->
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+        
+        <nav id="otherpages">
+            <a href="/categories/" id="nav_categories">Categories</a>
+            <a href="/watches/" id="nav_watches">Watches</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/" id="nav_about">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="display">
+        <div class="overlay"></div> 
+        <div id="display">
+            <h1 id="hero_txt">Timeless<br>Elegance<br>On Your Wrist.</h1>
+            
+            <div class="container fx-layer">
+                <div class="top">
+                    <!-- Shop Now CTA with luxury page transition effect -->
+                    <a href="/watches/" class="shop-now-cta" id="shop_now_btn" style="text-decoration: none;">
+                        <div class="box start-btn" style="--w: 260px; --h: 75px; --tr: 15%;">
+                            <span class="text">Shop now</span>
+                            <div class="btn-icon">
+                                <svg class="svg" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M779.180132 473.232045 322.354755 16.406668c-21.413706-21.413706-56.121182-21.413706-77.534887 0-21.413706 21.413706-21.413706 56.122205 0 77.534887l418.057421 418.057421L244.819868 930.057421c-21.413706 21.413706-21.413706 56.122205 0 77.534887 10.706853 10.706853 24.759917 16.059767 38.767955 16.059767s28.061103-5.353938 38.767955-16.059767L779.180132 550.767955C800.593837 529.35425 800.593837 494.64575 779.180132 473.232045z"></path>
+                                </svg>
+                            </div>
+                            <div class="circle-overlay"></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Embedded Categories Section (Auto-Height Synchronized, No Double Header) -->
+    <section id="categories_section">
+        <iframe 
+            id="categories_iframe" 
+            src="/categories/?embed=1&v=16"
+            scrolling="no" 
+            style="width: 100%; border: none; overflow: hidden; display: block;" 
+            title="Poricroma Categories">
+        </iframe>
+    </section>
+
+    <!-- Embedded Watches Section (Auto-Height Synchronized, No Double Header, No Nested Scroll Trap) -->
+    <section id="collection_section">
+        <iframe 
+            id="watches_iframe" 
+            src="/watches/" 
+            scrolling="no" 
+            style="width: 100%; border: none; overflow: hidden; display: block;" 
+            title="Poricroma Watches Collection">
+        </iframe>
+    </section>
+
+    <!-- Embedded About Section (Auto-Height Synchronized, No Double Header) -->
+    <section id="about_section">
+        <iframe 
+            id="about_iframe" 
+            src="/about/" 
+            scrolling="no" 
+            style="width: 100%; border: none; overflow: hidden; display: block;" 
+            title="About Poricroma">
+        </iframe>
+    </section>
+
+    <!-- Quick View & Technical Specifications Modal (Casio Detail Standard) -->
+    <div class="modal-backdrop" id="quick_view_modal" role="dialog" aria-modal="true" aria-labelledby="modal_watch_name" aria-hidden="true">
+        <!-- Top Free Space Up-Arrow Animation Cue (Mobile Only) -->
+        <button type="button" class="modal-peek-cue" id="modal_peek_cue" aria-label="Scroll up for more details">
+            <svg class="peek-cue-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span class="peek-cue-text">Scroll up for more details</span>
+        </button>
+
+        <div class="modal-card">
+            <div class="modal-drag-handle" aria-hidden="true"><span class="modal-drag-pill"></span></div>
+            <div class="modal-header-controls">
+                <button type="button" class="modal-header-btn modal-share-btn" id="modal_share_btn" aria-label="Share timepiece link" title="Share timepiece link">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <button class="modal-header-btn modal-close-btn" id="modal_close_btn" aria-label="Close modal" title="Close modal">&times;</button>
+            </div>
+            
+            <div class="modal-grid">
+                <div class="modal-image-col">
+                    <div class="modal-img-container">
+                        <img id="modal_watch_img" src="" alt="Watch Image">
+                        <span id="modal_watch_badge" class="modal-badge"></span>
+                        <div class="modal-photo-caption" id="modal_photo_caption" aria-live="polite" hidden></div>
+                        <button type="button" class="gallery-arrow gallery-prev" id="modal_prev_photo" aria-label="Previous watch photo">‹</button>
+                        <button type="button" class="gallery-arrow gallery-next" id="modal_next_photo" aria-label="Next watch photo">›</button>
+                        <button type="button" class="gallery-zoom-btn" id="modal_zoom_btn" aria-label="Zoom watch photo" title="Full size view">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                <line x1="11" y1="8" x2="11" y2="14"></line>
+                                <line x1="8" y1="11" x2="14" y2="11"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-photo-thumbs" id="modal_photo_thumbs" aria-label="Watch photos"></div>
+                </div>
+
+                <div class="modal-details-col">
+                    <span id="modal_watch_series" class="modal-series">PORICROMA LUXURY</span>
+                    <h2 id="modal_watch_name" class="modal-title">Watch Model Name</h2>
+                    <p id="modal_watch_ref" class="modal-ref">Ref. PC-000</p>
+                    <p id="modal_product_about" class="modal-product-about" hidden></p>
+
+                    <div class="modal-color-options" id="modal_color_options" hidden>
+                        <div class="modal-color-heading"><strong>Color</strong></div>
+                        <div class="modal-color-swatches" id="modal_color_swatches"></div>
+                        <p class="modal-variant-cart-note" id="modal_variant_cart_note" hidden></p>
+                    </div>
+                    
+                    <div class="modal-price-row">
+                        <div class="modal-price-stack">
+                            <div class="modal-price-line">
+                                <span id="modal_watch_price" class="modal-price">৳0</span>
+                                <span id="modal_orig_price" class="modal-orig-price" style="display: none;">৳0</span>
+                            </div>
+                            <span id="modal_discount_badge" class="modal-discount-badge" style="display: none;">SAVE 0%</span>
+                        </div>
+                        <span class="stock-status" id="modal_stock_status">Available to order</span>
+                    </div>
+
+                    <div class="modal-trust-pills" id="modal_trust_pills" aria-label="Product assurances"></div>
+
+                    <div class="modal-restock-panel" id="modal_restock_panel" hidden>
+                        <div class="restock-copy"><strong id="restock_panel_title">Out of stock</strong><small>Share your number and we will message you on WhatsApp when it returns.</small></div>
+                        <div class="restock-form">
+                            <input type="tel" id="restock_phone" inputmode="numeric" autocomplete="tel" placeholder="017XXXXXXXX" aria-label="Phone number for restock alert" maxlength="14">
+                            <button type="button" id="restock_subscribe_btn">Notify me</button>
+                            <button type="button" class="restock-remove" id="restock_unsubscribe_btn" hidden>Remove alert</button>
+                        </div>
+                        <p class="restock-status" id="restock_panel_status" hidden></p>
+                    </div>
+
+                    <div class="modal-feature-highlights" id="modal_feature_icons" aria-label="Key watch features"></div>
+
+                    <div class="spec-quadrant">
+                        <div class="quad"><span>Case size</span><strong id="spec_case">-</strong></div>
+                        <div class="quad"><span>Thickness</span><strong id="spec_thickness">-</strong></div>
+                        <div class="quad"><span>Crystal</span><strong id="spec_crystal">-</strong></div>
+                        <div class="quad"><span>Brand</span><strong id="spec_brand">-</strong></div>
+                        <div class="quad"><span>Dial</span><strong id="spec_dial">-</strong></div>
+                    </div>
+
+                    <p class="spec-line" id="spec_line"></p>
+                    <p class="delivery-note">Delivery: Dhaka 24–48h, outside Dhaka 48–72h. Cash on Delivery nationwide with open-box inspection before payment.</p>
+
+                    <!-- Modal Actions -->
+                    <div class="modal-actions-row">
+                        <div class="qty-picker">
+                            <button type="button" class="qty-btn" id="qty_minus" aria-label="Decrease quantity">-</button>
+                            <input type="number" id="modal_qty_input" value="1" min="1" max="10" readonly aria-label="Quantity">
+                            <button type="button" class="qty-btn" id="qty_plus" aria-label="Increase quantity">+</button>
+                        </div>
+                        <div class="modal-actions-buttons">
+                            <button type="button" class="modal-order-btn" id="modal_order_btn">Order Now</button>
+                            <button type="button" class="modal-add-btn" id="modal_add_btn">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Content Continuation Scrim & Glassy Down Arrow -->
+            <div class="modal-scroll-scrim is-hidden" id="modal_scroll_scrim" aria-hidden="true"></div>
+            <button type="button" class="modal-scroll-indicator is-hidden" id="modal_scroll_indicator" aria-label="Scroll down for specifications">
+                <svg class="glassy-down-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+            <div class="modal-zoom-overlay" id="modal_zoom_overlay" hidden aria-label="Zoomed watch photo">
+                <button type="button" class="zoom-close-btn" id="modal_zoom_close" aria-label="Close zoom">&times;</button>
+                <button type="button" class="zoom-arrow zoom-prev" id="modal_zoom_prev" aria-label="Previous photo">‹</button>
+                <img id="modal_zoom_img" src="" alt="">
+                <button type="button" class="zoom-arrow zoom-next" id="modal_zoom_next" aria-label="Next photo">›</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast_notification" role="status" aria-live="polite">
+        <span class="toast-icon">✓</span>
+        <span class="toast-message" id="toast_text">Added to cart</span>
+        <a href="/cart/" class="toast-action">View Cart</a>
+    </div>
+
+    <button type="button" class="back-to-watches" id="back_to_watches" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span>Go back to watches</span>
+    </button>
+
+    <script src="/watches/modal-enhancements.js?v=4.3"></script>
+    <script>
+        // DOM Elements
+        const iframe = document.getElementById('watches_iframe');
+        const categoriesIframe = document.getElementById('categories_iframe');
+        const aboutIframe = document.getElementById('about_iframe');
+        const hamburgerBtn = document.getElementById('hamburger');
+        const navMenu = document.getElementById('otherpages');
+        const cartCountBadge = document.getElementById('cart_count');
+
+        // Modal Elements
+        const modalBackdrop = document.getElementById('quick_view_modal');
+        const modalCloseBtn = document.getElementById('modal_close_btn');
+        const modalWatchImg = document.getElementById('modal_watch_img');
+        const modalWatchBadge = document.getElementById('modal_watch_badge');
+        const modalWatchSeries = document.getElementById('modal_watch_series');
+        const modalWatchName = document.getElementById('modal_watch_name');
+        const modalWatchRef = document.getElementById('modal_watch_ref');
+        const modalWatchPrice = document.getElementById('modal_watch_price');
+        const specBrand = document.getElementById('spec_brand');
+        const specCase = document.getElementById('spec_case');
+        const specThickness = document.getElementById('spec_thickness');
+        const specCrystal = document.getElementById('spec_crystal');
+        const specDial = document.getElementById('spec_dial');
+        const specLine = document.getElementById('spec_line');
+        const modalQtyInput = document.getElementById('modal_qty_input');
+        const qtyMinusBtn = document.getElementById('qty_minus');
+        const qtyPlusBtn = document.getElementById('qty_plus');
+        const modalAddBtn = document.getElementById('modal_add_btn');
+        const modalShareBtn = document.getElementById('modal_share_btn');
+
+        // Toast
+        const toast = document.getElementById('toast_notification');
+        const toastText = document.getElementById('toast_text');
+        let toastTimeout = null;
+
+        let activeModalWatch = null;
+
+        function caseThickness(caseText) {
+            const match = String(caseText || '').match(/(\d+(?:\.\d+)?)\s*mm\s*(?:thick|thickness|slim)/i);
+            return match ? `${match[1]}mm` : 'Slim profile';
+        }
+
+        function showToast(message) {
+            if (!toast || !toastText) return;
+            if (typeof message === 'string') {
+                toastText.textContent = message;
+                toastText.removeAttribute('title');
+            } else {
+                const full = `${message.prefix || ''}${message.product || ''}${message.suffix || ''}`;
+                const product = document.createElement('strong');
+                product.className = 'toast-product' + (String(message.product || '').length > 32 ? ' is-long' : '');
+                product.textContent = message.product || '';
+                product.title = message.product || '';
+                toastText.replaceChildren(
+                    document.createTextNode(message.prefix || ''),
+                    product,
+                    document.createTextNode(message.suffix || '')
+                );
+                toastText.title = full;
+            }
+            toast.classList.add('show');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        let modalHistoryPushed = false;
+        let modalOpener = null;
+
+        function openQuickView(watch, pushHistory = true, preferredVariantId = '') {
+            if (!watch) return;
+            modalOpener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.getElementById('watches_iframe');
+            activeModalWatch = watch;
+
+            let imgSrc = watch.image || '';
+            if (imgSrc && !imgSrc.startsWith('http') && !imgSrc.startsWith('/')) {
+                imgSrc = '/watches/' + imgSrc;
+            }
+            modalWatchImg.src = imgSrc;
+            modalWatchImg.alt = watch.name || 'Watch';
+            const badgeText = String(watch.badge || '').trim();
+            if (badgeText && !/slow\s*mover/i.test(badgeText)) {
+                modalWatchBadge.textContent = badgeText;
+                let badgeClass = 'bestseller';
+                const lower = badgeText.toLowerCase();
+                if (lower.includes('new')) badgeClass = 'new';
+                else if (lower.includes('automatic')) badgeClass = 'automatic';
+                else if (watch.badgeType) badgeClass = watch.badgeType;
+                modalWatchBadge.className = `modal-badge ${badgeClass}`;
+                modalWatchBadge.style.display = 'inline-block';
+            } else {
+                modalWatchBadge.textContent = '';
+                modalWatchBadge.style.display = 'none';
+            }
+            modalWatchSeries.textContent = watch.series || (watch.brand ? watch.brand.toUpperCase() : 'PORICROMA LUXURY');
+            modalWatchName.textContent = watch.name || '';
+            modalWatchRef.textContent = watch.ref || '';
+            modalWatchPrice.textContent = watch.demoOnly ? 'Preview only' : `৳${(watch.price || 0).toLocaleString('en-US')}`;
+            const origElem = document.getElementById('modal_orig_price');
+            const discElem = document.getElementById('modal_discount_badge');
+            const currentP = Number(watch.price) || 0;
+            const origP = Number(watch.original_price || watch.originalPrice || 0);
+            if (!watch.demoOnly && origP > currentP) {
+                if (origElem) {
+                    origElem.textContent = `৳${origP.toLocaleString('en-US')}`;
+                    origElem.style.display = 'inline-block';
+                }
+                if (discElem) {
+                    const pct = Math.round(((origP - currentP) / origP) * 100);
+                    discElem.textContent = `SAVE ${pct}%`;
+                    discElem.style.display = 'inline-block';
+                }
+            } else {
+                if (origElem) origElem.style.display = 'none';
+                if (discElem) discElem.style.display = 'none';
+            }
+
+            const specs = watch.specs || {};
+            const rawCaseText = String(specs.case || 'Standard Case');
+            const caseText = rawCaseText.replace(/,?\s*\d+(?:\.\d+)?\s*mm\s*(?:thickness|thick|slim)\b/gi, '');
+            specBrand.textContent = watch.brand ? (watch.brand.charAt(0).toUpperCase() + watch.brand.slice(1)) : 'Poricroma';
+            specCase.textContent = caseText;
+            if (specThickness) specThickness.textContent = caseThickness(rawCaseText);
+            specCrystal.textContent = specs.crystal || 'Mineral Glass';
+            specDial.textContent = specs.dial || 'Standard Dial';
+            if (specLine) specLine.textContent = String(watch.shortSpec || watch.short_spec || '').replace(/^\s*\d+(?:\.\d+)?\s*mm\s*•\s*/i, '');
+            window.PoricromaModalEnhancements.open(watch, preferredVariantId);
+
+            if (pushHistory && watch.id) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set('watch', watch.id);
+                if (preferredVariantId) nextUrl.searchParams.set('variant', preferredVariantId);
+                const state = { poricromaModal: true, watchId: String(watch.id), variantId: String(preferredVariantId || '') };
+                if (!modalHistoryPushed) {
+                    history.pushState(state, '', nextUrl);
+                    modalHistoryPushed = true;
+                } else {
+                    history.replaceState(state, '', nextUrl);
+                }
+            }
+            modalBackdrop.setAttribute('aria-hidden', 'false');
+            modalBackdrop.classList.add('active');
+            document.body.style.overflow = 'hidden';
+            setTimeout(function () {
+                if (modalCloseBtn) modalCloseBtn.focus({ preventScroll: true });
+            }, 80);
+        }
+
+        function closeQuickView(fromPopState = false) {
+            if (!modalBackdrop.classList.contains('active')) return;
+            const isMobile = window.innerWidth <= 640;
+            const card = modalBackdrop.querySelector('.modal-card');
+
+            function cleanup() {
+                modalBackdrop.classList.remove('active', 'is-closing');
+                modalBackdrop.setAttribute('aria-hidden', 'true');
+                if (card) {
+                    card.classList.remove('is-sheet-closing', 'is-sheet-full', 'is-sheet-dragging');
+                    card.style.transform = '';
+                    if (window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.sheetController) {
+                        const c = window.PoricromaModalEnhancements.sheetController();
+                        if (c && c.resetToPeek) c.resetToPeek();
+                    }
+                }
+                document.body.style.overflow = '';
+                activeModalWatch = null;
+                if (modalOpener && modalOpener.focus) modalOpener.focus({ preventScroll: true });
+                modalOpener = null;
+
+                if (!fromPopState) {
+                    if (modalHistoryPushed) {
+                        modalHistoryPushed = false;
+                        history.back();
+                    } else if (new URLSearchParams(window.location.search).has('watch')) {
+                        const nextUrl = new URL(window.location.href);
+                        nextUrl.searchParams.delete('watch');
+                        nextUrl.searchParams.delete('variant');
+                        history.replaceState(history.state, '', nextUrl);
+                    }
+                } else {
+                    modalHistoryPushed = false;
+                    if (new URLSearchParams(window.location.search).has('watch')) {
+                        const nextUrl = new URL(window.location.href);
+                        nextUrl.searchParams.delete('watch');
+                        nextUrl.searchParams.delete('variant');
+                        history.replaceState(history.state, '', nextUrl);
+                    }
+                }
+            }
+
+            if (isMobile && card && !modalBackdrop.classList.contains('is-closing')) {
+                modalBackdrop.classList.add('is-closing');
+                card.classList.add('is-sheet-closing');
+                card.style.transform = 'translateY(100%)';
+                setTimeout(cleanup, 240);
+            } else {
+                cleanup();
+            }
+        }
+
+        async function shareActiveProduct() {
+            if (!activeModalWatch) return;
+            const url = new URL('/watches/', window.location.origin);
+            url.searchParams.set('watch', activeModalWatch.id);
+            const variantKey = currentVariantKey();
+            if (variantKey) url.searchParams.set('variant', variantKey);
+            try {
+                if (navigator.share) await navigator.share({ title: activeModalWatch.name, url: url.href });
+                else if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(url.href);
+                else {
+                    const field = document.createElement('textarea');
+                    field.value = url.href;
+                    field.style.position = 'fixed';
+                    field.style.opacity = '0';
+                    document.body.appendChild(field);
+                    field.select();
+                    document.execCommand('copy');
+                    field.remove();
+                }
+                if (!navigator.share) showToast('Product link copied');
+            } catch (error) {
+                if (error && error.name !== 'AbortError') showToast('Could not share the product link');
+            }
+        }
+        if (modalShareBtn) modalShareBtn.addEventListener('click', shareActiveProduct);
+
+        if (modalCloseBtn) modalCloseBtn.addEventListener('click', () => closeQuickView(false));
+        if (modalBackdrop) {
+            modalBackdrop.addEventListener('click', (e) => {
+                if (e.target === modalBackdrop) closeQuickView(false);
+            });
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!modalBackdrop.classList.contains('active')) return;
+            if (e.key === 'Escape') {
+                closeQuickView(false);
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusables = Array.from(modalBackdrop.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                .filter(el => el.offsetParent !== null || el === document.activeElement);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            } else if (!modalBackdrop.contains(document.activeElement)) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
+
+        window.addEventListener('popstate', () => {
+            const linkedId = new URLSearchParams(window.location.search).get('watch');
+            if (linkedId) openLinkedWatchFromUrl(false);
+            else if (modalBackdrop && modalBackdrop.classList.contains('active')) {
+                closeQuickView(true);
+            }
+        });
+
+        async function openLinkedWatchFromUrl(isDeepLinkInit = false) {
+            const params = new URLSearchParams(window.location.search);
+            const linkedId = params.get('watch');
+            const linkedVariant = params.get('variant') || '';
+            if (!linkedId) return;
+            try {
+                let catalog = [];
+                try {
+                    catalog = JSON.parse(localStorage.getItem('poricroma_watch_catalog')) || [];
+                } catch(e) {}
+                let found = catalog.find(w => String(w.id) === linkedId);
+                const res = await fetch('/api/catalog');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.watches)) {
+                        const live = data.watches.find(w => String(w.id) === linkedId);
+                        if (live) found = live;
+                    }
+                }
+                if (found) {
+                    if (isDeepLinkInit && !modalHistoryPushed) {
+                        const originalHref = window.location.href;
+                        const cleanUrl = new URL(originalHref);
+                        cleanUrl.searchParams.delete('watch');
+                        cleanUrl.searchParams.delete('variant');
+                        history.replaceState({ poricromaModal: false }, '', cleanUrl);
+                        history.pushState({ poricromaModal: true, watchId: linkedId, variantId: String(linkedVariant || '') }, '', originalHref);
+                        modalHistoryPushed = true;
+                        openQuickView(found, false, linkedVariant);
+                    } else {
+                        openQuickView(found, false, linkedVariant);
+                    }
+                }
+            } catch(e) {
+                console.warn('Could not open linked watch on home page:', e);
+            }
+        }
+        openLinkedWatchFromUrl(true);
+
+        function currentVariantKey() {
+            return (window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.activeVariantKey) ? window.PoricromaModalEnhancements.activeVariantKey() : '';
+        }
+
+        function lineVariantKey(line) {
+            return String((line && (line.variantId || line.variantName || line.color || line.finish || line.variant)) || '');
+        }
+
+        function readCartLines() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                return Array.isArray(cart) ? cart : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function getCartItem(watchId, variantKey) {
+            const key = String(variantKey == null ? currentVariantKey() : variantKey);
+            return readCartLines().find(item => item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key) || null;
+        }
+
+        function updateCartItemQuantity(watchId, quantity, variantKey) {
+            try {
+                let cart = readCartLines();
+                const key = String(variantKey == null ? currentVariantKey() : variantKey);
+                const idx = cart.findIndex(item => item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key);
+                if (idx !== -1) {
+                    cart[idx].quantity = quantity;
+                    localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                    updateCartBadge();
+                }
+            } catch (e) {}
+        }
+
+        function removeCartItem(watchId, variantKey) {
+            try {
+                const key = String(variantKey == null ? currentVariantKey() : variantKey);
+                let cart = readCartLines().filter(item => !(item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key));
+                localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                updateCartBadge();
+            } catch (e) {}
+        }
+
+        function syncOrderStripState(event) {
+            if (!activeModalWatch || !modalAddBtn) return;
+            const inCart = getCartItem(activeModalWatch.id);
+            if (inCart) {
+                if (modalQtyInput) modalQtyInput.value = inCart.quantity || 1;
+                modalAddBtn.innerHTML = `<span>✓ In Cart (${inCart.quantity || 1})</span>`;
+                modalAddBtn.classList.add('is-in-cart');
+            } else {
+                if (modalQtyInput) modalQtyInput.value = 1;
+                modalAddBtn.innerHTML = '<span>Add to Cart</span>';
+                modalAddBtn.classList.remove('is-in-cart');
+            }
+            if (event && event.detail && modalBackdrop && modalBackdrop.classList.contains('active')) {
+                const url = new URL(window.location.href);
+                if (url.searchParams.has('watch')) {
+                    if (event.detail.variantId) url.searchParams.set('variant', event.detail.variantId);
+                    else url.searchParams.delete('variant');
+                    history.replaceState({ poricromaModal: true, watchId: String(event.detail.watchId || activeModalWatch.id || ''), variantId: String(event.detail.variantId || '') }, '', url);
+                }
+            }
+        }
+
+        window.addEventListener('poricroma:variant-change', syncOrderStripState);
+
+        if (qtyMinusBtn) {
+            qtyMinusBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!activeModalWatch) return;
+                let val = parseInt(modalQtyInput.value) || 1;
+                const inCart = getCartItem(activeModalWatch.id);
+
+                if (inCart) {
+                    if (val > 1) {
+                        val -= 1;
+                        modalQtyInput.value = val;
+                        updateCartItemQuantity(activeModalWatch.id, val);
+                        modalAddBtn.innerHTML = `<span>✓ In Cart (${val})</span>`;
+                        modalAddBtn.classList.add('is-in-cart');
+                    } else {
+                        removeCartItem(activeModalWatch.id);
+                        modalQtyInput.value = 1;
+                        modalAddBtn.innerHTML = '<span>Add to Cart</span>';
+                        modalAddBtn.classList.remove('is-in-cart');
+                        if (typeof showToast === 'function') showToast('Removed from cart');
+                    }
+                } else {
+                    if (val > 1) {
+                        val -= 1;
+                        modalQtyInput.value = val;
+                    }
+                }
+            });
+        }
+
+        if (qtyPlusBtn) {
+            qtyPlusBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!activeModalWatch) return;
+                let val = parseInt(modalQtyInput.value) || 1;
+                const maxQty = window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.maxQuantity ? window.PoricromaModalEnhancements.maxQuantity() : 10;
+                if (val < maxQty) {
+                    val += 1;
+                    modalQtyInput.value = val;
+                    const inCart = getCartItem(activeModalWatch.id);
+                    if (inCart) {
+                        updateCartItemQuantity(activeModalWatch.id, val);
+                        modalAddBtn.innerHTML = `<span>✓ In Cart (${val})</span>`;
+                        modalAddBtn.classList.add('is-in-cart');
+                    }
+                }
+            });
+        }
+
+        if (modalAddBtn) {
+            modalAddBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!activeModalWatch) return;
+                const inCart = getCartItem(activeModalWatch.id);
+                const maxQty = window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.maxQuantity ? window.PoricromaModalEnhancements.maxQuantity() : 10;
+                const qty = Math.min(maxQty, Math.max(1, parseInt(modalQtyInput.value) || 1));
+
+                if (!inCart) {
+                    addToCart(activeModalWatch, qty, window.PoricromaModalEnhancements ? window.PoricromaModalEnhancements.lineItem(qty) : null);
+                    modalAddBtn.innerHTML = `<span>✓ In Cart (${qty})</span>`;
+                    modalAddBtn.classList.add('is-in-cart');
+                    if (typeof showToast === 'function') showToast(`Added ${qty}x to cart`);
+                } else {
+                    if (typeof showToast === 'function') showToast(`Already in cart (${inCart.quantity || 1}). Use + / - to adjust.`);
+                }
+            });
+        }
+
+        window.addEventListener('poricroma:order-now', (event) => {
+            const detail = event.detail || {};
+            if (!detail.item || !detail.watch) return;
+            addToCart(detail.watch, detail.item.quantity, detail.item, false);
+            window.location.href = '/order/';
+        });
+
+        function addToCart(watch, quantity = 1, selectedItem = null, trackAdd = true) {
+            try {
+                let cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                const variantId = selectedItem && selectedItem.variantId || '';
+                const existingIndex = cart.findIndex(item => item.id === watch.id && (item.variantId || '') === variantId);
+
+                if (existingIndex > -1) {
+                    cart[existingIndex].quantity = (cart[existingIndex].quantity || 1) + quantity;
+                } else {
+                    cart.push({
+                        id: watch.id,
+                        brand: watch.brand,
+                        name: watch.name,
+                        ref: selectedItem && selectedItem.ref || watch.ref,
+                        price: selectedItem ? Number(selectedItem.price) : watch.price,
+                        image: selectedItem && selectedItem.image || watch.image,
+                        variantId: variantId,
+                        variantName: selectedItem && selectedItem.variantName || 'Standard finish',
+                        color: selectedItem && selectedItem.color || '',
+                        assurances: (selectedItem && selectedItem.assurances) || watch.assurances || (watch.specs && watch.specs.assurances) || { genuine: true, warranty: true, cod: true },
+                        quantity: quantity
+                    });
+                }
+
+                localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                if (trackAdd) {
+                    const unitPrice = Number(selectedItem ? selectedItem.price : watch.price) || 0;
+                    window.dispatchEvent(new CustomEvent('poricroma:cart-add', {
+                        detail: { itemId: watch.id, variantId: variantId, quantity: quantity, value: Math.round(unitPrice * quantity) }
+                    }));
+                }
+                updateCartBadge();
+                showToast({ prefix: `Added ${quantity}x "`, product: watch.name, suffix: '" to cart' });
+
+                // Broadcast to iframe
+                if (iframe && iframe.contentWindow) {
+                    iframe.contentWindow.postMessage({ type: 'PORICROMA_CART_UPDATED' }, window.location.origin);
+                }
+            } catch (e) {
+                console.error("Cart storage error:", e);
+            }
+        }
+
+        // Update Cart Badge from localStorage
+        function updateCartBadge() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                const totalItems = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                if (cartCountBadge) {
+                    cartCountBadge.textContent = totalItems;
+                    cartCountBadge.style.display = totalItems > 0 ? 'inline-flex' : 'none';
+                }
+            } catch (e) {
+                if (cartCountBadge) cartCountBadge.textContent = '0';
+            }
+        }
+
+        // Mobile Hamburger Menu with Morphing Animation
+        function setNavMenu(open) {
+            if (!hamburgerBtn || !navMenu) return;
+            hamburgerBtn.classList.toggle('active', open);
+            navMenu.classList.toggle('active', open);
+            hamburgerBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        if (hamburgerBtn && navMenu) {
+            hamburgerBtn.addEventListener('click', () => setNavMenu(!navMenu.classList.contains('active')));
+            hamburgerBtn.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    hamburgerBtn.click();
+                }
+            });
+            navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setNavMenu(false)));
+            document.addEventListener('click', (event) => {
+                if (!navMenu.contains(event.target) && !hamburgerBtn.contains(event.target)) setNavMenu(false);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') setNavMenu(false);
+            });
+        }
+
+        // =========================================================================
+        // Seamless Iframe Height Auto-Sync & Communication
+        // =========================================================================
+        function setIframeHeight(frame, height) {
+            if (!frame || !height) return;
+            const h = Number(height);
+            if (!Number.isFinite(h) || h <= 200) return;
+            const current = parseInt(frame.style.height, 10) || 0;
+            if (Math.abs(current - h) > 2) {
+                frame.style.height = h + 'px';
+            }
+        }
+
+        function adjustIframeHeight(frame) {
+            if (!frame || frame.__heightFrame) return;
+            frame.__heightFrame = requestAnimationFrame(() => {
+                frame.__heightFrame = 0;
+                try {
+                    if (frame.contentWindow && frame.contentWindow.document) {
+                        const doc = frame.contentWindow.document;
+                        const catPage = (frame === categoriesIframe) ? doc.querySelector('.categories-page') : null;
+                        const h = catPage
+                            ? Math.ceil(catPage.getBoundingClientRect().height)
+                            : Math.max(
+                                doc.body ? doc.body.scrollHeight : 0,
+                                doc.documentElement ? doc.documentElement.scrollHeight : 0
+                            );
+                        setIframeHeight(frame, h);
+                    }
+                } catch (e) {}
+            });
+        }
+
+        // =========================================================================
+        // Active Navigation & Smooth Scroll for Watches Collection Section
+        // =========================================================================
+        const navWatches = document.getElementById('nav_watches') || document.querySelector('#otherpages a[href*="watches"]');
+        const navAbout = document.getElementById('nav_about') || document.querySelector('#otherpages a[href*="about"]');
+        const navCategories = document.getElementById('nav_categories') || document.querySelector('#otherpages a[href*="categories"]');
+        const categoriesSection = document.getElementById('categories_section');
+        const collectionSection = document.getElementById('collection_section');
+        const aboutSection = document.getElementById('about_section');
+        const backToWatchesBtn = document.getElementById('back_to_watches');
+        const shopNowBtn = document.getElementById('shop_now_btn');
+        const logoLink = document.querySelector('.logo-link');
+        let sectionScrollFrame = null;
+        let previousScrollBehavior = null;
+
+        function isSectionInView(section) {
+            if (!section) return false;
+            const headerHeight = 70;
+            const rect = section.getBoundingClientRect();
+            return rect.top <= headerHeight + 50 && rect.bottom > headerHeight;
+        }
+
+        function isAboutFooterNearBottom() {
+            if (window.innerWidth <= 600) return false;
+            const frame = document.getElementById('about_iframe');
+            if (!frame) return false;
+            try {
+                const footer = frame.contentDocument && frame.contentDocument.querySelector('.about-footer');
+                if (!footer) return false;
+                const frameTop = frame.getBoundingClientRect().top;
+                const footerRect = footer.getBoundingClientRect();
+                const footerTop = frameTop + footerRect.top;
+                const footerBottom = frameTop + footerRect.bottom;
+                return footerTop < window.innerHeight - 20 && footerBottom > window.innerHeight - 160;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function updateBackToWatches() {
+            if (!backToWatchesBtn || !collectionSection) return;
+            const watchesGone = collectionSection.getBoundingClientRect().bottom <= 60;
+            const visible = watchesGone && !isAboutFooterNearBottom();
+            backToWatchesBtn.classList.toggle('visible', visible);
+            backToWatchesBtn.setAttribute('aria-hidden', String(!visible));
+            backToWatchesBtn.tabIndex = visible ? 0 : -1;
+        }
+
+        let activeNavFrame = null;
+        function scheduleActiveNavUpdate() {
+            if (activeNavFrame !== null) return;
+            activeNavFrame = requestAnimationFrame(() => {
+                activeNavFrame = null;
+                updateActiveNav();
+            });
+        }
+
+        function updateActiveNav() {
+            const aboutActive = isSectionInView(aboutSection) || isAboutFooterNearBottom();
+            const watchesActive = !aboutActive && isSectionInView(collectionSection);
+            const categoriesActive = !aboutActive && !watchesActive && isSectionInView(categoriesSection);
+            if (navAbout) navAbout.classList.toggle('active-nav', aboutActive);
+            if (navWatches) navWatches.classList.toggle('active-nav', watchesActive);
+            if (navCategories) navCategories.classList.toggle('active-nav', categoriesActive);
+            updateBackToWatches();
+        }
+
+        function cancelSectionScroll() {
+            if (sectionScrollFrame !== null) {
+                cancelAnimationFrame(sectionScrollFrame);
+                sectionScrollFrame = null;
+            }
+            if (previousScrollBehavior !== null) {
+                document.documentElement.style.scrollBehavior = previousScrollBehavior;
+                previousScrollBehavior = null;
+            }
+        }
+
+        function scrollToSection(section, navLink, e) {
+            if (e) e.preventDefault();
+            if (!section) return;
+            setNavMenu(false);
+            cancelSectionScroll();
+            const headerHeight = 60;
+            const startY = window.scrollY || window.pageYOffset;
+            const initialTargetY = section.getBoundingClientRect().top + startY - headerHeight;
+            const distance = Math.abs(initialTargetY - startY);
+            previousScrollBehavior = document.documentElement.style.scrollBehavior;
+            document.documentElement.style.scrollBehavior = 'auto';
+            if (distance < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                window.scrollTo(0, initialTargetY);
+                document.documentElement.style.scrollBehavior = previousScrollBehavior;
+                previousScrollBehavior = null;
+            } else {
+                const duration = Math.min(1500, Math.max(650, distance * 0.32));
+                const startTime = performance.now();
+                const animateScroll = (now) => {
+                    const progress = Math.min(1, (now - startTime) / duration);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    const targetY = section.getBoundingClientRect().top + (window.scrollY || window.pageYOffset) - headerHeight;
+                    window.scrollTo(0, startY + (targetY - startY) * eased);
+                    if (progress < 1) {
+                        sectionScrollFrame = requestAnimationFrame(animateScroll);
+                    } else {
+                        window.scrollTo(0, targetY);
+                        sectionScrollFrame = null;
+                        document.documentElement.style.scrollBehavior = previousScrollBehavior;
+                        previousScrollBehavior = null;
+                    }
+                };
+                sectionScrollFrame = requestAnimationFrame(animateScroll);
+            }
+            if (navLink) navLink.classList.add('active-nav');
+        }
+
+        ['pointerdown', 'touchstart', 'wheel'].forEach((eventName) => {
+            window.addEventListener(eventName, cancelSectionScroll, { passive: true });
+        });
+        window.addEventListener('keydown', (event) => {
+            if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key)) {
+                cancelSectionScroll();
+            }
+        });
+
+        function scrollToCollection(e) {
+            scrollToSection(collectionSection, navWatches, e);
+        }
+
+        function scrollToCategories(e) {
+            scrollToSection(categoriesSection, navCategories, e);
+        }
+
+        function scrollToAbout(e) {
+            scrollToSection(aboutSection, navAbout, e);
+        }
+
+        if (navWatches) {
+            navWatches.addEventListener('click', scrollToCollection);
+        }
+
+        if (navCategories) {
+            navCategories.addEventListener('click', scrollToCategories);
+        }
+
+        if (navAbout) {
+            navAbout.addEventListener('click', scrollToAbout);
+        }
+
+        if (shopNowBtn) {
+            shopNowBtn.addEventListener('click', scrollToCollection);
+        }
+
+        if (backToWatchesBtn) {
+            backToWatchesBtn.addEventListener('click', scrollToCollection);
+        }
+
+        if (logoLink) {
+            logoLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (navWatches) navWatches.classList.remove('active-nav');
+                if (navCategories) navCategories.classList.remove('active-nav');
+                if (navAbout) navAbout.classList.remove('active-nav');
+            });
+        }
+
+        window.addEventListener('scroll', scheduleActiveNavUpdate, { passive: true });
+        window.addEventListener('resize', scheduleActiveNavUpdate, { passive: true });
+
+        // Listen for postMessage from embedded pages
+        window.addEventListener('message', async (e) => {
+            if (e.origin !== window.location.origin || !e.data) return;
+            const sourceFrame = [iframe, categoriesIframe, aboutIframe].find(frame => frame && e.source === frame.contentWindow);
+            if (!sourceFrame) return;
+            if (e.data.type === 'PORICROMA_RESIZE' && e.data.height) {
+                setIframeHeight(sourceFrame, e.data.height);
+                scheduleActiveNavUpdate();
+            }
+            if (e.data.type === 'PORICROMA_OPEN_MODAL' && e.data.watchId) {
+                const watchId = String(e.data.watchId);
+                let watch = null;
+                try {
+                    watch = (JSON.parse(localStorage.getItem('poricroma_watch_catalog')) || []).find(item => String(item.id) === watchId) || null;
+                } catch (err) {}
+                try {
+                    const res = await fetch('/api/catalog');
+                    if (res.ok) {
+                        const data = await res.json();
+                        watch = (Array.isArray(data.watches) ? data.watches : []).find(item => String(item.id) === watchId) || watch;
+                    }
+                } catch (err) {}
+                if (watch) openQuickView(watch, true, e.data.variantId || '');
+            }
+        });
+
+        [iframe, categoriesIframe, aboutIframe].forEach(frame => {
+            if (!frame) return;
+            frame.addEventListener('load', () => {
+                adjustIframeHeight(frame);
+                try {
+                    const doc = frame.contentWindow.document;
+                    if (doc && doc.body) {
+                        const observer = new MutationObserver(() => adjustIframeHeight(frame));
+                        observer.observe(doc.body, { childList: true, subtree: true });
+                    }
+                } catch(e) {}
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            adjustIframeHeight(iframe);
+            adjustIframeHeight(categoriesIframe);
+            adjustIframeHeight(aboutIframe);
+        }, { passive: true });
+
+        // Sync storage changes across tabs
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'poricroma_cart') {
+                updateCartBadge();
+            }
+        });
+
+        // Synchronize dynamic storefront content from Admin DB
+        async function syncSiteContent() {
+            const safeInternalUrl = (value) => {
+                const raw = String(value || '').trim();
+                if (/^\/(?!\/)/.test(raw)) return raw;
+                try {
+                    const parsed = new URL(raw, window.location.origin);
+                    if (parsed.origin === window.location.origin) return parsed.pathname + parsed.search + parsed.hash;
+                } catch (e) {}
+                return null;
+            };
+            const setMultilineText = (element, value) => {
+                if (!element) return;
+                const decoder = document.createElement('textarea');
+                decoder.innerHTML = String(value || '')
+                    .replace(/\\r?\\n/g, '\n')
+                    .replace(/<br\s*\/?>/gi, '\n')
+                    .replace(/<[^>]*>/g, '');
+                element.textContent = '';
+                decoder.value.split(/\r?\n/).forEach((line, index) => {
+                    if (index) element.appendChild(document.createElement('br'));
+                    element.appendChild(document.createTextNode(line));
+                });
+            };
+            try {
+                const res = await fetch('/api/site-content');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !data.content) return;
+                const { announcement, hero } = data.content;
+
+                // 1. Announcement Bar
+                const bar = document.getElementById('announcement_bar');
+                const barText = document.getElementById('announcement_text');
+                const barLink = document.getElementById('announcement_link');
+                if (bar && announcement) {
+                    if (announcement.enabled && announcement.text) {
+                        bar.style.display = 'block';
+                        bar.style.backgroundColor = announcement.bg_color || '#0055b8';
+                        bar.style.color = announcement.text_color || '#ffffff';
+                        barText.textContent = announcement.text;
+                        const barHref = safeInternalUrl(announcement.link);
+                        if (barHref) {
+                            barLink.href = barHref;
+                            barLink.style.display = 'inline-block';
+                            barLink.style.color = announcement.text_color || '#ffffff';
+                            barLink.textContent = 'Shop Now \u2192';
+                        } else {
+                            barLink.removeAttribute('href');
+                            barLink.style.display = 'none';
+                        }
+                    } else {
+                        bar.style.display = 'none';
+                    }
+                }
+
+                // 2. Hero Headline & Button
+                if (hero) {
+                    const heroTxt = document.getElementById('hero_txt');
+                    if (heroTxt && hero.title) setMultilineText(heroTxt, hero.title);
+                    const ctaBtn = document.getElementById('shop_now_btn');
+                    if (ctaBtn) {
+                        const ctaHref = safeInternalUrl(hero.cta_link);
+                        if (ctaHref) ctaBtn.setAttribute('href', ctaHref);
+                        else ctaBtn.removeAttribute('href');
+                        const textSpan = ctaBtn.querySelector('.text');
+                        if (textSpan && hero.cta_text) textSpan.textContent = hero.cta_text;
+                    }
+                }
+
+            } catch (err) {
+                console.warn('Storefront site-content sync error:', err);
+            }
+        }
+        syncSiteContent();
+
+        // Initialize UI
+        updateCartBadge();
+        if (window.location.hash === '#collection_section' || window.location.hash === '#watches') {
+            setTimeout(scrollToCollection, 150);
+        } else if (window.location.hash === '#categories_section' || window.location.hash === '#categories') {
+            setTimeout(scrollToCategories, 150);
+        } else if (window.location.hash === '#about_section' || window.location.hash === '#about') {
+            setTimeout(scrollToAbout, 150);
+        } else {
+            updateActiveNav();
+        }
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

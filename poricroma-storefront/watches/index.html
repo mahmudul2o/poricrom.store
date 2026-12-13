@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poricroma - Watches Collection</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <!--
+        Fallback: open watch details when /watches/<slug> is served WITHOUT
+        server rewriting (e.g. PHP's built-in `php -S`, or Apache without
+        mod_rewrite reading .htaccess). On a correctly-configured Apache,
+        /watches/<slug> is rewritten to api/index.php?seo=product and this
+        script never fires. When the listing page itself is returned for a
+        product-slug URL, redirect to the details page instead of re-showing
+        the listing.
+    -->
+    <script>
+        (function () {
+            try {
+                var path = window.location.pathname || '';
+                var match = path.match(/\/watches\/([^/?#]+)\/?$/i);
+                if (!match) return;
+                var seg = decodeURIComponent(match[1]);
+                if (!seg) return;
+                var lower = seg.toLowerCase();
+                // Don't intercept known sub-routes, the listing itself, or assets.
+                if (lower === 'index' || lower === 'index.html' ||
+                    lower === 'details' || lower === 'details.html' ||
+                    lower === 'category' || lower === 'images' ||
+                    /\.(css|js|mjs|html?|png|jpe?g|svg|webp|gif|json|ico|woff2?|ttf|otf|eot|map)$/i.test(seg)) {
+                    return;
+                }
+                var dest = '/watches/details.html?watch=' + encodeURIComponent(seg);
+                try {
+                    var params = new URLSearchParams(window.location.search);
+                    var variant = params.get('variant');
+                    if (variant) dest += '&variant=' + encodeURIComponent(variant);
+                } catch (e) {}
+                window.location.replace(dest);
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/watches/style.css?v=5.4">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <style>
+        /* Casio Blue Active Tab Indicator (Prominent Underline & Color) */
+        #otherpages a {
+            position: relative;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+        #otherpages a.active-nav {
+            color: #0055b8 !important;
+            font-weight: 700 !important;
+        }
+        #otherpages a.active-nav::after {
+            content: '' !important;
+            position: absolute !important;
+            left: 0 !important;
+            bottom: -2px !important;
+            width: 100% !important;
+            height: 3px !important;
+            background-color: #0055b8 !important;
+            border-radius: 2px !important;
+            box-shadow: 0 2px 5px rgba(0, 85, 184, 0.35) !important;
+            display: block !important;
+        }
+    </style>
+    <script>
+        // Immediately detect if embedded inside iframe to prevent topstrip flash
+        if (window.self !== window.top) {
+            document.documentElement.classList.add('in-iframe');
+        }
+    </script>
+</head>
+<body>
+
+    <!-- Topstrip Navigation (White Theme) -->
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+        
+        <nav id="otherpages">
+            <a href="/watches/" id="nav_watches" class="active-nav">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <!-- Minimalist Trust Assurance Strip (Clean & Minimal) -->
+    <div class="trust-strip">
+        <div class="trust-container">
+            <div class="trust-item">
+                <span class="trust-icon">✓</span>
+                <span>100% Genuine Certificate</span>
+            </div>
+            <div class="trust-dot">•</div>
+            <div class="trust-item">
+                <span class="trust-icon">🛡️</span>
+                <span>1-Year Official Warranty</span>
+            </div>
+            <div class="trust-dot">•</div>
+            <div class="trust-item">
+                <span class="trust-icon">🚚</span>
+                <span>Cash on Delivery All Over Bangladesh</span>
+            </div>
+        </div>
+    </div>
+    <script>
+        if (window.self === window.top) {
+            const ts = document.currentScript.previousElementSibling;
+            if (ts && ts.classList.contains('trust-strip')) ts.remove();
+        }
+    </script>
+
+        <!-- Catalog Controls: Search & Multi-Select Filter Drawer -->
+    <section class="catalog-controls-container">
+        <!-- Search Bar -->
+        <div class="search-wrapper">
+            <div class="search-input-box">
+                <svg class="search-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="watch_search_input" placeholder="Search" autocomplete="off">
+                <button type="button" id="clear_search_btn" class="clear-btn" title="Clear search">&times;</button>
+                <!-- Filter Drawer Trigger (End of Search Bar) -->
+                <button type="button" id="mobile_filter_toggle_btn" class="mobile-filter-btn" aria-label="Toggle Filters" aria-controls="filters_card" aria-expanded="false">
+                    <svg class="filter-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic Filter Drawer (Hidden behind the searchbar filter icon) -->
+        <div class="filters-card" id="filters_card">
+            <div class="filters-card-header-mobile">
+                <span class="m-card-title">Filter Timepieces</span>
+                <button type="button" class="m-card-close-btn" id="m_filters_close_btn">&times;</button>
+            </div>
+
+            <!-- Filter Group 1: Company / Brand -->
+            <div class="filter-row">
+                <span class="filter-label">Brand:</span>
+                <div class="pills-scroll" id="brand_pills">
+                    <!-- Injected dynamically from filter configuration -->
+                </div>
+            </div>
+
+            <!-- Filter Group 2: Watch Category / Feature -->
+            <div class="filter-row">
+                <span class="filter-label">Category:</span>
+                <div class="pills-scroll" id="category_pills">
+                    <!-- Injected dynamically from filter configuration -->
+                </div>
+            </div>
+
+            <!-- Filter Group 3: Strap / Band Type -->
+            <div class="filter-row">
+                <span class="filter-label">Strap:</span>
+                <div class="pills-scroll" id="strap_pills">
+                    <!-- Injected dynamically from filter configuration -->
+                </div>
+            </div>
+
+            <!-- Filter Group 4: Available Colors -->
+            <div class="filter-row">
+                <span class="filter-label">Color:</span>
+                <div class="pills-scroll" id="color_pills">
+                    <!-- Injected dynamically from filter configuration -->
+                </div>
+            </div>
+
+            <!-- Filter Group 5: Price Range (BDT) -->
+            <div class="filter-row price-filter-row">
+                <span class="filter-label">Price:</span>
+                <div class="price-range-control" id="price_range_control">
+                    <div class="price-range-values">
+                        <span id="price_min_label">৳100</span>
+                        <span id="price_max_label">৳10,000</span>
+                    </div>
+                    <div class="price-range-sliders">
+                        <input type="range" id="price_min_slider" min="100" max="10000" step="100" value="100" aria-label="Minimum price">
+                        <input type="range" id="price_max_slider" min="100" max="10000" step="100" value="10000" aria-label="Maximum price">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Selected Filters & Reset -->
+            <div class="active-filters-bar" id="active_filters_bar" style="display: none;">
+                <span class="active-label">Active:</span>
+                <div class="active-tags-list" id="active_tags_list"></div>
+                <button type="button" class="clear-all-filters-btn" id="clear_all_filters_btn">Clear All</button>
+            </div>
+        </div>
+
+        <!-- Secondary Info & Sorting Bar -->
+        <div class="catalog-meta-bar">
+            <p class="watch-count-text">
+                Showing <strong id="visible_count">0</strong> timepieces
+            </p>
+            
+            <div class="meta-right-controls">
+                <div class="sort-wrapper">
+                    <label for="sort_select">Sort:</label>
+                    <select id="sort_select">
+                        <option value="featured">Default</option>
+                        <option value="price-desc">Price: High to Low</option>
+                        <option value="price-asc">Price: Low to High</option>
+                        <option value="name-asc">Model: A-Z</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Products Grid -->
+    <main class="products-section">
+        <div class="watches-grid" id="watches_grid">
+            <!-- Dynamically populated from catalog -->
+        </div>
+        <button type="button" class="load-more-btn" id="load_more_btn" hidden>Load More</button>
+
+        <!-- Empty state when no search results match -->
+        <div class="no-results" id="no_results" style="display: none;">
+            <p class="no-results-title">No timepieces matched your search.</p>
+            <p class="no-results-sub">Try another search or adjust your filters.</p>
+            <button class="reset-filter-btn" id="reset_filter_btn">Show All Watches</button>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="quick_view_modal" role="dialog" aria-modal="true" aria-labelledby="modal_watch_name" aria-hidden="true">
+        <!-- Top Free Space Up-Arrow Animation Cue (Mobile Only) -->
+        <button type="button" class="modal-peek-cue" id="modal_peek_cue" aria-label="Scroll up for more details">
+            <svg class="peek-cue-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15"></polyline>
+            </svg>
+            <span class="peek-cue-text">Scroll up for more details</span>
+        </button>
+
+        <div class="modal-card">
+            <div class="modal-drag-handle" aria-hidden="true"><span class="modal-drag-pill"></span></div>
+            <div class="modal-header-controls">
+                <button type="button" class="modal-header-btn modal-share-btn" id="modal_share_btn" aria-label="Share timepiece link" title="Share timepiece link">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </button>
+                <button class="modal-header-btn modal-close-btn" id="modal_close_btn" aria-label="Close modal" title="Close modal">&times;</button>
+            </div>
+
+            <div class="modal-grid">
+                <div class="modal-image-col">
+                    <div class="modal-img-container">
+                        <img id="modal_watch_img" src="" alt="Watch Image" decoding="async">
+                        <span id="modal_watch_badge" class="modal-badge"></span>
+                        <div class="modal-photo-caption" id="modal_photo_caption" aria-live="polite" hidden></div>
+                        <button type="button" class="gallery-arrow gallery-prev" id="modal_prev_photo" aria-label="Previous watch photo">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="gallery-arrow gallery-next" id="modal_next_photo" aria-label="Next watch photo">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="9 18 15 12 9 6"></polyline>
+                            </svg>
+                        </button>
+                        <button type="button" class="gallery-zoom-btn" id="modal_zoom_btn" aria-label="Zoom watch photo" title="Full size view">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                <line x1="11" y1="8" x2="11" y2="14"></line>
+                                <line x1="8" y1="11" x2="14" y2="11"></line>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="modal-photo-thumbs" id="modal_photo_thumbs" aria-label="Watch photos"></div>
+                </div>
+
+                <div class="modal-details-col">
+                    <span id="modal_watch_series" class="modal-series">PORICROMA LUXURY</span>
+                    <h2 id="modal_watch_name" class="modal-title">Watch Model Name</h2>
+                    <p id="modal_watch_ref" class="modal-ref">Ref. PC-000</p>
+                    <p id="modal_product_about" class="modal-product-about" hidden></p>
+
+                    <div class="modal-color-options" id="modal_color_options" hidden>
+                        <div class="modal-color-heading"><strong>Color</strong></div>
+                        <div class="modal-color-swatches" id="modal_color_swatches"></div>
+                        <p class="modal-variant-cart-note" id="modal_variant_cart_note" hidden></p>
+                    </div>
+
+                    <div class="modal-price-row">
+                        <div class="modal-price-stack">
+                            <div class="modal-price-line">
+                                <span id="modal_watch_price" class="modal-price">৳0</span>
+                                <span id="modal_orig_price" class="modal-orig-price" style="display: none;">৳0</span>
+                            </div>
+                            <span id="modal_discount_badge" class="modal-discount-badge" style="display: none;">SAVE 0%</span>
+                        </div>
+                        <span class="stock-status" id="modal_stock_status">Available to order</span>
+                    </div>
+
+                    <div class="modal-trust-pills" id="modal_trust_pills" aria-label="Product assurances"></div>
+
+                    <div class="modal-restock-panel" id="modal_restock_panel" hidden>
+                        <div class="restock-copy"><strong id="restock_panel_title">Out of stock</strong><small>Share your number and we will message you on WhatsApp when it returns.</small></div>
+                        <div class="restock-form">
+                            <input type="tel" id="restock_phone" inputmode="numeric" autocomplete="tel" placeholder="017XXXXXXXX" aria-label="Phone number for restock alert" maxlength="14">
+                            <button type="button" id="restock_subscribe_btn">Notify me</button>
+                            <button type="button" class="restock-remove" id="restock_unsubscribe_btn" hidden>Remove alert</button>
+                        </div>
+                        <p class="restock-status" id="restock_panel_status" hidden></p>
+                    </div>
+
+                    <div class="modal-feature-highlights" id="modal_feature_icons" aria-label="Key watch features"></div>
+
+                    <div class="spec-quadrant">
+                        <div class="quad"><span>Case size</span><strong id="spec_case">-</strong></div>
+                        <div class="quad"><span>Thickness</span><strong id="spec_thickness">-</strong></div>
+                        <div class="quad"><span>Crystal</span><strong id="spec_crystal">-</strong></div>
+                        <div class="quad"><span>Brand</span><strong id="spec_brand">-</strong></div>
+                        <div class="quad"><span>Dial</span><strong id="spec_dial">-</strong></div>
+                    </div>
+
+                    <div class="modal-extra-specs" id="modal_extra_specs" aria-label="Additional watch specifications"></div>
+                    <p class="spec-line" id="spec_line"></p>
+                    <p class="delivery-note">Delivery: Dhaka 24–48h, outside Dhaka 48–72h. Cash on Delivery nationwide with open-box inspection before payment.</p>
+
+                    <div class="modal-actions-row">
+                        <div class="qty-picker">
+                            <button type="button" class="qty-btn" id="qty_minus" aria-label="Decrease quantity">-</button>
+                            <input type="number" id="modal_qty_input" value="1" min="1" max="10" readonly aria-label="Quantity">
+                            <button type="button" class="qty-btn" id="qty_plus" aria-label="Increase quantity">+</button>
+                        </div>
+                        <div class="modal-actions-buttons">
+                            <button type="button" class="modal-order-btn" id="modal_order_btn">Order Now</button>
+                            <button type="button" class="modal-add-btn" id="modal_add_btn">Add to Cart</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Content Continuation Scrim & Glassy Down Arrow -->
+            <div class="modal-scroll-scrim is-hidden" id="modal_scroll_scrim" aria-hidden="true"></div>
+            <button type="button" class="modal-scroll-indicator is-hidden" id="modal_scroll_indicator" aria-label="Scroll down for specifications">
+                <svg class="glassy-down-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+            </button>
+            <div class="modal-zoom-overlay" id="modal_zoom_overlay" hidden aria-label="Zoomed watch photo">
+                <button type="button" class="zoom-close-btn" id="modal_zoom_close" aria-label="Close zoom">&times;</button>
+                <button type="button" class="zoom-arrow zoom-prev" id="modal_zoom_prev" aria-label="Previous photo">‹</button>
+                <img id="modal_zoom_img" src="" alt="">
+                <button type="button" class="zoom-arrow zoom-next" id="modal_zoom_next" aria-label="Next photo">›</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast" id="toast_notification" role="status" aria-live="polite">
+        <span class="toast-icon">✓</span>
+        <span class="toast-message" id="toast_text">Item added to your cart</span>
+        <a href="/cart/" class="toast-action">View Cart</a>
+    </div>
+
+    <!-- Catalog Script -->
+    <script src="/watches/modal-enhancements.js?v=4.3"></script>
+    <script>
+        // =========================================================================
+        // 1. DATA CONFIGURATION & PERSISTENCE (Admin Upgradable)
+        // =========================================================================
+        
+        // Default Filters Config (Admin can add/edit via admin panel)
+        const DEFAULT_FILTER_CONFIG = {
+            brands: [
+                { id: "casio", label: "Casio" },
+                { id: "skmei", label: "Skmei" },
+                { id: "poedagar", label: "Poedagar" },
+                { id: "poricroma", label: "Poricroma" }
+            ],
+            categories: [
+                { id: "automatic", label: "Automatic" },
+                { id: "chronograph", label: "Chronograph" },
+                { id: "classic", label: "Classic Dress" },
+                { id: "date", label: "Date Window" },
+                { id: "leather", label: "Leather Strap" },
+                { id: "steel", label: "Stainless Steel" },
+                { id: "silicon", label: "Silicon Strap" }
+            ],
+            straps: [
+                { id: "chain", label: "Chain" },
+                { id: "leather", label: "Leather" },
+                { id: "silicone", label: "Silicone" },
+                { id: "fabric", label: "Fabric" },
+                { id: "rubber", label: "Rubber" }
+            ],
+            colors: [
+                { id: "black", label: "Black", hex: "#1f2937" },
+                { id: "silver", label: "Silver", hex: "#c6cbd1" },
+                { id: "gold", label: "Gold", hex: "#c3a05e" },
+                { id: "blue", label: "Blue", hex: "#748da7" },
+                { id: "green", label: "Green", hex: "#76836d" },
+                { id: "white", label: "White", hex: "#f5f5f4" },
+                { id: "brown", label: "Brown", hex: "#8b5a2b" },
+                { id: "rose-gold", label: "Rose Gold", hex: "#c98b76" },
+                { id: "red", label: "Red", hex: "#b91c1c" },
+                { id: "sand", label: "Sand", hex: "#b8a17d" }
+            ]
+        };
+
+        // Default Watch Catalog featuring Casio, Skmei, Poedagar & Poricroma in BDT
+        const DEFAULT_WATCH_CATALOG = [
+            {
+                id: "casio-168",
+                brand: "casio",
+                name: "Casio Vintage Illuminator Gold",
+                ref: "A168WG-9WDF",
+                category: ["classic", "steel", "date"],
+                price: 4800,
+                originalPrice: 5400,
+                image: "images/watch-gold.jpg",
+                badge: "Casio Vintage",
+                badgeType: "bestseller",
+                series: "CASIO VINTAGE",
+                shortSpec: "38mm • Electro-Luminescence • Stainless Steel",
+                specs: {
+                    movement: "Digital Quartz Caliber Module 3298",
+                    case: "38.6mm Diameter, 9.6mm Thickness, Gold PVD",
+                    crystal: "Resin Glass with Scratch Guard",
+                    wr: "Water Resistant (Daily Use)",
+                    strap: "Adjustable Stainless Steel Gold Band",
+                    dial: "Digital Display with Daily Alarm & Auto-Calendar"
+                }
+            },
+            {
+                id: "casio-1302",
+                brand: "casio",
+                name: "Casio Enticer Classic Date",
+                ref: "MTP-1302D-2A2V",
+                category: ["classic", "steel", "date"],
+                price: 6900,
+                originalPrice: 7500,
+                image: "images/watch-chrono.jpg",
+                badge: "Bestseller",
+                badgeType: "bestseller",
+                series: "CASIO ENTICER",
+                shortSpec: "42mm • 50M WR • Tiffany Sunray Dial",
+                specs: {
+                    movement: "Precision Japanese Quartz Caliber",
+                    case: "42mm Diameter, 9.2mm Thickness, Stainless Steel",
+                    crystal: "Mineral Glass",
+                    wr: "50 Meters / 5 ATM",
+                    strap: "Stainless Steel Triple-Fold Clasp Band",
+                    dial: "Tiffany Teal Sunray Dial with Date Window at 3"
+                }
+            },
+            {
+                id: "casio-2100",
+                brand: "casio",
+                name: "Casio G-Shock Carbon Core Guard",
+                ref: "GA-2100-1A1DR",
+                category: ["chronograph", "silicon", "date"],
+                price: 12500,
+                originalPrice: 14000,
+                image: "images/watch-stealth.jpg",
+                badge: "Tough Core",
+                badgeType: "tactical",
+                series: "G-SHOCK CASIOAK",
+                shortSpec: "45mm • 200M WR • Shock Resistant Carbon",
+                specs: {
+                    movement: "Shock-Resistant Ana-Digi Quartz Caliber",
+                    case: "45.4mm Diameter, 11.8mm Slim, Carbon Core Guard",
+                    crystal: "Hardened Mineral Glass",
+                    wr: "200 Meters / 20 ATM (Diver Grade)",
+                    strap: "High-Durability Resin Silicon Strap",
+                    dial: "Stealth All-Black with Double LED Illuminator"
+                }
+            },
+            {
+                id: "skmei-1251",
+                brand: "skmei",
+                name: "Skmei Dual-Time Sport Military",
+                ref: "SKMEI-1251-BLK",
+                category: ["silicon", "date", "chronograph"],
+                price: 1450,
+                originalPrice: 1800,
+                image: "images/watch-aviator.jpg",
+                badge: "Top Value",
+                badgeType: "special",
+                series: "SKMEI SPORT",
+                shortSpec: "49mm • Dual Time • Waterproof Silicon",
+                specs: {
+                    movement: "Dual-Time Digital Sport Movement",
+                    case: "49mm Diameter, 15mm Thickness, ABS Shock Proof",
+                    crystal: "High-Transparency Resin Glass",
+                    wr: "50 Meters / 5 ATM Water Resistant",
+                    strap: "Ergonomic Soft PU Silicon Rubber Strap",
+                    dial: "High-Contrast Backlight LCD with Countdown Timer"
+                }
+            },
+            {
+                id: "skmei-9071",
+                brand: "skmei",
+                name: "Skmei Executive Date Stainless Steel",
+                ref: "SKMEI-9071-SLV",
+                category: ["classic", "steel", "date"],
+                price: 1850,
+                originalPrice: 2200,
+                image: "images/watch-minimalist.jpg",
+                badge: "Best Budget",
+                badgeType: "classic",
+                series: "SKMEI BUSINESS",
+                shortSpec: "40mm • Quartz Date • Stainless Link",
+                specs: {
+                    movement: "Accurate Japanese Quartz Movement",
+                    case: "40mm Diameter, 10mm Thickness, Zinc Alloy Polished",
+                    crystal: "Mineral Hard Glass",
+                    wr: "30 Meters / 3 ATM (Splash Proof)",
+                    strap: "Fold-Over Stainless Steel Mesh/Link Band",
+                    dial: "Sunray Silver with Applied Baton Hour Markers"
+                }
+            },
+            {
+                id: "poedagar-836",
+                brand: "poedagar",
+                name: "Poedagar Business Luminous Chrono",
+                ref: "POEDAGAR-836-BRN",
+                category: ["chronograph", "leather", "date"],
+                price: 2450,
+                originalPrice: 2900,
+                image: "images/watch-heritage.jpg",
+                badge: "Luminous",
+                badgeType: "automatic",
+                series: "POEDAGAR LUXURY",
+                shortSpec: "41mm • HD Luminous Hands • Genuine Leather",
+                specs: {
+                    movement: "Multi-Subdial Quartz Chronograph Movement",
+                    case: "41mm Diameter, 11mm Thickness, Polished Alloy Steel",
+                    crystal: "High-Hardness Coated Glass",
+                    wr: "30 Meters / 3 ATM",
+                    strap: "Genuine Embossed Calfskin Leather Strap (20mm)",
+                    dial: "Deep Emerald Dial with High-Intensity Night Lume"
+                }
+            },
+            {
+                id: "poedagar-615",
+                brand: "poedagar",
+                name: "Poedagar Royal Diamond Steel",
+                ref: "POEDAGAR-615-SLV",
+                category: ["classic", "steel", "date"],
+                price: 2850,
+                originalPrice: 3400,
+                image: "images/watch-classic.jpg",
+                badge: "New Arrival",
+                badgeType: "new",
+                series: "POEDAGAR ROYAL",
+                shortSpec: "40mm • Diamond Indices • Butterfly Clasp",
+                specs: {
+                    movement: "Precision Japanese Quartz Movement with Date",
+                    case: "40mm Diameter, 9mm Thickness, Hand-Polished 316L",
+                    crystal: "Diamond-Cut Hardlex Scratch-Resistant Crystal",
+                    wr: "30 Meters / 3 ATM",
+                    strap: "Solid Stainless Steel with Concealed Butterfly Clasp",
+                    dial: "Sunray Textured Dial with Crystal Hour Markers"
+                }
+            },
+            {
+                id: "poricroma-diver",
+                brand: "poricroma",
+                name: "Poricroma Ocean Diver 200M Automatic",
+                ref: "Ref. PC-820D",
+                category: ["automatic", "steel", "date"],
+                price: 18500,
+                originalPrice: 21000,
+                image: "images/watch-diver.jpg",
+                badge: "Automatic",
+                badgeType: "bestseller",
+                series: "PORICROMA LUXURY",
+                shortSpec: "41mm • Sapphire • 200M Diver Screw-Down",
+                specs: {
+                    movement: "24-Jewel NH35 Automatic Mechanical Movement",
+                    case: "41mm Diameter, 12.8mm Thickness, 316L Solid Steel",
+                    crystal: "Anti-Reflective Sapphire Crystal",
+                    wr: "200 Meters / 20 ATM (Screw-Down Crown & Caseback)",
+                    strap: "Solid Stainless Steel Oyster Bracelet with Diver Safety Clasp",
+                    dial: "Deep Ocean Sunburst Blue with Swiss BGW9 Super-LumiNova"
+                }
+            }
+        ];
+
+        // Retrieve or Initialize Filter Configuration
+        function normalizeFilterConfig(config) {
+            const merged = JSON.parse(JSON.stringify(DEFAULT_FILTER_CONFIG));
+            ['brands', 'categories', 'straps', 'colors'].forEach(key => {
+                if (config && Array.isArray(config[key])) merged[key] = config[key];
+            });
+            return merged;
+        }
+
+        function safeStorageSet(key, value) {
+            try { localStorage.setItem(key, value); } catch (e) {}
+        }
+
+        function getFilterConfig() {
+            try {
+                const stored = localStorage.getItem('poricroma_filter_config');
+                if (stored) return normalizeFilterConfig(JSON.parse(stored));
+            } catch (e) {}
+            safeStorageSet('poricroma_filter_config', JSON.stringify(DEFAULT_FILTER_CONFIG));
+            return DEFAULT_FILTER_CONFIG;
+        }
+
+        // Retrieve or Initialize Watch Catalog
+        function getWatchCatalog() {
+            try {
+                const stored = localStorage.getItem('poricroma_watch_catalog');
+                if (stored) {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed)) {
+                        const catalog = parsed.filter(w => w && !w.demoOnly).map(w => {
+                            const def = DEFAULT_WATCH_CATALOG.find(d => d.id === w.id);
+                            const origPrice = w.original_price || w.originalPrice || (def ? (def.original_price || def.originalPrice) : null);
+                            return {
+                                ...def,
+                                ...w,
+                                original_price: origPrice,
+                                originalPrice: origPrice,
+                                specs: { ...(def ? def.specs : {}), ...(w.specs || {}) }
+                            };
+                        });
+                        if (catalog.length > 0) {
+                            safeStorageSet('poricroma_watch_catalog', JSON.stringify(catalog));
+                            return catalog;
+                        }
+                    }
+                }
+            } catch (e) {}
+            safeStorageSet('poricroma_watch_catalog', JSON.stringify(DEFAULT_WATCH_CATALOG));
+            return DEFAULT_WATCH_CATALOG;
+        }
+
+        // State Management for Multi-Selection
+        let filterConfig = getFilterConfig();
+        let watchCatalog = getWatchCatalog();
+        
+        let selectedBrands = new Set();
+        let selectedCategories = new Set();
+        let selectedStraps = new Set();
+        let selectedColors = new Set();
+        let priceFilterMax = 10000;
+        let selectedPriceMin = 100;
+        let selectedPriceMax = priceFilterMax;
+        let searchQuery = '';
+        let lastSearchResultCount = 0;
+        let currentSort = 'featured';
+        let activeModalWatch = null;
+        let cardsLimit = 12;
+        let lastCardsKey = '';
+
+        const VIEW_STATE_KEY = 'poricroma_catalog_view_state';
+
+        // DOM Elements
+        const filtersCard = document.getElementById('filters_card');
+        const mobileFilterToggleBtn = document.getElementById('mobile_filter_toggle_btn');
+        const mFiltersCloseBtn = document.getElementById('m_filters_close_btn');
+
+        const brandPillsContainer = document.getElementById('brand_pills');
+        const categoryPillsContainer = document.getElementById('category_pills');
+        const strapPillsContainer = document.getElementById('strap_pills');
+        const colorPillsContainer = document.getElementById('color_pills');
+        const priceRangeControl = document.getElementById('price_range_control');
+        const priceMinSlider = document.getElementById('price_min_slider');
+        const priceMaxSlider = document.getElementById('price_max_slider');
+        const priceMinLabel = document.getElementById('price_min_label');
+        const priceMaxLabel = document.getElementById('price_max_label');
+        const activeFiltersBar = document.getElementById('active_filters_bar');
+        const activeTagsList = document.getElementById('active_tags_list');
+        const clearAllFiltersBtn = document.getElementById('clear_all_filters_btn');
+
+        const searchInput = document.getElementById('watch_search_input');
+        const clearSearchBtn = document.getElementById('clear_search_btn');
+        const sortSelect = document.getElementById('sort_select');
+        const visibleCountSpan = document.getElementById('visible_count');
+        const watchesGrid = document.getElementById('watches_grid');
+        const loadMoreBtn = document.getElementById('load_more_btn');
+        const noResults = document.getElementById('no_results');
+        const resetFilterBtn = document.getElementById('reset_filter_btn');
+
+        const cartCountBadge = document.getElementById('cart_count');
+        const hamburgerBtn = document.getElementById('hamburger');
+        const navMenu = document.getElementById('otherpages');
+
+        // Modal Elements
+        const modalBackdrop = document.getElementById('quick_view_modal');
+        const modalCloseBtn = document.getElementById('modal_close_btn');
+        const modalWatchImg = document.getElementById('modal_watch_img');
+        const modalWatchBadge = document.getElementById('modal_watch_badge');
+        const modalWatchSeries = document.getElementById('modal_watch_series');
+        const modalWatchName = document.getElementById('modal_watch_name');
+        const modalWatchRef = document.getElementById('modal_watch_ref');
+        const modalWatchPrice = document.getElementById('modal_watch_price');
+        const specBrand = document.getElementById('spec_brand');
+        const specCase = document.getElementById('spec_case');
+        const specCrystal = document.getElementById('spec_crystal');
+        const specDial = document.getElementById('spec_dial');
+        const specThickness = document.getElementById('spec_thickness');
+        const specLine = document.getElementById('spec_line');
+        const modalQtyInput = document.getElementById('modal_qty_input');
+        const qtyMinusBtn = document.getElementById('qty_minus');
+        const qtyPlusBtn = document.getElementById('qty_plus');
+        const modalAddBtn = document.getElementById('modal_add_btn');
+        const modalShareBtn = document.getElementById('modal_share_btn');
+
+        // Toast
+        const toast = document.getElementById('toast_notification');
+        const toastText = document.getElementById('toast_text');
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // =========================================================================
+        // 2. RENDER ALL FILTER PILLS
+        // =========================================================================
+        function renderPillGroup(container, options, type, selectedSet, showSwatch) {
+            if (!container) return;
+            container.innerHTML = (options || []).map(option => {
+                const optionId = escapeHtml(option.id);
+                const optionLabel = escapeHtml(option.label);
+                const swatch = showSwatch
+                    ? `<span class="color-swatch-dot" style="background-color: ${/^#[0-9a-fA-F]{3,8}$/.test(option.hex || '') ? option.hex : '#9ca3af'}"></span>`
+                    : '';
+                return `
+                    <button type="button" class="filter-pill ${showSwatch ? 'color-pill' : ''} ${selectedSet.has(option.id) ? 'active' : ''}" data-type="${type}" data-val="${optionId}">
+                        ${swatch}${optionLabel}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderFilterControls() {
+            renderPillGroup(brandPillsContainer, filterConfig.brands, 'brand', selectedBrands, false);
+            renderPillGroup(categoryPillsContainer, filterConfig.categories, 'category', selectedCategories, false);
+            renderPillGroup(strapPillsContainer, filterConfig.straps, 'strap', selectedStraps, false);
+            renderPillGroup(colorPillsContainer, filterConfig.colors, 'color', selectedColors, true);
+
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    const type = pill.getAttribute('data-type');
+                    const val = pill.getAttribute('data-val');
+                    const target = type === 'brand' ? selectedBrands
+                        : type === 'category' ? selectedCategories
+                        : type === 'strap' ? selectedStraps
+                        : type === 'color' ? selectedColors
+                        : null;
+                    if (!target) return;
+
+                    if (target.has(val)) target.delete(val);
+                    else target.add(val);
+
+                    renderFilterControls();
+                    renderActiveTags();
+                    renderWatches();
+                });
+            });
+        }
+
+        function formatPrice(value) {
+            return `৳${Number(value).toLocaleString('en-US')}`;
+        }
+
+        function watchSlug(watch) {
+            const text = String((watch && (watch.name || watch.ref || watch.id)) || '');
+            return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'watch';
+        }
+
+        function caseThickness(caseText) {
+            const match = String(caseText || '').match(/(\d+(?:\.\d+)?)\s*mm\s*(?:thick|thickness|slim)/i);
+            return match ? `${match[1]}mm` : 'Slim profile';
+        }
+
+        function syncPriceFilterRange(resetDefault) {
+            const highest = watchCatalog.reduce(function (max, watch) {
+                const price = Number(watch && watch.price);
+                return Number.isFinite(price) ? Math.max(max, price) : max;
+            }, 10000);
+            priceFilterMax = Math.max(10000, Math.ceil(highest / 1000) * 1000);
+            priceMinSlider.max = String(priceFilterMax);
+            priceMaxSlider.max = String(priceFilterMax);
+            if (resetDefault || selectedPriceMax > priceFilterMax) selectedPriceMax = priceFilterMax;
+            if (selectedPriceMin >= priceFilterMax) selectedPriceMin = 100;
+            updatePriceFilterUI();
+        }
+
+        function updatePriceFilterUI() {
+            priceMinSlider.value = selectedPriceMin;
+            priceMaxSlider.value = selectedPriceMax;
+            priceMinLabel.textContent = formatPrice(selectedPriceMin);
+            priceMaxLabel.textContent = formatPrice(selectedPriceMax);
+            const range = Math.max(1, priceFilterMax - 100);
+            const minPercent = ((selectedPriceMin - 100) / range) * 100;
+            const maxPercent = ((selectedPriceMax - 100) / range) * 100;
+            priceRangeControl.style.setProperty('--range-start', `${minPercent}%`);
+            priceRangeControl.style.setProperty('--range-end', `${maxPercent}%`);
+        }
+
+        function handlePriceSliderInput(changedSlider) {
+            if (changedSlider === priceMinSlider) {
+                selectedPriceMin = Math.min(Number(priceMinSlider.value), selectedPriceMax - 100);
+            } else {
+                selectedPriceMax = Math.max(Number(priceMaxSlider.value), selectedPriceMin + 100);
+            }
+            updatePriceFilterUI();
+            renderActiveTags();
+            renderWatches();
+        }
+
+        priceMinSlider.addEventListener('input', () => handlePriceSliderInput(priceMinSlider));
+        priceMaxSlider.addEventListener('input', () => handlePriceSliderInput(priceMaxSlider));
+
+        // Render Active Filter Chips
+        function renderActiveTags() {
+            // Update mobile filter badge
+            const isPriceFilterActive = selectedPriceMin > 100 || selectedPriceMax < priceFilterMax;
+            const totalFilterCount = selectedBrands.size + selectedCategories.size + selectedStraps.size + selectedColors.size + Number(isPriceFilterActive);
+            const hasActiveFilters = totalFilterCount > 0 || searchQuery.trim().length > 0;
+            
+            if (!hasActiveFilters) {
+                activeFiltersBar.style.display = 'none';
+                return;
+            }
+
+            activeFiltersBar.style.display = 'flex';
+            let tagsHtml = '';
+
+            // Search query tag
+            if (searchQuery.trim()) {
+                tagsHtml += `
+                    <span class="active-tag">
+                        "${escapeHtml(searchQuery.trim())}"
+                        <span class="tag-remove" onclick="removeSearchTag()">&times;</span>
+                    </span>
+                `;
+            }
+
+            // Brand tags
+            selectedBrands.forEach(brandId => {
+                const b = filterConfig.brands.find(item => item.id === brandId);
+                if (b) {
+                    tagsHtml += `
+                        <span class="active-tag">
+                            ${escapeHtml(b.label)}
+                            <span class="tag-remove" onclick="removeBrandTag('${escapeHtml(brandId)}')">&times;</span>
+                        </span>
+                    `;
+                }
+            });
+
+            // Category tags
+            selectedCategories.forEach(catId => {
+                const c = filterConfig.categories.find(item => item.id === catId);
+                if (c) {
+                    tagsHtml += `
+                        <span class="active-tag">
+                            ${escapeHtml(c.label)}
+                            <span class="tag-remove" onclick="removeCategoryTag('${escapeHtml(catId)}')">&times;</span>
+                        </span>
+                    `;
+                }
+            });
+
+            // Strap tags
+            selectedStraps.forEach(strapId => {
+                const option = filterConfig.straps.find(item => item.id === strapId);
+                if (option) {
+                    tagsHtml += `
+                        <span class="active-tag">
+                            ${escapeHtml(option.label)} Strap
+                            <span class="tag-remove" onclick="removeStrapTag('${escapeHtml(strapId)}')">&times;</span>
+                        </span>
+                    `;
+                }
+            });
+
+            // Color tags
+            selectedColors.forEach(colorId => {
+                const option = filterConfig.colors.find(item => item.id === colorId);
+                if (option) {
+                    tagsHtml += `
+                        <span class="active-tag">
+                            ${escapeHtml(option.label)}
+                            <span class="tag-remove" onclick="removeColorTag('${escapeHtml(colorId)}')">&times;</span>
+                        </span>
+                    `;
+                }
+            });
+
+            if (isPriceFilterActive) {
+                tagsHtml += `
+                    <span class="active-tag">
+                        ${formatPrice(selectedPriceMin)} – ${formatPrice(selectedPriceMax)}
+                        <span class="tag-remove" onclick="removePriceTag()">&times;</span>
+                    </span>
+                `;
+            }
+
+            activeTagsList.innerHTML = tagsHtml;
+        }
+
+        // Tag Remover Functions
+        window.removeSearchTag = function() {
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.style.display = 'none';
+            renderActiveTags();
+            renderWatches();
+        };
+
+        window.removeBrandTag = function(id) {
+            selectedBrands.delete(id);
+            renderFilterControls();
+            renderActiveTags();
+            renderWatches();
+        };
+
+        window.removeCategoryTag = function(id) {
+            selectedCategories.delete(id);
+            renderFilterControls();
+            renderActiveTags();
+            renderWatches();
+        };
+
+        window.removeStrapTag = function(id) {
+            selectedStraps.delete(id);
+            renderFilterControls();
+            renderActiveTags();
+            renderWatches();
+        };
+
+        window.removeColorTag = function(id) {
+            selectedColors.delete(id);
+            renderFilterControls();
+            renderActiveTags();
+            renderWatches();
+        };
+
+        window.removePriceTag = function() {
+            selectedPriceMin = 100;
+            selectedPriceMax = priceFilterMax;
+            updatePriceFilterUI();
+            renderActiveTags();
+            renderWatches();
+        };
+
+        clearAllFiltersBtn.addEventListener('click', () => {
+            selectedBrands.clear();
+            selectedCategories.clear();
+            selectedStraps.clear();
+            selectedColors.clear();
+            selectedPriceMin = 100;
+            selectedPriceMax = priceFilterMax;
+            updatePriceFilterUI();
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.style.display = 'none';
+            renderFilterControls();
+            renderActiveTags();
+            renderWatches();
+        });
+
+        resetFilterBtn.addEventListener('click', () => {
+            clearAllFiltersBtn.click();
+        });
+
+        function normalizeOptionId(value) {
+            const slug = String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            if (slug === 'lether' || slug === 'calfskin') return 'leather';
+            if (['steel', 'stainless', 'stainless-steel', 'metal', 'bracelet', 'link', 'mesh'].includes(slug)) return 'chain';
+            if (slug === 'silicon') return 'silicone';
+            return slug;
+        }
+
+        function inferStrapIdsFromText(text) {
+            const ids = [];
+            String(text || '').toLowerCase().split(/[/,|]+/).forEach(part => {
+                const value = part.trim();
+                if (/leather|calfskin|lether/.test(value)) ids.push('leather');
+                else if (/rubber/.test(value)) ids.push('rubber');
+                else if (/silicone|silicon|pu/.test(value)) ids.push('silicone');
+                else if (/chain|bracelet|link|mesh|stainless|steel|metal/.test(value)) ids.push('chain');
+                else if (/fabric|nato|canvas|textile/.test(value)) ids.push('fabric');
+            });
+            return ids;
+        }
+
+        function collectWatchOptionIds(...groups) {
+            const ids = [];
+            groups.forEach(group => {
+                const values = Array.isArray(group) ? group : String(group || '').split(',');
+                values.forEach(value => {
+                    const id = normalizeOptionId(typeof value === 'object' ? (value.id || value.label || value.color) : value);
+                    if (id && !ids.includes(id)) ids.push(id);
+                });
+            });
+            return ids;
+        }
+
+        function watchStrapIds(watch) {
+            const specs = watch.specs || {};
+            return collectWatchOptionIds(specs.strapTypes, watch.strapOptions, watch.straps, inferStrapIdsFromText(specs.strap));
+        }
+
+        function watchColorIds(watch) {
+            const specs = watch.specs || {};
+            const variantColors = (watch.variants || []).map(variant => variant.color || variant.label || variant.name);
+            return collectWatchOptionIds(specs.colors, watch.colorOptions, watch.colors, variantColors);
+        }
+
+        // =========================================================================
+        // 3. RENDER WATCHES GRID (Multi-Category Evaluation)
+        // =========================================================================
+        function renderWatches() {
+            // Filter evaluation
+            let filtered = watchCatalog.filter(watch => {
+                // 1. Search filter
+                const q = searchQuery.trim().toLowerCase();
+                if (q) {
+                    const specs = watch.specs || {};
+                    const categories = Array.isArray(watch.category) ? watch.category : [];
+                    const searchableText = [
+                        watch.name,
+                        watch.ref,
+                        watch.brand,
+                        watch.series,
+                        watch.shortSpec || watch.short_spec,
+                        watch.badge,
+                        specs.movement,
+                        specs.case,
+                        specs.dial,
+                        specs.strap,
+                        ...categories
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    if (!searchableText.includes(q)) return false;
+                }
+
+                // 2. Brand filter (OR within selected brands)
+                if (selectedBrands.size > 0) {
+                    if (!selectedBrands.has(watch.brand)) return false;
+                }
+
+                // 3. Category filter (Watch must have at least one of the selected categories)
+                if (selectedCategories.size > 0) {
+                    const hasCategoryMatch = watch.category && watch.category.some(cat => selectedCategories.has(cat));
+                    if (!hasCategoryMatch) return false;
+                }
+
+                // 4. Strap filter
+                if (selectedStraps.size > 0) {
+                    const watchStraps = watchStrapIds(watch);
+                    if (![...selectedStraps].some(id => watchStraps.includes(id))) return false;
+                }
+
+                // 5. Color filter
+                if (selectedColors.size > 0) {
+                    const watchColors = watchColorIds(watch);
+                    if (![...selectedColors].some(id => watchColors.includes(id))) return false;
+                }
+
+                // 6. Price range filter
+                if (!watch.demoOnly && (selectedPriceMin > 100 || selectedPriceMax < priceFilterMax) &&
+                    (watch.price < selectedPriceMin || watch.price > selectedPriceMax)) return false;
+
+                return true;
+            });
+
+            // Sorting based on Real Product Sales & Demand Ranking
+            if (currentSort === 'price-asc') {
+                filtered.sort((a, b) => a.price - b.price);
+            } else if (currentSort === 'price-desc') {
+                filtered.sort((a, b) => b.price - a.price);
+            } else if (currentSort === 'name-asc') {
+                filtered.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (currentSort === 'least-sold') {
+                // Least sold first (reverse ranking)
+                filtered.sort((a, b) => (Number(b.sales_rank || b.salesRank || 999) - Number(a.sales_rank || a.salesRank || 999)));
+            } else {
+                // Default 'featured' or 'sales-rank':
+                // Exact user requested rule:
+                // 1. Best selling watch first (top units sold)
+                // 2. Then newly added watch (fresh catalog additions)
+                // 3. At the last, least sold watch (lowest sales)
+                filtered.sort((a, b) => (Number(a.sales_rank || a.salesRank || 999) - Number(b.sales_rank || b.salesRank || 999)));
+            }
+
+            // Update UI count (number of cards currently rendered)
+            const cardsKey = [searchQuery, [...selectedBrands].join(','), [...selectedCategories].join(','), [...selectedStraps].join(','), [...selectedColors].join(','), selectedPriceMin, selectedPriceMax].join('|');
+            if (cardsKey !== lastCardsKey) {
+                cardsLimit = 12;
+                lastCardsKey = cardsKey;
+            }
+            visibleCountSpan.textContent = Math.min(filtered.length, cardsLimit);
+            lastSearchResultCount = filtered.length;
+
+            if (filtered.length === 0) {
+                watchesGrid.innerHTML = '';
+                noResults.style.display = 'block';
+                return;
+            } else {
+                noResults.style.display = 'none';
+            }
+
+            watchesGrid.innerHTML = filtered.slice(0, cardsLimit).map(watch => {
+                const currentPrice = Number(watch.price) || 0;
+                const origPrice = Number(watch.original_price || watch.originalPrice || 0);
+                const outOfStock = isWatchOutOfStock(watch);
+                const showDiscount = !watch.demoOnly && origPrice > currentPrice;
+                const discountPct = showDiscount ? Math.round(((origPrice - currentPrice) / origPrice) * 100) : 0;
+                const seriesText = String(watch.brand ? watch.brand.toUpperCase() : (watch.series || 'PORICROMA'));
+                const badgeText = String(watch.badge || watch.demand_badge || '').trim();
+                const showBadge = badgeText && !/slow\s*mover/i.test(badgeText);
+                const variantImgs = Array.isArray(watch.variants)
+                    ? watch.variants.flatMap(v => (Array.isArray(v && v.images) ? v.images : (v && v.swatchImage ? [v.swatchImage] : [])))
+                    : [];
+                const cardImages = Array.from(new Set(
+                    [watch.image, ...(Array.isArray(watch.gallery) ? watch.gallery : []), ...variantImgs]
+                        .map(s => String(s || '').trim())
+                        .filter(Boolean)
+                ));
+                const slideImages = cardImages.length ? cardImages : [watch.image];
+                const slidesHtml = slideImages.map((src, idx) => `
+                    <div class="carousel-slide">
+                        <img src="${escapeHtml(src)}" alt="${escapeHtml(watch.name)}" loading="${idx === 0 ? 'eager' : 'lazy'}" decoding="async" onerror="this.onerror=null;this.src='https://placehold.co/800x800/e9edf3/111111?text=Watch';">
+                    </div>`).join('');
+                const dotsHtml = slideImages.length > 1
+                    ? `<div class="carousel-dots" role="tablist" aria-label="Select photo">${slideImages.map((_, i) => `<button type="button" class="carousel-dot${i === 0 ? ' is-active' : ''}" data-index="${i}" role="tab" aria-selected="${i === 0 ? 'true' : 'false'}" aria-label="Photo ${i + 1} of ${slideImages.length}"></button>`).join('')}</div>`
+                    : '';
+                const shortSpecText = String(watch.shortSpec || watch.short_spec || '').trim();
+
+                return `
+                    <article class="watch-card" data-id="${escapeHtml(watch.id)}">
+                        <div class="watch-media" role="region" aria-roledescription="carousel" aria-label="${escapeHtml(watch.name)} photo gallery">
+                            <div class="watch-badge-stack">
+                                ${showBadge ? `<span class="watch-badge-pill">${escapeHtml(badgeText)}</span>` : `<span></span>`}
+                                ${showDiscount ? `<span class="card-discount-tag">-${discountPct}%</span>` : ''}
+                            </div>
+                            <div class="carousel-track">${slidesHtml}</div>
+                            ${dotsHtml}
+                        </div>
+
+                        <div class="watch-content">
+                            <span class="watch-brand-kicker">${escapeHtml(seriesText)}</span>
+                            <h3 class="watch-title"><a class="watch-product-link" href="/watches/${watchSlug(watch)}">${escapeHtml(watch.name)}</a></h3>
+                            ${shortSpecText ? `<p class="watch-meta">${escapeHtml(shortSpecText)}</p>` : ''}
+                            <div class="watch-footer">
+                                <div class="watch-price-stack">
+                                    <div class="watch-price" aria-label="Price ${currentPrice.toLocaleString('en-US')} BDT">
+                                        <span class="watch-price-value">৳${currentPrice.toLocaleString('en-US')}</span>
+                                        ${showDiscount ? `<span class="watch-orig-price">৳${origPrice.toLocaleString('en-US')}</span>` : ''}
+                                    </div>
+                                </div>
+                                <button class="add-cart-btn" data-add-watch="${escapeHtml(watch.id)}" ${watch.demoOnly ? 'disabled title="Sample only · not for sale"' : (outOfStock ? 'disabled title="Currently out of stock"' : `aria-label="Add ${escapeHtml(watch.name)} to cart"`)}>
+                                    <span class="add-cart-btn-icon" aria-hidden="true">
+                                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                                            <path d="M3 6h18"></path>
+                                            <path d="M16 10a4 4 0 0 1-8 0"></path>
+                                        </svg>
+                                    </span>
+                                    <span class="add-cart-btn-label">${watch.demoOnly ? 'Preview only' : (outOfStock ? 'Out of stock' : 'Add to Cart')}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            if (loadMoreBtn) {
+                loadMoreBtn.hidden = filtered.length <= cardsLimit;
+                if (!loadMoreBtn.dataset.bound) {
+                    loadMoreBtn.dataset.bound = '1';
+                    loadMoreBtn.addEventListener('click', () => {
+                        cardsLimit += 12;
+                        renderWatches();
+                    });
+                }
+            }
+
+            initCardCarousels(watchesGrid);
+
+            watchesGrid.querySelectorAll('.watch-card').forEach(card => {
+                card.addEventListener('click', event => {
+                    const watchId = card.dataset.id;
+                    const clickedButton = event.target.closest('button');
+                    if (clickedButton && clickedButton.hasAttribute('data-add-watch')) return;
+                    if (event.target.closest('a')) event.preventDefault();
+                    const watch = watchCatalog.find(w => String(w.id) === String(watchId));
+                    const detailsPath = `/watches/${watchSlug(watch)}`;
+                    if (window.self !== window.top) window.top.location.assign(detailsPath);
+                    else window.location.assign(detailsPath);
+                });
+                card.setAttribute('tabindex', '0');
+                card.addEventListener('keydown', event => {
+                    if ((event.key === 'Enter' || event.key === ' ') && event.target === card) {
+                        event.preventDefault();
+                        const watch = watchCatalog.find(w => String(w.id) === String(card.dataset.id));
+                        const detailsPath = `/watches/${watchSlug(watch)}`;
+                        if (window.self !== window.top) window.top.location.assign(detailsPath);
+                        else window.location.assign(detailsPath);
+                    }
+                });
+            });
+            watchesGrid.querySelectorAll('[data-add-watch]').forEach(button => {
+                button.addEventListener('click', event => {
+                    event.stopPropagation();
+                    addToCart(button.dataset.addWatch, 1);
+                });
+            });
+
+            persistViewState();
+            // Automatically report updated height to parent page if in iframe
+            syncIframeHeight();
+        }
+
+        /**
+         * Initializes the per-card photo carousel: dots and touch swipe.
+         */
+        function initCardCarousels(grid) {
+            const desktopHover = window.matchMedia('(hover: hover) and (pointer: fine)');
+            grid.querySelectorAll('.watch-card').forEach(card => {
+                const media = card.querySelector('.watch-media');
+                const track = card.querySelector('.carousel-track');
+                const slides = Array.from(track.querySelectorAll('.carousel-slide'));
+                const dots = Array.from(card.querySelectorAll('.carousel-dot'));
+                if (!slides.length) return;
+                let baseIndex = 0;
+                let currentIndex = 0;
+
+                const goToSlide = targetIndex => {
+                    currentIndex = (targetIndex + slides.length) % slides.length;
+                    track.style.transform = `translateX(-${currentIndex * 100}%)`;
+                    dots.forEach((dot, i) => {
+                        dot.classList.toggle('is-active', i === currentIndex);
+                        dot.setAttribute('aria-selected', String(i === currentIndex));
+                    });
+                };
+
+                dots.forEach(dot => dot.addEventListener('click', e => {
+                    e.stopPropagation();
+                    baseIndex = Number(dot.dataset.index) || 0;
+                    goToSlide(baseIndex);
+                }));
+
+                if (media && slides.length > 1) {
+                    media.addEventListener('pointerenter', e => {
+                        if (e.pointerType === 'touch' || !desktopHover.matches) return;
+                        goToSlide((baseIndex + 1) % slides.length);
+                    });
+                    media.addEventListener('pointerleave', e => {
+                        if (e.pointerType === 'touch' || !desktopHover.matches) return;
+                        goToSlide(baseIndex);
+                    });
+                }
+
+                let startX = 0, startY = 0;
+                card.addEventListener('touchstart', e => {
+                    if (e.touches.length === 1) {
+                        startX = e.touches[0].clientX;
+                        startY = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+                card.addEventListener('touchend', e => {
+                    if (e.changedTouches.length !== 1) return;
+                    const deltaX = e.changedTouches[0].clientX - startX;
+                    const deltaY = e.changedTouches[0].clientY - startY;
+                    if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                        baseIndex = (currentIndex + (deltaX < 0 ? 1 : -1) + slides.length) % slides.length;
+                        goToSlide(baseIndex);
+                    } else if (slides.length > 1) {
+                        baseIndex = (currentIndex + 1) % slides.length;
+                        goToSlide(baseIndex);
+                    }
+                }, { passive: true });
+            });
+        }
+
+        function persistViewState() {
+            try {
+                localStorage.setItem(VIEW_STATE_KEY, JSON.stringify({
+                    brands: [...selectedBrands],
+                    categories: [...selectedCategories],
+                    straps: [...selectedStraps],
+                    colors: [...selectedColors],
+                    priceMin: selectedPriceMin,
+                    priceMax: selectedPriceMax,
+                    search: searchQuery,
+                    sort: currentSort
+                }));
+            } catch (e) {}
+        }
+
+        function restoreViewState() {
+            let state;
+            try { state = JSON.parse(localStorage.getItem(VIEW_STATE_KEY) || 'null'); } catch (e) { return; }
+            if (!state || typeof state !== 'object') return;
+            const restoreSet = (target, values) => {
+                if (!Array.isArray(values)) return;
+                values.forEach(v => target.add(v));
+            };
+            restoreSet(selectedBrands, state.brands);
+            restoreSet(selectedCategories, state.categories);
+            restoreSet(selectedStraps, state.straps);
+            restoreSet(selectedColors, state.colors);
+            if (Number.isFinite(Number(state.priceMin))) selectedPriceMin = Number(state.priceMin);
+            const savedPriceMax = Number(state.priceMax);
+            if (Number.isFinite(savedPriceMax)) {
+                selectedPriceMax = savedPriceMax === 10000 && priceFilterMax > 10000
+                    ? priceFilterMax
+                    : Math.min(savedPriceMax, priceFilterMax);
+            }
+            selectedPriceMin = Math.max(100, Math.min(selectedPriceMin, priceFilterMax - 100));
+            selectedPriceMax = Math.max(200, Math.min(selectedPriceMax, priceFilterMax));
+            if (selectedPriceMin >= selectedPriceMax) { selectedPriceMin = 100; selectedPriceMax = priceFilterMax; }
+            searchQuery = typeof state.search === 'string' ? state.search : '';
+            currentSort = typeof state.sort === 'string' ? state.sort : 'featured';
+            if (searchInput) searchInput.value = searchQuery;
+            if (clearSearchBtn) clearSearchBtn.style.display = searchQuery ? 'block' : 'none';
+            if (sortSelect) sortSelect.value = currentSort;
+        }
+
+        // =========================================================================
+        // 4. QUICK VIEW MODAL & CART INTEGRATION
+        // =========================================================================
+        let modalHistoryPushed = false;
+        function openLinkedWatchFromUrl(isDeepLinkInit = false) {
+            const params = new URLSearchParams(window.location.search);
+            const linkedId = params.get('watch');
+            const linkedVariant = params.get('variant') || '';
+            if (!linkedId) return;
+            const linkedWatch = watchCatalog.find(watch => String(watch.id) === linkedId);
+            if (!linkedWatch) return;
+            if (modalBackdrop.classList.contains('active') && activeModalWatch === linkedWatch) return;
+
+            // If embedded in parent window (e.g. /home/), postMessage to parent
+            // so the modal opens seamlessly in the main viewport!
+            if (window.self !== window.top) {
+                window.parent.postMessage({
+                    type: 'PORICROMA_OPEN_MODAL',
+                    watchId: linkedWatch.id,
+                    variantId: linkedVariant
+                }, window.location.origin);
+                return;
+            }
+
+            if (isDeepLinkInit && !modalHistoryPushed) {
+                const originalHref = window.location.href;
+                const cleanUrl = new URL(originalHref);
+                cleanUrl.searchParams.delete('watch');
+                cleanUrl.searchParams.delete('variant');
+                history.replaceState({ poricromaModal: false }, '', cleanUrl);
+                history.pushState({ poricromaModal: true, watchId: String(linkedWatch.id), variantId: String(linkedVariant || '') }, '', originalHref);
+                modalHistoryPushed = true;
+                window.openQuickView(linkedWatch.id, false, linkedVariant);
+            } else {
+                window.openQuickView(linkedWatch.id, false, linkedVariant);
+            }
+        }
+
+        window.openQuickView = function(watchId, pushHistory = true, preferredVariantId = '') {
+            const watch = watchCatalog.find(w => w.id === watchId);
+            if (!watch) return;
+
+            window.dispatchEvent(new CustomEvent('poricroma:product-view', { detail: { itemId: watchId, value: watch.price || '' } }));
+            window.dispatchEvent(new CustomEvent('poricroma:quick-view', { detail: { itemId: watchId, variantId: preferredVariantId || '', value: watch.price || '' } }));
+
+            // If embedded in parent window (e.g. /home/), postMessage to parent
+            // so the modal opens seamlessly in the main viewport!
+            if (window.self !== window.top) {
+                window.parent.postMessage({
+                    type: 'PORICROMA_OPEN_MODAL',
+                    watchId: watchId,
+                    variantId: preferredVariantId || ''
+                }, window.location.origin);
+                return;
+            }
+
+            if (pushHistory) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set('watch', watchId);
+                if (preferredVariantId) nextUrl.searchParams.set('variant', preferredVariantId);
+                const state = { poricromaModal: true, watchId: String(watchId), variantId: String(preferredVariantId || '') };
+                if (!modalHistoryPushed) {
+                    history.pushState(state, '', nextUrl);
+                    modalHistoryPushed = true;
+                } else {
+                    history.replaceState(state, '', nextUrl);
+                }
+            }
+
+            activeModalWatch = watch;
+
+            modalWatchImg.src = watch.image || '';
+            modalWatchImg.alt = watch.name || 'Watch';
+            const modalBadgeText = String(watch.badge || watch.demand_badge || watch.demandBadge || '').trim();
+            if (modalBadgeText && !/slow\s*mover/i.test(modalBadgeText)) {
+                modalWatchBadge.textContent = modalBadgeText;
+                const badgeKind = String(watch.badgeType || watch.badge_type || '').toLowerCase();
+                const badgeLabel = modalBadgeText.toLowerCase();
+                const inferredKind = badgeLabel.includes('new') ? 'new'
+                    : badgeLabel.includes('automatic') ? 'automatic'
+                    : badgeLabel.includes('bestseller') || badgeLabel.includes('best seller') || badgeLabel.includes('top value') ? 'bestseller'
+                    : badgeKind;
+                const allowedBadgeKinds = ['bestseller', 'gold-best', 'automatic', 'new', 'classic', 'special', 'limited', 'tactical'];
+                modalWatchBadge.className = `modal-badge ${allowedBadgeKinds.includes(inferredKind) ? inferredKind : 'bestseller'}`;
+                modalWatchBadge.style.display = 'inline-block';
+            } else {
+                modalWatchBadge.textContent = '';
+                modalWatchBadge.style.display = 'none';
+            }
+            modalWatchSeries.textContent = watch.series || (watch.brand ? watch.brand.toUpperCase() : 'PORICROMA LUXURY');
+            modalWatchName.textContent = watch.name || '';
+            modalWatchRef.textContent = watch.ref || '';
+            modalWatchPrice.textContent = watch.demoOnly ? 'Preview only' : `৳${(watch.price || 0).toLocaleString('en-US')}`;
+            const origElem = document.getElementById('modal_orig_price');
+            const discElem = document.getElementById('modal_discount_badge');
+            const currentP = Number(watch.price) || 0;
+            const origP = Number(watch.original_price || watch.originalPrice || 0);
+            if (!watch.demoOnly && origP > currentP) {
+                if (origElem) {
+                    origElem.textContent = `৳${origP.toLocaleString('en-US')}`;
+                    origElem.style.display = 'inline-block';
+                }
+                if (discElem) {
+                    const pct = Math.round(((origP - currentP) / origP) * 100);
+                    discElem.textContent = `SAVE ${pct}%`;
+                    discElem.style.display = 'inline-block';
+                }
+            } else {
+                if (origElem) origElem.style.display = 'none';
+                if (discElem) discElem.style.display = 'none';
+            }
+            
+            const specs = watch.specs || {};
+            const rawCaseText = String(specs.case || 'Standard Case');
+            const caseText = specs.dialDiameter || rawCaseText.replace(/,?\s*\d+(?:\.\d+)?\s*mm\s*(?:thickness|thick|slim)\b/gi, '');
+            specBrand.textContent = watch.brand ? (watch.brand.charAt(0).toUpperCase() + watch.brand.slice(1)) : 'Poricroma';
+            specCase.textContent = caseText;
+            specThickness.textContent = specs.thickness || caseThickness(rawCaseText);
+            specCrystal.textContent = specs.crystal || 'Mineral Glass';
+            specDial.textContent = specs.displayType || specs.dial || 'Standard Dial';
+            const extraSpecsEl = document.getElementById('modal_extra_specs');
+            if (extraSpecsEl) {
+                const extraPairs = [
+                    ['Style', specs.style],
+                    ['Case Material', specs.caseMaterial],
+                    ['Case Shape', specs.caseShape],
+                    ['Band', specs.bandMaterial],
+                    ['Band Width', specs.bandWidth],
+                    ['Band Length', specs.bandLength],
+                    ['Clasp', specs.claspType],
+                    ['Suitable For', specs.suitableFor],
+                    ['Origin', specs.origin],
+                    ['Certification', specs.certification],
+                    ['Features', specs.features]
+                ].filter((pair) => pair[1] && String(pair[1]).trim());
+                if (Array.isArray(specs.customSpecs)) {
+                    specs.customSpecs.forEach((entry) => {
+                        if (entry && entry.label && entry.value) extraPairs.push([entry.label, entry.value]);
+                    });
+                }
+                extraSpecsEl.innerHTML = extraPairs.map(([label, val]) =>
+                    `<div class="modal-extra-spec-chip"><span>${escapeHtml(label)}:</span> <strong>${escapeHtml(val)}</strong></div>`
+                ).join('');
+            }
+            specLine.textContent = String(watch.shortSpec || watch.short_spec || '').replace(/^\s*\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*mm\s*•\s*/i, '');
+            window.PoricromaModalEnhancements.open(watch, preferredVariantId);
+
+            modalBackdrop.setAttribute('aria-hidden', 'false');
+            modalBackdrop.classList.add('active');
+            const scrollbarWidth = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+            if (scrollbarWidth) document.body.style.paddingRight = scrollbarWidth + 'px';
+            document.body.style.overflow = 'hidden';
+            setTimeout(function () {
+                modalCloseBtn.focus({ preventScroll: true });
+            }, 80);
+        };
+
+        function closeQuickView(fromPopState = false) {
+            if (!modalBackdrop.classList.contains('active')) return;
+            const watchIdForFocus = activeModalWatch && activeModalWatch.id;
+            const isMobile = window.innerWidth <= 640;
+            const card = modalBackdrop.querySelector('.modal-card');
+
+            function cleanup() {
+                modalBackdrop.classList.remove('active', 'is-closing');
+                modalBackdrop.setAttribute('aria-hidden', 'true');
+                if (card) {
+                    card.classList.remove('is-sheet-closing', 'is-sheet-full', 'is-sheet-dragging');
+                    card.style.transform = '';
+                    if (window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.sheetController) {
+                        const c = window.PoricromaModalEnhancements.sheetController();
+                        if (c && c.resetToPeek) c.resetToPeek();
+                    }
+                }
+                document.body.style.overflow = '';
+                document.body.style.paddingRight = '';
+                activeModalWatch = null;
+
+                if (!fromPopState) {
+                    if (modalHistoryPushed) {
+                        modalHistoryPushed = false;
+                        history.back();
+                    } else if (new URLSearchParams(window.location.search).has('watch')) {
+                        const nextUrl = new URL(window.location.href);
+                        nextUrl.searchParams.delete('watch');
+                        nextUrl.searchParams.delete('variant');
+                        history.replaceState(history.state, '', nextUrl);
+                    }
+                } else {
+                    modalHistoryPushed = false;
+                    if (new URLSearchParams(window.location.search).has('watch')) {
+                        const nextUrl = new URL(window.location.href);
+                        nextUrl.searchParams.delete('watch');
+                        nextUrl.searchParams.delete('variant');
+                        history.replaceState(history.state, '', nextUrl);
+                    }
+                }
+            }
+
+            if (isMobile && card && !modalBackdrop.classList.contains('is-closing')) {
+                modalBackdrop.classList.add('is-closing');
+                card.classList.add('is-sheet-closing');
+                card.style.transform = 'translateY(100%)';
+                setTimeout(cleanup, 240);
+            } else {
+                cleanup();
+            }
+        }
+
+        function legacyCopy(text) {
+            const field = document.createElement('textarea');
+            field.value = text;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.top = '0';
+            field.style.left = '0';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            field.setSelectionRange(0, field.value.length);
+            let copied = false;
+            try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+            field.remove();
+            return copied;
+        }
+
+        async function shareActiveProduct() {
+            if (!activeModalWatch) return;
+            const url = new URL('/watches/', window.location.origin);
+            url.searchParams.set('watch', activeModalWatch.id);
+            const variantKey = currentVariantKey();
+            if (variantKey) url.searchParams.set('variant', variantKey);
+            try {
+                if (navigator.share) {
+                    await navigator.share({ title: activeModalWatch.name, url: url.href });
+                    return;
+                }
+                let copied = false;
+                if (navigator.clipboard && window.isSecureContext) {
+                    try { await navigator.clipboard.writeText(url.href); copied = true; } catch (e) { copied = false; }
+                }
+                if (!copied) copied = legacyCopy(url.href);
+                if (!copied) throw new Error('copy unavailable');
+                showToast('Product link copied');
+            } catch (error) {
+                if (error && error.name !== 'AbortError') showToast('Could not share the product link');
+            }
+        }
+        modalShareBtn.addEventListener('click', shareActiveProduct);
+
+        window.addEventListener('popstate', () => {
+            const params = new URLSearchParams(window.location.search);
+            const linkedId = params.get('watch');
+            if (linkedId) {
+                window.openQuickView(linkedId, false, params.get('variant') || '');
+            } else if (modalBackdrop.classList.contains('active')) {
+                closeQuickView(true);
+            }
+        });
+
+        modalCloseBtn.addEventListener('click', () => closeQuickView(false));
+        modalBackdrop.addEventListener('click', (e) => {
+            if (e.target === modalBackdrop) closeQuickView(false);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (!modalBackdrop.classList.contains('active')) return;
+            if (e.key === 'Escape') {
+                closeQuickView(false);
+                return;
+            }
+            if (e.key !== 'Tab') return;
+            const focusables = Array.from(modalBackdrop.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                .filter(el => el.offsetParent !== null || el === document.activeElement);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            } else if (!modalBackdrop.contains(document.activeElement)) {
+                e.preventDefault();
+                first.focus();
+            }
+        });
+
+        function currentVariantKey() {
+            return (window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.activeVariantKey) ? window.PoricromaModalEnhancements.activeVariantKey() : '';
+        }
+
+        function lineVariantKey(line) {
+            if (!line) return '';
+            if (line.variantId) return String(line.variantId);
+            const label = String(line.variantName || line.color || line.finish || line.variant || '').trim();
+            return /^(?:standard finish|standard)$/i.test(label) ? '' : label;
+        }
+
+        function readCartLines() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                return Array.isArray(cart) ? cart : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function getCartItem(watchId, variantKey) {
+            const key = String(variantKey == null ? currentVariantKey() : variantKey);
+            return readCartLines().find(item => item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key) || null;
+        }
+
+        function updateCartItemQuantity(watchId, quantity, variantKey) {
+            try {
+                let cart = readCartLines();
+                const key = String(variantKey == null ? currentVariantKey() : variantKey);
+                const idx = cart.findIndex(item => item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key);
+                if (idx !== -1) {
+                    cart[idx].quantity = quantity;
+                    localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                    updateCartBadge();
+                }
+            } catch (e) {}
+        }
+
+        function removeCartItem(watchId, variantKey) {
+            try {
+                const key = String(variantKey == null ? currentVariantKey() : variantKey);
+                let cart = readCartLines().filter(item => !(item && String(item.id || item.watchId || '') === String(watchId || '') && lineVariantKey(item) === key));
+                localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                updateCartBadge();
+            } catch (e) {}
+        }
+
+        function syncOrderStripState() {
+            if (!activeModalWatch) return;
+            const actionsRow = modalBackdrop.querySelector('.modal-actions-row');
+            if (!actionsRow) return;
+            const key = currentVariantKey();
+            const inCart = getCartItem(activeModalWatch.id, key);
+
+            if (inCart) {
+                modalQtyInput.value = inCart.quantity || 1;
+                modalAddBtn.innerHTML = `<span>✓ In Cart (${inCart.quantity || 1})</span>`;
+                modalAddBtn.classList.add('is-in-cart');
+                const orderBtn = document.getElementById('modal_order_btn');
+                if (orderBtn) {
+                    orderBtn.textContent = 'Order Now';
+                    orderBtn.classList.remove('is-confirming');
+                }
+            } else {
+                modalQtyInput.value = 1;
+                modalAddBtn.innerHTML = '<span>Add to Cart</span>';
+                modalAddBtn.classList.remove('is-in-cart');
+                const orderBtn = document.getElementById('modal_order_btn');
+                if (orderBtn) {
+                    orderBtn.textContent = 'Order Now';
+                    orderBtn.classList.remove('is-confirming');
+                }
+            }
+        }
+
+        window.addEventListener('poricroma:variant-change', (event) => {
+            syncOrderStripState();
+            const detail = event && event.detail || {};
+            const url = new URL(window.location.href);
+            if (!url.searchParams.has('watch') || !modalBackdrop.classList.contains('active')) return;
+            if (detail.variantId) url.searchParams.set('variant', detail.variantId);
+            else url.searchParams.delete('variant');
+            history.replaceState({ poricromaModal: true, watchId: String(detail.watchId || activeModalWatch.id || ''), variantId: String(detail.variantId || '') }, '', url);
+        });
+
+        qtyMinusBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!activeModalWatch) return;
+            let val = parseInt(modalQtyInput.value) || 1;
+            const inCart = getCartItem(activeModalWatch.id);
+
+            if (inCart) {
+                if (val > 1) {
+                    val -= 1;
+                    modalQtyInput.value = val;
+                    updateCartItemQuantity(activeModalWatch.id, val);
+                    modalAddBtn.innerHTML = `<span>✓ In Cart (${val})</span>`;
+                    modalAddBtn.classList.add('is-in-cart');
+                } else {
+                    removeCartItem(activeModalWatch.id);
+                    modalQtyInput.value = 1;
+                    modalAddBtn.innerHTML = '<span>Add to Cart</span>';
+                    modalAddBtn.classList.remove('is-in-cart');
+                    showToast('Removed from cart');
+                }
+            } else {
+                if (val > 1) {
+                    val -= 1;
+                    modalQtyInput.value = val;
+                }
+            }
+        });
+
+        qtyPlusBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!activeModalWatch) return;
+            let val = parseInt(modalQtyInput.value) || 1;
+            const maxQty = window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.maxQuantity ? window.PoricromaModalEnhancements.maxQuantity() : 10;
+            if (val < maxQty) {
+                val += 1;
+                modalQtyInput.value = val;
+                const inCart = getCartItem(activeModalWatch.id);
+                if (inCart) {
+                    updateCartItemQuantity(activeModalWatch.id, val);
+                    modalAddBtn.innerHTML = `<span>✓ In Cart (${val})</span>`;
+                    modalAddBtn.classList.add('is-in-cart');
+                }
+            }
+        });
+
+        modalAddBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!activeModalWatch) return;
+            const inCart = getCartItem(activeModalWatch.id);
+            const maxQty = window.PoricromaModalEnhancements && window.PoricromaModalEnhancements.maxQuantity ? window.PoricromaModalEnhancements.maxQuantity() : 10;
+            const qty = Math.min(maxQty, Math.max(1, parseInt(modalQtyInput.value) || 1));
+
+            if (!inCart) {
+                addToCart(activeModalWatch.id, qty, window.PoricromaModalEnhancements ? window.PoricromaModalEnhancements.lineItem(qty) : null);
+                modalAddBtn.innerHTML = `<span>✓ In Cart (${qty})</span>`;
+                modalAddBtn.classList.add('is-in-cart');
+            } else {
+                showToast(`Already in cart (${inCart.quantity || 1}). Use + / - to adjust.`);
+            }
+        });
+
+        window.addEventListener('poricroma:order-now', (event) => {
+            const item = event.detail && event.detail.item;
+            if (!item || !activeModalWatch) return;
+            addToCart(activeModalWatch.id, item.quantity, item, false);
+            window.location.href = '/order/';
+        });
+
+        // Cart localStorage Handling
+        function updateCartBadge() {
+            try {
+                const cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                const totalItems = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+                cartCountBadge.textContent = totalItems;
+                cartCountBadge.style.display = totalItems > 0 ? 'inline-flex' : 'none';
+            } catch (e) {
+                cartCountBadge.textContent = '0';
+            }
+        }
+
+        function isWatchOutOfStock(watch) {
+            if (!watch) return true;
+            if (watch.inStock === false || watch.in_stock === false || watch.stockState === 'out_of_stock') return true;
+            if (watch.in_stock !== undefined && watch.in_stock !== null && Number(watch.in_stock) === 0) return true;
+            return false;
+        }
+
+        window.isWatchOutOfStock = isWatchOutOfStock;
+
+        function addToCart(watchId, quantity = 1, selectedItem = null, trackAdd = true) {
+            const watch = watchCatalog.find(w => w.id === watchId);
+            if (!watch || watch.demoOnly || isWatchOutOfStock(watch)) return;
+
+            try {
+                let cart = JSON.parse(localStorage.getItem('poricroma_cart') || '[]');
+                const variantId = selectedItem && selectedItem.variantId || '';
+                const existingIndex = cart.findIndex(item => item.id === watchId && (item.variantId || '') === variantId);
+
+                if (existingIndex > -1) {
+                    cart[existingIndex].quantity = (cart[existingIndex].quantity || 1) + quantity;
+                } else {
+                    cart.push({
+                        id: watch.id,
+                        brand: watch.brand,
+                        name: watch.name,
+                        ref: selectedItem && selectedItem.ref || watch.ref,
+                        price: selectedItem ? Number(selectedItem.price) : watch.price,
+                        image: selectedItem && selectedItem.image || watch.image,
+                        variantId: variantId,
+                        variantName: selectedItem && selectedItem.variantName || 'Standard finish',
+                        color: selectedItem && selectedItem.color || '',
+                        assurances: (selectedItem && selectedItem.assurances) || watch.assurances || (watch.specs && watch.specs.assurances) || { genuine: true, warranty: true, cod: true },
+                        quantity: quantity
+                    });
+                }
+
+                localStorage.setItem('poricroma_cart', JSON.stringify(cart));
+                if (trackAdd) {
+                    const unitPrice = Number(selectedItem ? selectedItem.price : watch.price) || 0;
+                    window.dispatchEvent(new CustomEvent('poricroma:cart-add', {
+                        detail: { itemId: watch.id, variantId: variantId, quantity: quantity, value: Math.round(unitPrice * quantity) }
+                    }));
+                }
+                updateCartBadge();
+                showToast({ prefix: `Added ${quantity}x "`, product: watch.name, suffix: '" to cart' });
+            } catch (e) {
+                console.error("Cart storage error:", e);
+            }
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            if (typeof message === 'string') {
+                toastText.textContent = message;
+                toastText.removeAttribute('title');
+            } else {
+                const full = `${message.prefix || ''}${message.product || ''}${message.suffix || ''}`;
+                const product = document.createElement('strong');
+                product.className = 'toast-product' + (String(message.product || '').length > 32 ? ' is-long' : '');
+                product.textContent = message.product || '';
+                product.title = message.product || '';
+                toastText.replaceChildren(
+                    document.createTextNode(message.prefix || ''),
+                    product,
+                    document.createTextNode(message.suffix || '')
+                );
+                toastText.title = full;
+            }
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+
+        // =========================================================================
+        // 5. SEARCH & SORT LISTENERS
+        // =========================================================================
+        let searchAnalyticsTimer = null;
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.style.display = searchQuery ? 'block' : 'none';
+            renderActiveTags();
+            renderWatches();
+
+            clearTimeout(searchAnalyticsTimer);
+            const trimmed = searchQuery.trim();
+            if (trimmed.length >= 2) {
+                searchAnalyticsTimer = setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent('poricroma:search', { detail: { searchTerm: trimmed, resultCount: lastSearchResultCount } }));
+                }, 900);
+            }
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+
+            if (window.matchMedia('(max-width: 600px)').matches) {
+                e.preventDefault();
+                searchInput.blur();
+            } else if (window.matchMedia('(min-width: 1024px)').matches) {
+                e.preventDefault();
+                document.querySelector('.catalog-meta-bar').scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchQuery = '';
+            clearSearchBtn.style.display = 'none';
+            renderActiveTags();
+            renderWatches();
+            searchInput.focus();
+        });
+
+        sortSelect.addEventListener('change', (e) => {
+            currentSort = e.target.value;
+            renderWatches();
+        });
+
+        function setNavMenu(open) {
+            hamburgerBtn.classList.toggle('active', open);
+            navMenu.classList.toggle('active', open);
+            hamburgerBtn.setAttribute('aria-expanded', String(open));
+        }
+
+        hamburgerBtn.addEventListener('click', () => {
+            setNavMenu(!navMenu.classList.contains('active'));
+            syncIframeHeight();
+        });
+        hamburgerBtn.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                hamburgerBtn.click();
+            }
+        });
+        navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setNavMenu(false)));
+        document.addEventListener('click', (event) => {
+            if (!navMenu.contains(event.target) && !hamburgerBtn.contains(event.target)) setNavMenu(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') setNavMenu(false);
+        });
+
+        // Filter Drawer Toggle (End of search bar on every screen size)
+        function setFiltersOpen(open) {
+            filtersCard.classList.toggle('mobile-open', open);
+            syncIframeHeight();
+        }
+
+        if (mobileFilterToggleBtn) {
+            mobileFilterToggleBtn.addEventListener('click', (event) => {
+                event.stopPropagation();
+                setFiltersOpen(!filtersCard.classList.contains('mobile-open'));
+            });
+        }
+
+        if (mFiltersCloseBtn) {
+            mFiltersCloseBtn.addEventListener('click', () => setFiltersOpen(false));
+        }
+
+        document.addEventListener('click', (event) => {
+            if (!filtersCard.classList.contains('mobile-open')) return;
+            if (filtersCard.contains(event.target)) return;
+            setFiltersOpen(false);
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && filtersCard.classList.contains('mobile-open')) setFiltersOpen(false);
+        });
+
+        // Listen for updates from Admin Panel (localStorage sync across tabs)
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'poricroma_filter_config' || e.key === 'poricroma_watch_catalog') {
+                filterConfig = getFilterConfig();
+                watchCatalog = getWatchCatalog();
+                renderFilterControls();
+                renderWatches();
+            }
+            if (e.key === 'poricroma_cart') {
+                updateCartBadge();
+            }
+        });
+
+        // Listen for messages from parent window
+        window.addEventListener('message', (e) => {
+            if (e.origin !== window.location.origin || window.parent === window || e.source !== window.parent) return;
+            if (e.data && e.data.type === 'PORICROMA_CART_UPDATED') {
+                updateCartBadge();
+            }
+        });
+
+        // =========================================================================
+        // 6. IFRAME HEIGHT SYNC & LUXURY PAGE TRANSITION
+        // =========================================================================
+        let lastReportedHeight = 0;
+        let heightFrame = 0;
+
+        function syncIframeHeight() {
+            if (window.self === window.top || heightFrame) return;
+            heightFrame = requestAnimationFrame(() => {
+                heightFrame = 0;
+                const h = Math.max(
+                    document.documentElement.scrollHeight,
+                    document.body.scrollHeight
+                );
+                if (Math.abs(h - lastReportedHeight) < 2) return;
+                lastReportedHeight = h;
+                window.parent.postMessage({ type: 'PORICROMA_RESIZE', height: h }, window.location.origin);
+            });
+        }
+
+        window.addEventListener('resize', syncIframeHeight, { passive: true });
+        window.addEventListener('load', syncIframeHeight, { once: true });
+
+        // If in iframe and user clicks navigation link, navigate top window
+        if (window.self !== window.top) {
+            document.querySelectorAll('a[href^="/"]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    const target = link.getAttribute('href');
+                    if (target && !target.startsWith('#') && !target.startsWith('javascript:')) {
+                        e.preventDefault();
+                        window.top.location.href = target;
+                    }
+                });
+            });
+        }
+
+        // Initialize UI
+        const navWatches = document.getElementById('nav_watches') || document.querySelector('#otherpages a[href*="watches"]');
+        if (navWatches) {
+            navWatches.classList.add('active-nav');
+        }
+        updateCartBadge();
+        syncPriceFilterRange(true);
+        restoreViewState();
+        renderFilterControls();
+        updatePriceFilterUI();
+        renderActiveTags();
+        renderWatches();
+        syncIframeHeight();
+        openLinkedWatchFromUrl(true);
+
+        // Asynchronously sync with central backend SQLite database if online
+        async function syncLiveStoreDB() {
+            try {
+                const [catRes, filterRes] = await Promise.all([
+                    fetch('/api/catalog'),
+                    fetch('/api/filters')
+                ]);
+                if (catRes.ok) {
+                    const catData = await catRes.json();
+                    if (Array.isArray(catData.watches)) {
+                        watchCatalog = catData.watches.filter(w => w && !w.demoOnly);
+                        safeStorageSet('poricroma_watch_catalog', JSON.stringify(watchCatalog));
+                        syncPriceFilterRange(false);
+                        renderWatches();
+                        syncIframeHeight();
+                        if (new URLSearchParams(window.location.search).get('watch')) openLinkedWatchFromUrl(false);
+                    }
+                }
+                if (filterRes.ok) {
+                    const filterData = await filterRes.json();
+                    if (filterData.filters && Array.isArray(filterData.filters.brands)) {
+                        filterConfig = normalizeFilterConfig(filterData.filters);
+                        safeStorageSet('poricroma_filter_config', JSON.stringify(filterConfig));
+                        renderFilterControls();
+                    }
+                }
+            } catch (e) {
+                console.warn('Backend sync warning, running on cached catalog:', e);
+            }
+        }
+        syncLiveStoreDB();
+
+        // Listen for live updates from Admin Dashboard
+        if (window.BroadcastChannel) {
+            try {
+                const bc = new BroadcastChannel('poricroma_sync');
+                bc.onmessage = function (ev) {
+                    if (!ev.data || typeof ev.data !== 'object' || typeof ev.data.type !== 'string') return;
+                    if (ev.data.type === 'CATALOG_UPDATED' || ev.data.type === 'FILTERS_UPDATED') {
+                        syncLiveStoreDB();
+                    }
+                };
+            } catch (e) {}
+        }
+        window.addEventListener('message', function (e) {
+            if (e.origin !== window.location.origin || window.parent === window || e.source !== window.parent) return;
+            if (e.data && (e.data.type === 'PORICROMA_SYNC_CATALOG' || e.data.type === 'PORICROMA_SYNC_FILTERS')) {
+                syncLiveStoreDB();
+            }
+        });
+        window.addEventListener('storage', function (e) {
+            if (e.key === 'poricroma_catalog_sync' || e.key === 'poricroma_filters_sync') {
+                syncLiveStoreDB();
+            }
+        });
+
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

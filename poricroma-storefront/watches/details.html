@@ -1,0 +1,2170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Poricroma — Watch Details</title>
+    <link rel="icon" type="image/svg+xml" href="/home/images/icon.svg">
+    <link rel="stylesheet" href="/watches/details.css?v=4.8">
+    <link rel="stylesheet" href="/shared/storefront-whatsapp.css?v=1">
+    <link rel="stylesheet" href="/shared/modern-interactions.css?v=2">
+    <link rel="stylesheet" href="/shared/final-polish.css?v=4">
+    <link href="/shared/fonts.css" rel="stylesheet">
+    <!-- PORICROMA_DYNAMIC_SEO_START --><!-- PORICROMA_DYNAMIC_SEO_END -->
+</head>
+<body class="details-page">
+
+    <!-- Storefront Sticky Header (Consistent across Poricroma) -->
+    <header class="topstrip">
+        <div class="hamburger" id="hamburger" aria-label="Toggle navigation" role="button" tabindex="0" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+
+        <a href="/home/" class="logo-link">
+            <img id="logo" src="/home/images/logo.svg" width="150" height="70" alt="Poricroma">
+        </a>
+
+        <nav id="otherpages">
+            <a href="/watches/" id="nav_watches" class="active-nav">Watches</a>
+            <a href="/categories/">Categories</a>
+            <a href="/tracking/">Order Tracking</a>
+            <a href="/about/">About Us</a>
+        </nav>
+
+        <a href="/cart/" class="cart-link" aria-label="View Shopping Cart">
+            <div class="cart-icon-wrapper">
+                <img id="cart_icon" src="/home/images/cart.png" alt="Cart">
+                <span id="cart_count" class="cart-badge">0</span>
+            </div>
+        </a>
+    </header>
+
+    <main class="page-container">
+        <!-- Breadcrumb & Top Actions -->
+        <div class="details-topbar">
+            <nav class="details-breadcrumb" aria-label="Breadcrumb">
+                <a href="/home/">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="/watches/">Watches</a>
+                <span aria-hidden="true">/</span>
+                <span class="crumb-current" id="crumbName">Watch Details</span>
+            </nav>
+            <div class="details-topbar-actions">
+                <button type="button" id="shareWatchBtn" class="topbar-pill-btn" aria-label="Share watch link">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                    <span>Share</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Empty / Not-Found View -->
+        <section id="notFoundState" class="not-found-card" hidden>
+            <h1>Timepiece not found</h1>
+            <p>This watch reference could not be found in the current catalog. Browse our full collection to explore available models.</p>
+            <a href="/watches/" class="btn btn-primary">Browse All Watches &rarr;</a>
+        </section>
+
+        <div id="watchDetailContent">
+            <!-- ================= A. TOP PRODUCT HERO ================= -->
+            <section class="hero-grid" aria-label="Product showcase">
+                <div class="gallery-layout">
+                    <div class="thumbs-rail">
+                        <button type="button" id="thumbPrevBtn" class="rail-nav-btn" aria-label="Previous photo">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                        </button>
+                        <div class="thumbs-list" id="thumbsList" role="tablist" aria-label="Gallery photos"></div>
+                        <button type="button" id="thumbNextBtn" class="rail-nav-btn" aria-label="Next photo">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                    </div>
+
+                    <div class="square-box main-stage" id="mainStage">
+                        <img class="main-img" id="mainImg" src="" alt="Watch" decoding="async">
+                        <button type="button" id="stagePrevBtn" class="stage-nav-arrow stage-prev" aria-label="Previous watch photo">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                        </button>
+                        <button type="button" id="stageNextBtn" class="stage-nav-arrow stage-next" aria-label="Next watch photo">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <button type="button" id="openLightboxBtn" class="stage-overlay-btn expand-btn" aria-label="Open fullscreen lightbox" title="Fullscreen gallery">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline>
+                                <line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line>
+                            </svg>
+                        </button>
+                        <span class="zoom-hint-badge" aria-hidden="true">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                <line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line>
+                            </svg>
+                            <span>Hover to inspect</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="product-info">
+                    <div class="product-kicker-row">
+                        <span class="series-kicker" id="seriesKicker">PORICROMA HOROLOGY</span>
+                        <span class="badge-new" id="statusBadge" hidden></span>
+                    </div>
+
+                    <div>
+                        <h1 class="product-title" id="productTitle">Loading timepiece…</h1>
+                        <div class="product-meta-sub">
+                            <p class="product-subtitle" id="productSubtitle"></p>
+                            <span class="product-ref-chip" id="details_ref" hidden></span>
+                        </div>
+                    </div>
+
+                    <p class="product-desc" id="productDesc" hidden></p>
+
+                    <div class="rating-row" aria-label="Rating" id="ratingRow" hidden>
+                        <span class="stars" aria-hidden="true"></span>
+                        <span class="rating-score" id="ratingScore"></span>
+                        <span class="rating-count" id="ratingCount"></span>
+                    </div>
+
+                    <div class="price-row">
+                        <div class="price-stack">
+                            <span class="price-current" id="priceCurrent">৳0</span>
+                            <span class="price-old" id="priceOld" hidden></span>
+                            <span class="badge-discount" id="badgeDiscount" hidden></span>
+                        </div>
+                        <span class="stock-pill" id="stockPill">Available to order</span>
+                    </div>
+
+                    <div class="controls-row">
+                        <div id="variantControls">
+                            <span class="control-label">Color Variants: <strong id="selectedVariantName">Standard</strong></span>
+                            <div class="swatch-group" role="radiogroup" aria-label="Select watch color variant" id="swatchGroup"></div>
+                        </div>
+                        <div>
+                            <span class="control-label">Quantity</span>
+                            <div class="qty-stepper" aria-label="Quantity selector">
+                                <button type="button" id="qtyDecBtn" class="qty-btn" aria-label="Decrease quantity">&minus;</button>
+                                <span id="qtyValue" class="qty-value">1</span>
+                                <button type="button" id="qtyIncBtn" class="qty-btn" aria-label="Increase quantity">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="restockPanel" class="restock-panel" hidden>
+                        <div class="restock-copy">
+                            <strong>Currently out of stock</strong>
+                            <small>Leave your mobile number and we will alert you on WhatsApp as soon as this watch returns.</small>
+                        </div>
+                        <div class="restock-form">
+                            <input type="tel" id="restockPhone" inputmode="numeric" autocomplete="tel" placeholder="017XXXXXXXX" maxlength="14" aria-label="Phone number for restock alert">
+                            <button type="button" id="restockSubscribeBtn">Notify Me</button>
+                            <button type="button" id="restockUnsubscribeBtn" class="restock-remove" hidden>Remove</button>
+                        </div>
+                        <p id="restockStatus" class="restock-status" hidden></p>
+                    </div>
+
+                    <div class="cta-group">
+                        <button type="button" id="orderNowBtn" class="btn btn-primary">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                            </svg>
+                            <span>Order Now</span>
+                        </button>
+                        <button type="button" id="addToCartBtn" class="btn btn-outline">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                                <line x1="3" y1="6" x2="21" y2="6"></line>
+                                <path d="M16 10a4 4 0 0 1-8 0"></path>
+                            </svg>
+                            <span id="addToCartLabel">Add to Cart</span>
+                        </button>
+                    </div>
+
+                    <div class="trust-row" id="trustRow"></div>
+
+                    <div class="delivery-strip">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="1" y="3" width="15" height="13"></rect>
+                            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                        </svg>
+                        <span><strong>Fast Bangladesh Delivery:</strong> Inside Dhaka 24–48h (৳65) &middot; Outside Dhaka 48–72h (৳120). Open-box inspection allowed before COD payment.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================= B. BOTTOM DETAILS SECTION ================= -->
+            <section class="details-section" aria-label="Product specifications and details">
+                <div class="details-layout">
+                    <div class="tabs-card">
+                        <div class="tabs-header" role="tablist" aria-label="Product information tabs">
+                            <button type="button" id="tab-btn-specs" class="tab-btn active" data-tab="specs" role="tab" aria-selected="true" aria-controls="tab-specs">Specifications</button>
+                            <button type="button" id="tab-btn-size" class="tab-btn" data-tab="size" role="tab" aria-selected="false" aria-controls="tab-size" tabindex="-1">Size &amp; Fit</button>
+                            <button type="button" id="tab-btn-included" class="tab-btn" data-tab="included" role="tab" aria-selected="false" aria-controls="tab-included" tabindex="-1">What's Included</button>
+                            <button type="button" id="tab-btn-warranty" class="tab-btn" data-tab="warranty" role="tab" aria-selected="false" aria-controls="tab-warranty" tabindex="-1">Warranty</button>
+                        </div>
+
+                        <!-- TAB 1: SPECIFICATIONS -->
+                        <div id="tab-specs" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-specs">
+                            <div id="specsGrid" class="specs-grid"></div>
+                        </div>
+
+                        <!-- TAB 2: SIZE & FIT -->
+                        <div id="tab-size" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-size" hidden>
+                            <div class="fit-section-block">
+                                <div class="fit-section-header">
+                                    <h2 class="info-block-title" style="margin-bottom:0;">Technical Dimension Blueprint</h2>
+                                    <span class="fit-section-sub" id="blueprintSub">Precision Horological Spec</span>
+                                </div>
+                                <div class="blueprint-grid" id="blueprintGrid"></div>
+                            </div>
+
+                            <div class="fit-section-block">
+                                <div class="fit-section-header">
+                                    <h2 class="info-block-title" style="margin-bottom:0;">How to Measure Your Wrist</h2>
+                                    <span class="fit-section-sub">Universal 3-step method (takes 30 seconds)</span>
+                                </div>
+                                <div class="measure-steps-grid" id="measureSteps"></div>
+                            </div>
+
+                            <div class="fit-section-block">
+                                <div class="fit-section-header">
+                                    <h2 class="info-block-title" style="margin-bottom:0;">Interactive Wrist Fit Visualizer</h2>
+                                    <span class="fit-section-sub" id="vizCaseNote">Real-time case-to-wrist proportion</span>
+                                </div>
+                                <div class="visualizer-card">
+                                    <div class="visualizer-top">
+                                        <div class="visualizer-readout">
+                                            <span id="wristCmVal" class="visualizer-cm">17.0 cm</span>
+                                            <span id="wristInVal" class="visualizer-in">(6.69 in)</span>
+                                        </div>
+                                        <span id="vizTierLabel" class="verdict-badge">Ideal Balanced Fit</span>
+                                    </div>
+                                    <div class="visualizer-stage" id="vizStage"></div>
+                                    <div class="slider-wrap">
+                                        <label for="wristSlider" class="control-label" style="margin-bottom:2px;">Slide to your wrist circumference:</label>
+                                        <input type="range" id="wristSlider" class="wrist-slider" min="14.0" max="21.0" step="0.1" value="17.0" aria-label="Wrist circumference in centimeters">
+                                        <div class="slider-ticks">
+                                            <span>14.0 cm (Small)</span>
+                                            <span>17.0 cm (Medium)</span>
+                                            <span>19.0 cm (Large)</span>
+                                            <span>21.0 cm (XL)</span>
+                                        </div>
+                                    </div>
+                                    <div class="strap-fit-note">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                                        <span id="vizNote"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="fit-section-block">
+                                <div class="fit-section-header">
+                                    <h2 class="info-block-title" style="margin-bottom:0;">Universal Watch Size Reference Chart</h2>
+                                    <span class="fit-section-sub">Highlights the row matching your wrist slider</span>
+                                </div>
+                                <div class="size-table-wrap">
+                                    <table class="size-table" id="sizeChart">
+                                        <thead>
+                                            <tr>
+                                                <th>Wrist Size</th>
+                                                <th>Circumference</th>
+                                                <th>Recommended Case</th>
+                                                <th>On-Wrist Feel</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="sizeChartBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TAB 3: WHAT'S INCLUDED -->
+                        <div id="tab-included" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-included" hidden>
+                            <h2 class="info-block-title">What's Included in the Box</h2>
+                            <div class="included-list" id="includedList"></div>
+                        </div>
+
+                        <!-- TAB 4: WARRANTY -->
+                        <div id="tab-warranty" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-warranty" hidden>
+                            <h2 class="info-block-title">Warranty &amp; Authenticity Assurance</h2>
+                            <div class="warranty-list" id="warrantyInfo"></div>
+                        </div>
+                    </div>
+
+                    <!-- Sticky Right Preview Card -->
+                    <aside class="sticky-life">
+                        <div class="square-box life-card" id="lifeCard" role="button" tabindex="0" aria-label="Open watch showcase photo in fullscreen lightbox">
+                            <img class="life-img" id="lifeImg" src="" alt="Watch preview" decoding="async">
+                        </div>
+                        <div class="life-footer">
+                            <div>
+                                <span id="lifeTitle" class="life-title">Selected Finish</span>
+                                <span id="lifeSub" class="life-sub">Preview &middot; Click to expand</span>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </section>
+
+            <!-- ================= C. YOU MAY ALSO LIKE ================= -->
+            <section id="relatedSection" class="related-section" aria-label="You may also like" hidden>
+                <div class="related-header">
+                    <div>
+                        <span class="related-kicker">Curated Timepieces</span>
+                        <h2 class="related-title">You May Also Like</h2>
+                    </div>
+                    <a href="/watches/" class="related-all-link">View All Watches &rarr;</a>
+                </div>
+                <div id="relatedGrid" class="related-grid"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ================= C. SLIDE-OVER CART DRAWER ================= -->
+    <div id="cartDrawerBackdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="Shopping Cart">
+        <div class="drawer-panel">
+            <div class="drawer-header">
+                <h2 class="modal-title" style="font-size:20px;">Your Cart (<span id="drawerCartCount">0</span>)</h2>
+                <button type="button" id="closeCartBtn" class="icon-close-btn" aria-label="Close cart">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div id="cartItemsList" class="drawer-body"></div>
+            <div class="drawer-footer">
+                <div class="totals-row grand" style="border-top:none; padding-top:0; margin-top:0;">
+                    <span>Items Subtotal</span>
+                    <strong id="cartSubtotalVal">৳0</strong>
+                </div>
+                <button type="button" id="cartCheckoutBtn" class="btn btn-primary" style="width:100%;">Proceed to Checkout &rarr;</button>
+                <a href="/cart/" class="full-checkout-link">Review Full Cart &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= D. FULLSCREEN LIGHTBOX ================= -->
+    <div id="lightboxBackdrop" class="lightbox-backdrop" role="dialog" aria-modal="true" aria-label="Fullscreen gallery">
+        <div class="lightbox-shell">
+            <div class="lightbox-topbar" style="justify-content: flex-end;">
+                <button type="button" id="closeLightboxBtn" class="icon-close-btn" style="background:rgba(255,255,255,0.14); color:#fff; border-color:rgba(255,255,255,0.22);" aria-label="Close lightbox">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+            <div class="square-box lightbox-frame" id="lightboxFrame">
+                <img id="lightboxImg" class="lightbox-img" src="" alt="Watch" decoding="async">
+                <button type="button" id="lightboxPrevBtn" class="lightbox-nav lightbox-prev" aria-label="Previous image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <button type="button" id="lightboxNextBtn" class="lightbox-nav lightbox-next" aria-label="Next image">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+            </div>
+            <div id="lightboxCaption" class="lightbox-caption"></div>
+        </div>
+    </div>
+
+    <!-- ================= F. TOAST & MOBILE STICKY BAR ================= -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <div class="toast-thumb-wrap" id="toastThumbWrap" hidden>
+            <img id="toastThumb" src="" alt="" decoding="async">
+        </div>
+        <span class="toast-check" id="toastCheck" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
+        <div class="toast-copy">
+            <span class="toast-eyebrow" id="toastEyebrow">Added to Cart</span>
+            <span class="toast-msg" id="toastMsg">Added to cart</span>
+        </div>
+        <div class="toast-controls">
+            <button type="button" id="toastViewCartBtn" class="toast-action">View Cart</button>
+            <button type="button" id="toastCloseBtn" class="toast-close" aria-label="Dismiss notification">&times;</button>
+        </div>
+    </div>
+
+    <div id="mobileStickyBar" class="mobile-sticky-cta" aria-label="Quick purchase actions" hidden>
+        <div class="mobile-sticky-price">
+            <span class="mobile-sticky-amount" id="stickyPriceCurrent">৳0</span>
+            <span class="mobile-sticky-sub" id="stickyVariantName">Standard finish</span>
+        </div>
+        <div class="mobile-sticky-actions">
+            <button type="button" id="stickyAddToCartBtn" class="btn btn-outline">Add to Cart</button>
+            <button type="button" id="stickyOrderNowBtn" class="btn btn-primary">Order Now</button>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const CART_KEY = 'poricroma_cart';
+            const params = new URLSearchParams(window.location.search);
+
+            function slugFromPath(pathname) {
+                const match = String(pathname || '').match(/\/watches\/([^/?]+)/);
+                const slug = match ? decodeURIComponent(match[1]) : '';
+                return /\.html?$/i.test(slug) ? '' : slug;
+            }
+
+            const pageSlug = (params.get('watch') || params.get('id') || slugFromPath(window.location.pathname) || '').trim();
+            const preferredVariantParam = (params.get('variant') || '').trim();
+
+            let currentWatch = null;
+            let galleryImages = [];
+            let activeImageIndex = 0;
+            let customerStockAlertsEnabled = true;
+            let catalogFilterColors = [];
+
+            const DEFAULT_COLOR_HEX = {
+                black: '#1f2937',
+                silver: '#c6cbd1',
+                gold: '#c3a05e',
+                blue: '#748da7',
+                green: '#76836d',
+                white: '#f5f5f4',
+                brown: '#8b5a2b',
+                'rose-gold': '#c98b76',
+                'rose gold': '#c98b76',
+                red: '#b91c1c',
+                sand: '#b8a17d',
+                navy: '#1e3a8a',
+                teal: '#0f766e',
+                'tiffany blue': '#38b2ac',
+                emerald: '#047857',
+                gunmetal: '#475569',
+                copper: '#b45309',
+                bronze: '#92400e',
+                champagne: '#e6d3a7',
+                olive: '#556b2f',
+                maroon: '#7f1d1d',
+                orange: '#ea580c',
+                yellow: '#eab308',
+                grey: '#9ca3af',
+                gray: '#9ca3af'
+            };
+
+            const isValidCssHex = (value) => /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(value || '').trim());
+
+            function colorMatchKey(value) {
+                return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+            }
+
+            function resolveVariantHex(watch, variant) {
+                const directHex = variant && (variant.hex || variant.colorHex);
+                if (isValidCssHex(directHex)) return String(directHex).trim();
+
+                const candidates = [
+                    variant && variant.color,
+                    variant && variant.label,
+                    variant && variant.name,
+                    variant && variant.id
+                ].map(colorMatchKey).filter(Boolean);
+
+                const watchColors = Array.isArray(watch && watch.colors) ? watch.colors : [];
+                for (const c of watchColors) {
+                    if (c && typeof c === 'object' && isValidCssHex(c.hex)) {
+                        const cKeys = [colorMatchKey(c.label), colorMatchKey(c.name), colorMatchKey(c.id)];
+                        if (candidates.some((k) => cKeys.includes(k))) return String(c.hex).trim();
+                    }
+                }
+
+                for (const c of catalogFilterColors) {
+                    if (c && typeof c === 'object' && isValidCssHex(c.hex)) {
+                        const cKeys = [colorMatchKey(c.label), colorMatchKey(c.name), colorMatchKey(c.id)];
+                        if (candidates.some((k) => cKeys.includes(k))) return String(c.hex).trim();
+                    }
+                }
+
+                for (const k of candidates) {
+                    if (DEFAULT_COLOR_HEX[k]) return DEFAULT_COLOR_HEX[k];
+                    const dashed = k.replace(/\s+/g, '-');
+                    if (DEFAULT_COLOR_HEX[dashed]) return DEFAULT_COLOR_HEX[dashed];
+                }
+                return '#9ca3af';
+            }
+
+            const state = {
+                variant: null,
+                qty: 1
+            };
+
+            const id = (name) => document.getElementById(name);
+            const escapeHtml = (value) => String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            const formatBDT = (amount) => '৳' + Math.max(0, Math.round(Number(amount) || 0)).toLocaleString('en-US');
+            const watchSlugOf = (watch) => {
+                const text = String((watch && (watch.name || watch.ref || watch.id)) || '');
+                return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'watch';
+            };
+            const resolveImage = (path) => {
+                const value = String(path || '').trim();
+                if (!value) return '/watches/images/watch-classic.jpg';
+                if (/^(https?:)?\/\//i.test(value) || value.charAt(0) === '/') return value;
+                return '/watches/' + value.replace(/^\.\//, '');
+            };
+
+            /* =========================================================
+               NAVBAR & CART BADGE
+               ========================================================= */
+            const hamburgerBtn = id('hamburger');
+            const navMenu = id('otherpages');
+            const cartBadge = id('cart_count');
+
+            function setNavMenu(open) {
+                if (!hamburgerBtn || !navMenu) return;
+                hamburgerBtn.classList.toggle('active', open);
+                navMenu.classList.toggle('active', open);
+                hamburgerBtn.setAttribute('aria-expanded', String(open));
+            }
+            if (hamburgerBtn && navMenu) {
+                hamburgerBtn.addEventListener('click', () => setNavMenu(!navMenu.classList.contains('active')));
+                hamburgerBtn.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hamburgerBtn.click(); }
+                });
+                navMenu.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setNavMenu(false)));
+                document.addEventListener('click', (e) => {
+                    if (!navMenu.contains(e.target) && !hamburgerBtn.contains(e.target)) setNavMenu(false);
+                });
+            }
+
+            function readCart() {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+                    return Array.isArray(raw) ? raw.filter((item) => item && typeof item === 'object') : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function writeCart(cart) {
+                localStorage.setItem(CART_KEY, JSON.stringify(cart));
+                updateCartBadge();
+            }
+
+            function updateCartBadge() {
+                const total = readCart().reduce((sum, item) => sum + Math.max(1, Number(item.quantity) || 1), 0);
+                if (cartBadge) {
+                    cartBadge.textContent = String(total);
+                    cartBadge.style.display = total > 0 ? 'inline-flex' : 'none';
+                }
+            }
+
+            /* =========================================================
+               SPECIFICATION EXTRACTION & FORMATTING
+               ========================================================= */
+            function extractDiameter(text, specs) {
+                const explicit = specs && (specs.dialDiameter || specs.diameter);
+                if (explicit) return String(explicit).trim();
+                const m = String(text || '').match(/(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm/i);
+                return m ? `${m[1].replace(/\s*-\s*/, '–').replace(/\s+/g, '')} mm` : '';
+            }
+            function extractThickness(text, specs) {
+                const explicit = specs && (specs.thickness || specs.caseThickness);
+                if (explicit) return String(explicit).trim();
+                const m = String(text || '').match(/(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm\s*(?:thick|thickness|slim)/i);
+                return m ? `${m[1].replace(/\s*-\s*/, '–').replace(/\s+/g, '')} mm` : '';
+            }
+            function extractStrapWidth(text, specs) {
+                const explicit = specs && (specs.bandWidth || specs.lugWidth);
+                if (explicit) return String(explicit).trim();
+                const m = String(text || '').match(/(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*mm/i);
+                return m ? `${m[1].replace(/\s*-\s*/, '–').replace(/\s+/g, '')} mm` : '';
+            }
+            function extractBandLength(text, specs) {
+                const explicit = specs && specs.bandLength;
+                if (explicit) return String(explicit).trim();
+                const m = String(text || '').match(/(\d+(?:\.\d+)?(?:\s*[–-]\s*\d+(?:\.\d+)?)?)\s*cm\b/i);
+                return m ? `${m[1].replace(/\s*-\s*/, '–').replace(/\s+/g, '')} cm` : '';
+            }
+            function parseNumericMm(text) {
+                const m = String(text || '').match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*(\d+(?:\.\d+)?))?\s*mm/i);
+                if (!m) return NaN;
+                const a = parseFloat(m[1]);
+                const b = m[2] ? parseFloat(m[2]) : a;
+                return (a + b) / 2;
+            }
+            function formatStrapMaterialList(strapTypes) {
+                if (!Array.isArray(strapTypes) || !strapTypes.length) return '';
+                const map = { chain: 'Stainless Steel', steel: 'Stainless Steel', leather: 'Genuine Leather', silicone: 'Silicone', silicon: 'Silicone', rubber: 'Rubber / Resin', resin: 'Resin' };
+                return strapTypes.map((s) => map[String(s).toLowerCase()] || (String(s).charAt(0).toUpperCase() + String(s).slice(1))).join(', ');
+            }
+
+            function getSpecs(watch) {
+                const specs = Object.assign({}, watch.specs || {}, (state.variant && state.variant.specs) || {});
+                const categories = Array.isArray(watch.category) ? watch.category.filter((c) => c && c.toLowerCase() !== String(watch.brand || '').toLowerCase()) : [];
+                const diameter = extractDiameter(specs.case, specs);
+                const thickness = extractThickness(specs.case, specs);
+                const bandWidth = extractStrapWidth(specs.strap, specs);
+                const bandLength = extractBandLength(specs.strap, specs);
+                const bandMaterial = specs.bandMaterial || formatStrapMaterialList(specs.strapTypes);
+
+                const rows = [
+                    { label: 'Brand', value: watch.brand ? String(watch.brand).toUpperCase() : 'PORICROMA', icon: 'tag' },
+                    { label: 'Model / Reference', value: watch.ref || watch.name || 'Watch', icon: 'hash' },
+                    { label: 'Movement', value: specs.movement || '', icon: 'cog' },
+                    { label: 'Style', value: specs.style || '', icon: 'spark' },
+                    { label: 'Series / Collection', value: watch.series || (!specs.style ? categories.join(' · ') : ''), icon: 'spark' },
+                    { label: 'Display Type', value: specs.displayType || '', icon: 'star' },
+                    { label: 'Dial Diameter', value: diameter || specs.case || '', icon: 'circle' },
+                    { label: 'Case Thickness', value: thickness, icon: 'layers' },
+                    { label: 'Case Material', value: specs.caseMaterial || '', icon: 'shield' },
+                    { label: 'Case Shape', value: specs.caseShape || '', icon: 'circle' },
+                    { label: 'Case & Finish', value: specs.case || '', icon: 'shield' },
+                    { label: 'Dial Window Material', value: specs.crystal || '', icon: 'diamond' },
+                    { label: 'Band Material', value: bandMaterial, icon: 'link' },
+                    { label: 'Band Width', value: bandWidth, icon: 'ruler' },
+                    { label: 'Band Length', value: bandLength, icon: 'ruler' },
+                    { label: 'Clasp Type', value: specs.claspType || '', icon: 'link' },
+                    { label: 'Strap / Bracelet', value: specs.strap || '', icon: 'link' },
+                    { label: 'Water Resistance', value: specs.wr || '', icon: 'drop' },
+                    { label: 'Dial & Details', value: specs.dial || '', icon: 'star', full: true },
+                    { label: 'Features', value: specs.features || '', icon: 'spark', chips: true, full: true },
+                    { label: 'Suitable For', value: specs.suitableFor || '', icon: 'tag' },
+                    { label: 'Origin', value: specs.origin || '', icon: 'tag' },
+                    { label: 'Certification', value: specs.certification || '', icon: 'shield' }
+                ];
+
+                if (Array.isArray(specs.customSpecs)) {
+                    specs.customSpecs.forEach((entry) => {
+                        if (entry && entry.label && entry.value) {
+                            rows.push({ label: String(entry.label).trim(), value: String(entry.value).trim(), icon: 'spark' });
+                        }
+                    });
+                }
+
+                return rows.filter((r) => String(r.value || '').trim().length > 0);
+            }
+
+            function getSpecSvg(type) {
+                const icons = {
+                    tag: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>',
+                    hash: '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
+                    cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+                    spark: '<polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/>',
+                    circle: '<circle cx="12" cy="12" r="9"/><line x1="5.6" y1="18.4" x2="18.4" y2="5.6"/>',
+                    layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+                    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+                    diamond: '<polygon points="6 3 18 3 22 9 12 22 2 9 6 3"/>',
+                    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+                    ruler: '<path d="M3 17l14-14 4 4-14 14H3v-4z"/>',
+                    drop: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+                    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'
+                };
+                return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (icons[type] || icons.star) + '</svg>';
+            }
+
+            function renderSpecs(watch) {
+                const rows = getSpecs(watch);
+                id('specsGrid').innerHTML = rows.map((s) => {
+                    let valueHtml;
+                    if (s.chips && String(s.value).includes(',')) {
+                        const chips = String(s.value).split(',').map((part) => part.trim()).filter(Boolean);
+                        valueHtml = '<div class="spec-chips-row">' + chips.map((c) => '<span class="spec-chip">' + escapeHtml(c) + '</span>').join('') + '</div>';
+                    } else {
+                        valueHtml = '<div class="spec-value">' + escapeHtml(s.value) + '</div>';
+                    }
+                    return '<div class="spec-item' + (s.full ? ' span-full' : '') + '">' +
+                        '<div class="spec-icon" aria-hidden="true">' + getSpecSvg(s.icon) + '</div>' +
+                        '<div><div class="spec-label">' + escapeHtml(s.label) + '</div>' + valueHtml + '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            /* =========================================================
+               SIZE & FIT: BLUEPRINT + 3-STEP GUIDE + WRIST VISUALIZER
+               ========================================================= */
+            function renderBlueprint(watch) {
+                const specs = (watch.specs && typeof watch.specs === 'object') ? watch.specs : {};
+                const diameter = extractDiameter(specs.case, specs) || '40 mm';
+                const thickness = extractThickness(specs.case, specs) || '10 mm';
+                const bandWidth = extractStrapWidth(specs.strap, specs) || '20 mm';
+                const bandLength = extractBandLength(specs.strap, specs);
+                const strapName = String(specs.strap || specs.bandMaterial || 'Standard Strap').split(/[,(]/)[0].trim();
+                const claspLabel = specs.claspType || (/leather|silicone|silicon|rubber|resin/i.test(strapName) ? 'Pin Buckle' : (/steel|chain|bracelet/i.test(strapName) ? 'Fold Clasp' : 'Buckle Clasp'));
+                const fitMetaParts = [
+                    specs.caseShape ? `${specs.caseShape} Case` : '',
+                    bandLength ? `Band Length ${bandLength}` : ''
+                ].filter(Boolean);
+
+                id('blueprintSub').textContent = (watch.ref || watch.name || 'Timepiece') + (fitMetaParts.length ? ' · ' + fitMetaParts.join(' · ') : ' · Architectural Scale');
+
+                const frontCard = `
+                    <div class="blueprint-card">
+                        <div class="blueprint-card-head">
+                            <span>01 &middot; Front Elevation</span>
+                            <span class="blueprint-scale-tag">${escapeHtml(diameter)} &middot; ${escapeHtml(bandWidth)} Lug</span>
+                        </div>
+                        <div class="blueprint-svg-wrap">
+                            <svg viewBox="0 0 420 290" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Front technical blueprint">
+                                <defs>
+                                    <linearGradient id="bpCaseGrad" x1="150" y1="84" x2="250" y2="206" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#273244"/><stop offset="50%" stop-color="#141B26"/><stop offset="100%" stop-color="#090C12"/>
+                                    </linearGradient>
+                                    <radialGradient id="bpDialGrad" cx="46%" cy="38%" r="65%">
+                                        <stop offset="0%" stop-color="#2673D6"/><stop offset="60%" stop-color="#0251B0"/><stop offset="100%" stop-color="#012454"/>
+                                    </radialGradient>
+                                    <linearGradient id="bpStrapGrad" x1="176" y1="0" x2="224" y2="0" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#090C12"/><stop offset="50%" stop-color="#1E293B"/><stop offset="100%" stop-color="#090C12"/>
+                                    </linearGradient>
+                                    <linearGradient id="bpSteelGrad" x1="170" y1="14" x2="230" y2="34" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#FFFFFF"/><stop offset="50%" stop-color="#C7D1DD"/><stop offset="100%" stop-color="#94A3B8"/>
+                                    </linearGradient>
+                                    <linearGradient id="bpPillGrad" x1="304" y1="122" x2="406" y2="166" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#090C12"/><stop offset="100%" stop-color="#0251B0"/>
+                                    </linearGradient>
+                                </defs>
+                                <line x1="200" y1="10" x2="200" y2="280" stroke="#94A3B8" stroke-width="0.7" stroke-dasharray="4 4" opacity="0.55"/>
+                                <line x1="120" y1="145" x2="280" y2="145" stroke="#94A3B8" stroke-width="0.7" stroke-dasharray="4 4" opacity="0.55"/>
+                                <rect x="176" y="16" width="48" height="22" rx="6" fill="url(#bpSteelGrad)" stroke="#475569" stroke-width="1.2"/>
+                                <rect x="183" y="21" width="34" height="12" rx="3" fill="#FAFBFD" stroke="#64748B" stroke-width="0.9"/>
+                                <path d="M180 34 H220 L223 90 H177 Z" fill="url(#bpStrapGrad)" stroke="#090C12" stroke-width="1"/>
+                                <path d="M177 200 H223 L219 262 Q218 270 200 270 Q182 270 181 262 Z" fill="url(#bpStrapGrad)" stroke="#090C12" stroke-width="1"/>
+                                <path d="M172 88 L228 88 Q248 97 254 123 L257 137 L257 153 L254 167 Q248 193 228 202 L172 202 Q152 193 146 167 L146 123 Q152 97 172 88 Z" fill="url(#bpCaseGrad)" stroke="#090C12" stroke-width="1.4"/>
+                                <rect x="256" y="137" width="8" height="16" rx="2.5" fill="url(#bpSteelGrad)" stroke="#475569" stroke-width="1"/>
+                                <circle cx="200" cy="145" r="46" fill="#090C12" stroke="#C7D1DD" stroke-width="1.2"/>
+                                <circle cx="200" cy="145" r="40" fill="url(#bpDialGrad)"/>
+                                <circle cx="200" cy="145" r="36.5" stroke="#FFFFFF" stroke-width="0.6" stroke-dasharray="1.5 3.2" opacity="0.65"/>
+                                <line x1="200" y1="145" x2="185" y2="132" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                                <line x1="200" y1="145" x2="219" y2="128" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+                                <line x1="200" y1="145" x2="189" y2="164" stroke="#D1FF42" stroke-width="1.2" stroke-linecap="round"/>
+                                <circle cx="200" cy="145" r="2.4" fill="#D1FF42"/>
+                                <line x1="146" y1="114" x2="146" y2="66" stroke="#0251B0" stroke-width="0.9" stroke-dasharray="2.5 2.5" opacity="0.7"/>
+                                <line x1="254" y1="114" x2="254" y2="66" stroke="#0251B0" stroke-width="0.9" stroke-dasharray="2.5 2.5" opacity="0.7"/>
+                                <line x1="146" y1="71" x2="254" y2="71" stroke="#0251B0" stroke-width="1.3"/>
+                                <circle cx="146" cy="71" r="2.5" fill="#0251B0"/><circle cx="254" cy="71" r="2.5" fill="#0251B0"/>
+                                <line x1="146" y1="71" x2="112" y2="71" stroke="#0251B0" stroke-width="1"/>
+                                <text x="16" y="67" fill="#556275" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">CASE DIAMETER</text>
+                                <text x="16" y="81" fill="#0251B0" font-size="13" font-weight="700" font-family="Inter, sans-serif">${escapeHtml(diameter)}</text>
+                                <line x1="226" y1="26" x2="286" y2="26" stroke="#0251B0" stroke-width="1"/>
+                                <circle cx="226" cy="26" r="2.5" fill="#0251B0"/>
+                                <text x="294" y="23" fill="#556275" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">CLASP</text>
+                                <text x="294" y="37" fill="#090C12" font-size="11.5" font-weight="700" font-family="Inter, sans-serif">${escapeHtml(claspLabel)}</text>
+                                <line x1="178" y1="242" x2="116" y2="242" stroke="#0251B0" stroke-width="1"/>
+                                <circle cx="178" cy="242" r="2.5" fill="#0251B0"/>
+                                <line x1="181" y1="276" x2="219" y2="276" stroke="#0251B0" stroke-width="1.3"/>
+                                <text x="16" y="238" fill="#556275" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">BAND WIDTH</text>
+                                <text x="16" y="252" fill="#0251B0" font-size="13" font-weight="700" font-family="Inter, sans-serif">${escapeHtml(bandWidth)}</text>
+                                <line x1="292" y1="16" x2="292" y2="270" stroke="#0251B0" stroke-width="1.3"/>
+                                <line x1="286" y1="16" x2="298" y2="16" stroke="#0251B0" stroke-width="1.3"/>
+                                <line x1="286" y1="270" x2="298" y2="270" stroke="#0251B0" stroke-width="1.3"/>
+                                <rect x="304" y="122" width="102" height="44" rx="8" fill="url(#bpPillGrad)"/>
+                                <text x="355" y="139" text-anchor="middle" fill="#D1FF42" font-size="8" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">WRIST FIT</text>
+                                <text x="355" y="156" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700" font-family="Inter, sans-serif">14–21 cm</text>
+                            </svg>
+                        </div>
+                    </div>`;
+
+                const sideCard = `
+                    <div class="blueprint-card">
+                        <div class="blueprint-card-head">
+                            <span>02 &middot; Side Profile</span>
+                            <span class="blueprint-scale-tag">${escapeHtml(thickness)}</span>
+                        </div>
+                        <div class="blueprint-svg-wrap">
+                            <svg viewBox="0 0 270 290" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Side profile blueprint">
+                                <defs>
+                                    <linearGradient id="sideCaseGrad" x1="72" y1="120" x2="198" y2="176" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#273244"/><stop offset="50%" stop-color="#141B26"/><stop offset="100%" stop-color="#090C12"/>
+                                    </linearGradient>
+                                    <linearGradient id="crystalGrad" x1="94" y1="112" x2="176" y2="128" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#C7D1DD"/>
+                                    </linearGradient>
+                                    <linearGradient id="sidePillGrad" x1="66" y1="34" x2="204" y2="80" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#090C12"/><stop offset="100%" stop-color="#0251B0"/>
+                                    </linearGradient>
+                                </defs>
+                                <line x1="16" y1="148" x2="254" y2="148" stroke="#94A3B8" stroke-width="0.7" stroke-dasharray="4 4" opacity="0.55"/>
+                                <path d="M18 168 Q48 154 78 152 L78 162 Q50 165 24 179 Z" fill="#1E293B" stroke="#090C12" stroke-width="1"/>
+                                <path d="M192 152 Q222 154 252 168 L246 179 Q220 165 192 162 Z" fill="#1E293B" stroke="#090C12" stroke-width="1"/>
+                                <path d="M96 124 Q135 113 174 124 Z" fill="url(#crystalGrad)" stroke="#0251B0" stroke-width="1.3"/>
+                                <path d="M74 140 Q84 124 102 124 L168 124 Q186 124 196 140 L198 158 Q182 170 164 170 L106 170 Q88 170 72 158 Z" fill="url(#sideCaseGrad)" stroke="#090C12" stroke-width="1.3"/>
+                                <path d="M96 170 H174 L168 176 H102 Z" fill="#C7D1DD" stroke="#475569" stroke-width="1"/>
+                                <circle cx="135" cy="148" r="9.5" fill="#C7D1DD" stroke="#090C12" stroke-width="1.4"/>
+                                <circle cx="135" cy="148" r="4.5" fill="#0251B0"/>
+                                <line x1="168" y1="118" x2="224" y2="118" stroke="#0251B0" stroke-width="0.9" stroke-dasharray="2.5 2.5" opacity="0.7"/>
+                                <line x1="168" y1="176" x2="224" y2="176" stroke="#0251B0" stroke-width="0.9" stroke-dasharray="2.5 2.5" opacity="0.7"/>
+                                <line x1="216" y1="118" x2="216" y2="176" stroke="#0251B0" stroke-width="1.4"/>
+                                <circle cx="216" cy="118" r="2.5" fill="#0251B0"/><circle cx="216" cy="176" r="2.5" fill="#0251B0"/>
+                                <rect x="66" y="34" width="138" height="46" rx="9" fill="url(#sidePillGrad)"/>
+                                <text x="135" y="52" text-anchor="middle" fill="#D1FF42" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">CASE THICKNESS</text>
+                                <text x="135" y="70" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="700" font-family="Inter, sans-serif">${escapeHtml(thickness)}</text>
+                                <path d="M204 57 H216 V114" stroke="#0251B0" stroke-width="1.1" stroke-dasharray="3 2.5"/>
+                                <rect x="20" y="214" width="230" height="52" rx="9" fill="#FFFFFF" stroke="#C7D1DD" stroke-width="1"/>
+                                <text x="135" y="235" text-anchor="middle" fill="#0251B0" font-size="9" font-weight="700" letter-spacing="0.05em" font-family="Inter, sans-serif">CUFF-FRIENDLY PROFILE</text>
+                                <text x="135" y="252" text-anchor="middle" fill="#52525B" font-size="9.5" font-family="Inter, sans-serif">${escapeHtml(specs.crystal || 'Protective Crystal')} &middot; ${escapeHtml((specs.wr || 'Splash Proof').split('(')[0].trim())}</text>
+                            </svg>
+                        </div>
+                    </div>`;
+
+                id('blueprintGrid').innerHTML = frontCard + sideCard;
+            }
+
+            function renderMeasureSteps(watch) {
+                const specs = (watch && watch.specs && typeof watch.specs === 'object') ? watch.specs : {};
+                const diameter = extractDiameter(specs.case || '', specs) || '40 mm';
+                id('measureSteps').innerHTML = `
+                    <div class="measure-step-card">
+                        <div class="step-svg-box">
+                            <svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <path d="M12 34 C46 34 74 37 104 37 C118 37 126 30 138 30 C148 30 158 34 166 40 C170 43 170 48 164 51 L156 53 C165 55 166 63 158 67 L150 70 C140 76 124 76 106 75 C76 74 46 78 12 78 Z" fill="#F2D7C4" stroke="#334155" stroke-width="1.4" stroke-linejoin="round"/>
+                                <ellipse cx="102" cy="56" rx="6" ry="12" fill="#D9AE90" opacity="0.45"/>
+                                <path d="M74 33 C82 32 88 32 94 34 L94 78 C88 79 82 79 74 78 Z" fill="#0251B0" stroke="#013375" stroke-width="1"/>
+                                <path d="M78 41 H86 M78 47 H83 M78 53 H87 M78 59 H83 M78 65 H86 M78 71 H83" stroke="#D1FF42" stroke-width="1.3" stroke-linecap="round"/>
+                                <path d="M62 22 C74 11 94 11 106 21" stroke="#0251B0" stroke-width="1.6" stroke-linecap="round"/>
+                                <path d="M101 15 L107 22 L99 23" stroke="#0251B0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                <text x="84" y="100" text-anchor="middle" fill="#0251B0" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">JUST ABOVE WRIST BONE</text>
+                            </svg>
+                        </div>
+                        <div class="step-header-row"><span class="step-num-badge">1</span><span class="step-title">Wrap</span></div>
+                        <p class="step-desc">Wrap a flexible tape measure or paper strip snugly just above your wrist bone where a watch sits.</p>
+                    </div>
+                    <div class="measure-step-card">
+                        <div class="step-svg-box">
+                            <svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <rect x="18" y="24" width="114" height="16" rx="3" fill="#EEF2F7" stroke="#0251B0" stroke-width="1.3"/>
+                                <line x1="26" y1="32" x2="108" y2="32" stroke="#0251B0" stroke-width="1" stroke-dasharray="3 3" opacity="0.5"/>
+                                <line x1="118" y1="20" x2="118" y2="44" stroke="#090C12" stroke-width="2" stroke-linecap="round"/>
+                                <circle cx="118" cy="20" r="2.8" fill="#D1FF42" stroke="#090C12" stroke-width="1"/>
+                                <rect x="18" y="50" width="144" height="28" rx="4" fill="#FFFFFF" stroke="#090C12" stroke-width="1.4"/>
+                                <path d="M30 50 V61 M38 50 V56 M46 50 V61 M54 50 V56 M62 50 V61 M70 50 V56 M78 50 V61 M86 50 V56 M94 50 V61 M102 50 V56 M110 50 V61 M118 50 V64 M126 50 V56 M134 50 V61 M142 50 V56 M150 50 V61" stroke="#334155" stroke-width="1.2"/>
+                                <rect x="94" y="65" width="48" height="11" rx="3" fill="#0251B0"/>
+                                <text x="118" y="73" text-anchor="middle" fill="#D1FF42" font-size="7.5" font-weight="700" font-family="Inter, sans-serif">17.0 cm</text>
+                                <text x="90" y="100" text-anchor="middle" fill="#64748B" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">MEASURE IN CM OR INCHES</text>
+                            </svg>
+                        </div>
+                        <div class="step-header-row"><span class="step-num-badge">2</span><span class="step-title">Mark &amp; Read</span></div>
+                        <p class="step-desc">Mark where the ends meet, lay the strip flat against a ruler, and note the measurement in cm or inches.</p>
+                    </div>
+                    <div class="measure-step-card">
+                        <div class="step-svg-box">
+                            <svg viewBox="0 0 180 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <rect x="26" y="14" width="128" height="72" rx="9" fill="#FFFFFF" stroke="#C7D1DD" stroke-width="1.3"/>
+                                <path d="M26 23 C26 18 30 14 35 14 H145 C150 14 154 18 154 23 V32 H26 V23 Z" fill="#090C12"/>
+                                <circle cx="38" cy="23" r="2.5" fill="#D1FF42"/><circle cx="47" cy="23" r="2.5" fill="#C7D1DD"/>
+                                <rect x="62" y="20.5" width="52" height="5" rx="2.5" fill="#FFFFFF" opacity="0.85"/>
+                                <rect x="36" y="40" width="54" height="5" rx="2.5" fill="#C7D1DD"/>
+                                <rect x="112" y="40" width="30" height="5" rx="2.5" fill="#E2E8F0"/>
+                                <rect x="33" y="51" width="114" height="24" rx="6" fill="#EEF2F7" stroke="#0251B0" stroke-width="1.1"/>
+                                <rect x="41" y="60.5" width="60" height="5" rx="2.5" fill="#0251B0"/>
+                                <circle cx="131" cy="63" r="7.5" fill="#0251B0"/>
+                                <path d="M127.5 63 L130 65.5 L134.8 60.5" stroke="#D1FF42" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                                <text x="90" y="100" text-anchor="middle" fill="#0251B0" font-size="8.5" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">PREVIEW YOUR FIT BELOW</text>
+                            </svg>
+                        </div>
+                        <div class="step-header-row"><span class="step-num-badge">3</span><span class="step-title">Match</span></div>
+                        <p class="step-desc">Slide the visualizer below to your wrist size to preview ${escapeHtml(diameter)} case proportions before ordering.</p>
+                    </div>`;
+            }
+
+            let caseMmNumeric = 41;
+            function renderVisualizerSvg(watch) {
+                const specs = (watch && watch.specs && typeof watch.specs === 'object') ? watch.specs : {};
+                const parsed = parseNumericMm(specs.dialDiameter || specs.diameter || specs.case || '');
+                caseMmNumeric = Number.isFinite(parsed) && parsed >= 24 && parsed <= 56 ? parsed : 41;
+                id('vizCaseNote').textContent = `Real-time proportion against ${caseMmNumeric} mm case`;
+
+                id('vizStage').innerHTML = `
+                    <svg id="wristVisualizerSvg" viewBox="0 0 520 206" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive wrist fit preview">
+                        <defs>
+                            <linearGradient id="vizSkinGrad" x1="0" y1="30" x2="0" y2="176" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#E4B896"/><stop offset="48%" stop-color="#F0CBAE"/><stop offset="100%" stop-color="#CFA07E"/>
+                            </linearGradient>
+                            <linearGradient id="vizCuffGrad" x1="16" y1="35" x2="16" y2="171" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#1E293B"/><stop offset="50%" stop-color="#334155"/><stop offset="100%" stop-color="#0F172A"/>
+                            </linearGradient>
+                            <radialGradient id="vizDialGrad" cx="44%" cy="38%" r="65%">
+                                <stop offset="0%" stop-color="#2673D6"/><stop offset="58%" stop-color="#0251B0"/><stop offset="100%" stop-color="#01214B"/>
+                            </radialGradient>
+                            <linearGradient id="vizBadgeGrad" x1="348" y1="85" x2="484" y2="121" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#090C12"/><stop offset="100%" stop-color="#0251B0"/>
+                            </linearGradient>
+                        </defs>
+                        <line x1="16" y1="103" x2="504" y2="103" stroke="#C7D1DD" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.7"/>
+                        <line x1="260" y1="12" x2="260" y2="194" stroke="#C7D1DD" stroke-width="0.8" stroke-dasharray="4 4" opacity="0.7"/>
+                        <g id="vizWristGroup" transform="translate(0, 103) scale(1, 1) translate(0, -103)">
+                            <path d="M18 52 C86 52 162 56 260 56 C318 56 356 46 396 44 C424 43 458 48 486 64 C495 70 494 82 480 86 L456 91 C474 96 476 112 456 118 L434 124 C406 144 358 152 296 150 C206 148 112 154 18 154 Z" fill="url(#vizSkinGrad)" stroke="#B07F5E" stroke-width="1.2"/>
+                            <ellipse cx="322" cy="103" rx="14" ry="26" fill="#D3A280" opacity="0.4"/>
+                            <path d="M16 46 H74 Q82 103 74 160 H16 Z" fill="url(#vizCuffGrad)"/>
+                        </g>
+                        <rect id="vizStrapTop" x="238" y="48" width="44" height="30" rx="6" fill="#090C12" stroke="#090C12" stroke-width="1"/>
+                        <rect id="vizStrapBottom" x="238" y="128" width="44" height="30" rx="6" fill="#090C12" stroke="#090C12" stroke-width="1"/>
+                        <g>
+                            <path d="M238 63 L282 63 Q297 70 301 88 L304 97 L304 109 L301 118 Q297 136 282 143 L238 143 Q223 136 219 118 L219 88 Q223 70 238 63 Z" fill="#141B26" stroke="#090C12" stroke-width="1.4"/>
+                            <rect x="303" y="97" width="6.5" height="12" rx="2" fill="#C7D1DD" stroke="#475569" stroke-width="0.9"/>
+                            <circle cx="260" cy="103" r="35" fill="#090C12" stroke="#C7D1DD" stroke-width="1"/>
+                            <circle cx="260" cy="103" r="30.5" fill="url(#vizDialGrad)"/>
+                            <line x1="260" y1="103" x2="248" y2="93" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                            <line x1="260" y1="103" x2="274" y2="90" stroke="#D1FF42" stroke-width="1.8" stroke-linecap="round"/>
+                            <circle cx="260" cy="103" r="2.1" fill="#D1FF42"/>
+                        </g>
+                        <line id="vizDimLine" x1="114" y1="56" x2="114" y2="150" stroke="#0251B0" stroke-width="1.4"/>
+                        <circle id="vizDimTopCap" cx="114" cy="56" r="2.8" fill="#0251B0"/>
+                        <circle id="vizDimBotCap" cx="114" cy="150" r="2.8" fill="#0251B0"/>
+                        <rect x="124" y="89" width="76" height="28" rx="6" fill="#FFFFFF" stroke="#0251B0" stroke-width="1.2"/>
+                        <text id="vizWristLabel" x="162" y="107" text-anchor="middle" fill="#0251B0" font-size="11.5" font-weight="700" font-family="Inter, sans-serif">17.0 cm</text>
+                        <rect x="348" y="85" width="136" height="36" rx="8" fill="url(#vizBadgeGrad)"/>
+                        <text x="416" y="99" text-anchor="middle" fill="#D1FF42" font-size="7.8" font-weight="700" letter-spacing="0.06em" font-family="Inter, sans-serif">CASE-TO-WRIST RATIO</text>
+                        <text id="vizRatioLabel" x="416" y="113" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="700" font-family="Inter, sans-serif">74% Coverage</text>
+                    </svg>`;
+                updateWristVisualizer();
+            }
+
+            function renderSizeChart(activeTier) {
+                const rows = [
+                    { tier: 'small', label: 'Small (XS/S)', cm: '14.0 – 15.4 cm', cases: '36 – 40 mm', feel: 'Bold Statement Fit' },
+                    { tier: 'medium', label: 'Medium (M)', cm: '15.5 – 17.5 cm', cases: '38 – 43 mm', feel: 'Ideal Balanced Fit' },
+                    { tier: 'large', label: 'Large (L)', cm: '17.6 – 19.5 cm', cases: '40 – 45 mm', feel: 'Classic Tailored Fit' },
+                    { tier: 'xl', label: 'Extra Large (XL)', cm: '19.6 – 21.0+ cm', cases: '42 – 49 mm', feel: 'Snug Athletic Fit' }
+                ];
+                id('sizeChartBody').innerHTML = rows.map((r) => `
+                    <tr class="${activeTier === r.tier ? 'active-fit-row' : ''}">
+                        <td><strong>${r.label}</strong></td>
+                        <td>${r.cm}</td>
+                        <td>${r.cases}</td>
+                        <td><span class="fit-pill-sm">${r.feel}</span></td>
+                    </tr>`
+                ).join('');
+            }
+
+            function updateWristVisualizer() {
+                const slider = id('wristSlider');
+                if (!slider) return;
+                const cm = parseFloat(slider.value);
+                const inches = (cm / 2.54).toFixed(2);
+                const t = (cm - 14.0) / 7.0;
+                const scaleY = 0.80 + t * 0.52;
+                const halfH = Math.round(47 * scaleY);
+                const wristTop = 103 - halfH;
+                const wristBottom = 103 + halfH;
+                const estWristTopMm = cm * 3.25;
+                const coveragePct = Math.min(96, Math.max(52, Math.round((caseMmNumeric / estWristTopMm) * 100)));
+
+                const wristGroup = id('vizWristGroup');
+                const strapTop = id('vizStrapTop');
+                const strapBottom = id('vizStrapBottom');
+                const dimLine = id('vizDimLine');
+                const dimTop = id('vizDimTopCap');
+                const dimBot = id('vizDimBotCap');
+
+                if (wristGroup) wristGroup.setAttribute('transform', `translate(0, 103) scale(1, ${scaleY.toFixed(3)}) translate(0, -103)`);
+                if (strapTop) {
+                    const y = Math.min(58, wristTop - 4);
+                    strapTop.setAttribute('y', String(y));
+                    strapTop.setAttribute('height', String(Math.max(12, 66 - y)));
+                }
+                if (strapBottom) {
+                    strapBottom.setAttribute('y', '140');
+                    strapBottom.setAttribute('height', String(Math.max(12, (wristBottom + 4) - 140)));
+                }
+                if (dimLine) { dimLine.setAttribute('y1', String(wristTop + 2)); dimLine.setAttribute('y2', String(wristBottom - 2)); }
+                if (dimTop) dimTop.setAttribute('cy', String(wristTop + 2));
+                if (dimBot) dimBot.setAttribute('cy', String(wristBottom - 2));
+
+                id('wristCmVal').textContent = cm.toFixed(1) + ' cm';
+                id('wristInVal').textContent = `(${inches} in)`;
+                if (id('vizWristLabel')) id('vizWristLabel').textContent = cm.toFixed(1) + ' cm';
+                if (id('vizRatioLabel')) id('vizRatioLabel').textContent = `${coveragePct}% Coverage`;
+
+                let tier = 'medium';
+                let verdict = 'Ideal Balanced Fit';
+                let note = `With a ${caseMmNumeric} mm case on a ${cm.toFixed(1)} cm wrist, the lugs sit squarely within the wrist top for balanced everyday wear.`;
+                if (cm < 15.5) {
+                    tier = 'small';
+                    verdict = coveragePct > 85 ? 'Bold Statement Fit' : 'Snug Tailored Fit';
+                    note = `On a slender ${cm.toFixed(1)} cm wrist, the ${caseMmNumeric} mm case creates a confident, prominent wrist presence.`;
+                } else if (cm > 19.5) {
+                    tier = 'xl';
+                    verdict = 'Compact Athletic Fit';
+                    note = `On a broad ${cm.toFixed(1)} cm wrist, the ${caseMmNumeric} mm case wears comfortably light and unobstructed.`;
+                } else if (cm > 17.5) {
+                    tier = 'large';
+                    verdict = 'Classic Tailored Fit';
+                    note = `On a ${cm.toFixed(1)} cm wrist, the ${caseMmNumeric} mm case reads clean and tailored with generous lug clearance.`;
+                }
+
+                id('vizTierLabel').textContent = verdict;
+                id('vizNote').textContent = note;
+                renderSizeChart(tier);
+            }
+            if (id('wristSlider')) id('wristSlider').addEventListener('input', updateWristVisualizer);
+
+            /* =========================================================
+               INCLUDED & WARRANTY TABS
+               ========================================================= */
+            function renderIncluded(watch) {
+                const specs = (watch.specs && typeof watch.specs === 'object') ? watch.specs : {};
+                const assurances = (watch.assurances && typeof watch.assurances === 'object') ? watch.assurances : (specs.assurances || {});
+                const warrantyInfo = (watch.warrantyInfo && typeof watch.warrantyInfo === 'object') ? watch.warrantyInfo : {};
+                const inBoxBlock = (watch.inBox && typeof watch.inBox === 'object') ? watch.inBox : ((specs.inBox && typeof specs.inBox === 'object') ? specs.inBox : {});
+                const explicitItems = (Array.isArray(watch.inBoxItems) && watch.inBoxItems.length)
+                    ? watch.inBoxItems
+                    : ((Array.isArray(inBoxBlock.items) && inBoxBlock.items.length) ? inBoxBlock.items : []);
+                let items = explicitItems;
+                if (!items.length) {
+                    items = [
+                        `1 × ${watch.name || 'Poricroma Timepiece'}`,
+                        '1 × Protective Presentation Box'
+                    ];
+                    if (assurances.genuine !== false || warrantyInfo.hasWarranty === true) {
+                        items.push(warrantyInfo.hasWarranty === true ? '1 × Official Warranty & Authenticity Card' : '1 × Store Authenticity Card');
+                    }
+                    items.push('1 × Quick Care Guide');
+                }
+                id('includedList').innerHTML = items.map((item) =>
+                    `<div class="included-item"><span class="included-check">✓</span><span>${escapeHtml(item)}</span></div>`
+                ).join('');
+            }
+
+            function renderWarranty(watch) {
+                const info = (watch.warrantyInfo && typeof watch.warrantyInfo === 'object') ? watch.warrantyInfo : {};
+                const specs = (watch.specs && typeof watch.specs === 'object') ? watch.specs : {};
+                const assurances = (watch.assurances && typeof watch.assurances === 'object') ? watch.assurances : (specs.assurances || {});
+                const rows = [];
+                if (info.machineWarranty) {
+                    rows.push(['Machine / Movement Warranty', `${info.machineWarrantyMonths || 12} Months Official Coverage`]);
+                }
+                if (info.colorWarranty) {
+                    rows.push(['Color / Plating Warranty', `${info.colorWarrantyMonths || 12} Months Official Coverage`]);
+                }
+                if (!rows.length) {
+                    rows.push(['Warranty Status', info.warrantyLabel || 'Standard Quality Check Covered']);
+                }
+                rows.push(['Water Resistance', specs.wr || 'Daily Splash Resistant']);
+                if (assurances.genuine !== false) {
+                    rows.push(['Authenticity', '100% Genuine Certificate Included']);
+                }
+                if (assurances.cod !== false) {
+                    rows.push(['Doorstep Inspection', 'Open-box verification before COD payment']);
+                }
+                id('warrantyInfo').innerHTML = rows.map(([k, v]) =>
+                    `<div class="warranty-row"><span class="warranty-label">${escapeHtml(k)}</span><span class="warranty-val">${escapeHtml(v)}</span></div>`
+                ).join('');
+            }
+
+            /* =========================================================
+               VARIANTS, GALLERY, LOUPE ZOOM & NIGHT LUME
+               ========================================================= */
+            function getVariants(watch) {
+                const baseVariants = Array.isArray(watch.variants) ? watch.variants.map((v, i) => ({
+                    ...v,
+                    id: v.id || `${watch.id || 'watch'}-v-${i}`,
+                    color: v.color || v.label || v.name || 'Color',
+                    hex: resolveVariantHex(watch, v)
+                })) : [];
+                const seenKeys = new Set(
+                    baseVariants.map((v) => colorMatchKey(v.color || v.label || v.name || v.id)).filter(Boolean)
+                );
+                const colors = Array.isArray(watch.colors) ? watch.colors : [];
+                colors.forEach((c, i) => {
+                    const label = (c && typeof c === 'object') ? (c.label || c.name || c.color || c.id) : c;
+                    const key = colorMatchKey(label);
+                    if (!label || !key || seenKeys.has(key)) return;
+                    seenKeys.add(key);
+                    const obj = {
+                        id: `${watch.id || 'watch'}-${(c && c.id) || key.replace(/\s+/g, '-') || i}`,
+                        name: String(label),
+                        label: String(label),
+                        color: String(label),
+                        hex: (c && typeof c === 'object' && isValidCssHex(c.hex)) ? String(c.hex).trim() : '',
+                        inStock: true,
+                        images: []
+                    };
+                    obj.hex = resolveVariantHex(watch, obj);
+                    baseVariants.push(obj);
+                });
+                return baseVariants;
+            }
+
+            function getVariantImages(watch, variant) {
+                let list = [];
+                if (variant && Array.isArray(variant.images) && variant.images.length) {
+                    list = variant.images.slice();
+                    if (watch && watch.image) list.push(watch.image);
+                } else {
+                    if (watch && watch.image) list.push(watch.image);
+                    if (watch && Array.isArray(watch.gallery)) list.push(...watch.gallery);
+                }
+                const deduped = [];
+                list.forEach((src) => {
+                    const resolved = resolveImage(src);
+                    if (resolved && !deduped.includes(resolved)) deduped.push(resolved);
+                });
+                return deduped;
+            }
+
+            function photoViewLabel(src, index, total) {
+                const lower = String(src || '').toLowerCase();
+                let label = 'Product View';
+                if (/front|cover/.test(lower)) label = 'Front View';
+                else if (/angle|angled|side/.test(lower)) label = 'Angled View';
+                else if (/detail|close|macro/.test(lower)) label = 'Detail View';
+                return total > 1 ? `${label} · ${index + 1}/${total}` : label;
+            }
+
+            function setActiveImage(index) {
+                if (!galleryImages.length) return;
+                activeImageIndex = ((index % galleryImages.length) + galleryImages.length) % galleryImages.length;
+                const src = galleryImages[activeImageIndex];
+                const mainImg = id('mainImg');
+                mainImg.src = src;
+                mainImg.alt = `${currentWatch.name || 'Watch'} — ${state.variant ? (state.variant.name || state.variant.color || '') : ''}`;
+
+                const thumbs = id('thumbsList').querySelectorAll('.thumb-btn');
+                thumbs.forEach((btn, i) => {
+                    const isSel = i === activeImageIndex;
+                    btn.classList.toggle('active', isSel);
+                    btn.setAttribute('aria-selected', String(isSel));
+                    if (isSel && typeof btn.scrollIntoView === 'function') {
+                        try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
+                    }
+                });
+
+                if (id('lightboxBackdrop').classList.contains('open')) {
+                    id('lightboxImg').src = src;
+                    id('lightboxCaption').textContent = `${currentWatch.name} — ${(state.variant && (state.variant.name || state.variant.color)) || 'Standard'} · ${photoViewLabel(src, activeImageIndex, galleryImages.length)}`;
+                }
+            }
+
+            let currentPreviewShowcase = { src: '', caption: '', index: 0 };
+
+            function resolvePreviewShowcase(watch) {
+                const variants = getVariants(watch);
+                const active = state.variant;
+                const activeId = active ? String(active.id || '') : '';
+                const currentSet = new Set(galleryImages);
+
+                const candidates = variants.filter((v) =>
+                    v &&
+                    String(v.id || '') !== activeId &&
+                    v.inStock !== false &&
+                    v.available !== false
+                );
+
+                for (const alt of candidates) {
+                    const altRaw = (Array.isArray(alt.images) && alt.images.length)
+                        ? alt.images
+                        : (alt.swatchImage ? [alt.swatchImage] : []);
+                    const resolvedList = altRaw.map(resolveImage).filter(Boolean);
+                    const altSrc = resolvedList.find((u) => !currentSet.has(u)) || resolvedList[0];
+                    if (altSrc) {
+                        const label = alt.color || alt.name || alt.label || watch.name || 'Watch';
+                        return {
+                            src: altSrc,
+                            variant: alt,
+                            title: `${label} · Preview`,
+                            caption: `${watch.name || 'Watch'} — ${label} · Preview`,
+                            index: galleryImages.indexOf(altSrc),
+                            fallbacks: [galleryImages[2], galleryImages[1], galleryImages[0], resolveImage(watch.image)].filter(Boolean)
+                        };
+                    }
+                }
+
+                const ownIndex = galleryImages[2] ? 2 : (galleryImages[1] ? 1 : 0);
+                const ownSrc = galleryImages[2] || galleryImages[1] || galleryImages[0] || resolveImage(watch && watch.image);
+                const ownLabel = (active && (active.color || active.name || active.label)) || (watch && watch.name) || 'Watch';
+                return {
+                    src: ownSrc,
+                    variant: null,
+                    title: `${ownLabel} · Preview`,
+                    caption: `${(watch && watch.name) || 'Watch'} — ${ownLabel} · Preview`,
+                    index: ownIndex,
+                    fallbacks: [galleryImages[1], galleryImages[0], resolveImage(watch && watch.image)].filter((u) => u && u !== ownSrc)
+                };
+            }
+
+            function renderPreviewShowcase(watch) {
+                const preview = resolvePreviewShowcase(watch);
+                currentPreviewShowcase = preview;
+                const lifeImg = id('lifeImg');
+                if (lifeImg) {
+                    let fbQueue = Array.from(new Set((preview.fallbacks || []).filter(Boolean)));
+                    lifeImg.onerror = () => {
+                        const next = fbQueue.shift();
+                        if (next && lifeImg.getAttribute('src') !== next) {
+                            lifeImg.src = next;
+                        } else {
+                            lifeImg.onerror = null;
+                        }
+                    };
+                    lifeImg.src = preview.src;
+                    lifeImg.alt = `${(watch && watch.name) || 'Watch'} preview`;
+                }
+                if (id('lifeTitle')) id('lifeTitle').textContent = preview.title;
+            }
+
+            function setGalleryImages(watch) {
+                galleryImages = getVariantImages(watch, state.variant);
+                activeImageIndex = 0;
+
+                const thumbsList = id('thumbsList');
+                thumbsList.innerHTML = galleryImages.map((src, i) =>
+                    `<button type="button" role="tab" aria-selected="${i === 0}" class="thumb-btn${i === 0 ? ' active' : ''}" data-idx="${i}" aria-label="View photo ${i + 1}">` +
+                        `<div class="square-box"><img src="${escapeHtml(src)}" alt="${escapeHtml(watch.name)} photo ${i + 1}"></div>` +
+                    `</button>`
+                ).join('');
+                thumbsList.querySelectorAll('.thumb-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => setActiveImage(Number(btn.dataset.idx) || 0));
+                });
+
+                const hasMultiple = galleryImages.length > 1;
+                id('thumbPrevBtn').style.visibility = hasMultiple ? 'visible' : 'hidden';
+                id('thumbNextBtn').style.visibility = hasMultiple ? 'visible' : 'hidden';
+                id('stagePrevBtn').hidden = !hasMultiple;
+                id('stageNextBtn').hidden = !hasMultiple;
+                id('lightboxPrevBtn').hidden = !hasMultiple;
+                id('lightboxNextBtn').hidden = !hasMultiple;
+
+                renderPreviewShowcase(watch);
+
+                setActiveImage(0);
+            }
+
+            // Desktop cursor-following loupe zoom on main image
+            (function initLoupeZoom() {
+                const stage = id('mainStage');
+                const img = id('mainImg');
+                if (!stage || !img) return;
+                let hovered = false;
+                let raf = 0;
+                const SCALE = 2.25;
+
+                function applyZoom(clientX, clientY) {
+                    const rect = stage.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                    const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+                    const tx = -px * (SCALE - 1) * rect.width;
+                    const ty = -py * (SCALE - 1) * rect.height;
+                    img.style.transformOrigin = '0 0';
+                    img.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${SCALE})`;
+                }
+
+                stage.addEventListener('mouseenter', (e) => {
+                    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+                    if (e.target.closest('button')) return;
+                    hovered = true;
+                    img.classList.add('is-loupe-zoom');
+                    applyZoom(e.clientX, e.clientY);
+                });
+                stage.addEventListener('mousemove', (e) => {
+                    if (!hovered) return;
+                    if (e.target.closest('button')) {
+                        hovered = false;
+                        img.classList.remove('is-loupe-zoom');
+                        img.style.transform = '';
+                        return;
+                    }
+                    if (raf) cancelAnimationFrame(raf);
+                    const cx = e.clientX, cy = e.clientY;
+                    raf = requestAnimationFrame(() => applyZoom(cx, cy));
+                });
+                stage.addEventListener('mouseleave', () => {
+                    hovered = false;
+                    if (raf) cancelAnimationFrame(raf);
+                    img.classList.remove('is-loupe-zoom');
+                    img.style.transform = '';
+                });
+
+                // Touch swipe on main stage
+                let sx = 0, sy = 0;
+                stage.addEventListener('touchstart', (e) => {
+                    if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }
+                }, { passive: true });
+                stage.addEventListener('touchend', (e) => {
+                    if (e.changedTouches.length !== 1) return;
+                    const dx = e.changedTouches[0].clientX - sx;
+                    const dy = e.changedTouches[0].clientY - sy;
+                    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                        setActiveImage(activeImageIndex + (dx < 0 ? 1 : -1));
+                    }
+                }, { passive: true });
+            })();
+
+            /* =========================================================
+               VARIANT SWATCHES, PRICING, STOCK & TRUST
+               ========================================================= */
+            function currentVariantPrice() {
+                const base = Number(currentWatch && currentWatch.price) || 0;
+                if (state.variant && state.variant.price != null && Number(state.variant.price) > 0) {
+                    return Number(state.variant.price);
+                }
+                return base;
+            }
+
+            function currentVariantOriginalPrice() {
+                const base = Number((currentWatch && (currentWatch.originalPrice || currentWatch.original_price)) || 0);
+                if (state.variant && (state.variant.originalPrice || state.variant.original_price)) {
+                    return Number(state.variant.originalPrice || state.variant.original_price);
+                }
+                return base;
+            }
+
+            function isCurrentSelectionOutOfStock() {
+                if (!currentWatch) return true;
+                if (currentWatch.inStock === false || currentWatch.in_stock === false || Number(currentWatch.in_stock) === 0 || currentWatch.stockState === 'out_of_stock') return true;
+                if (state.variant && (state.variant.inStock === false || state.variant.available === false)) return true;
+                return false;
+            }
+
+            function renderPricingAndStock(watch) {
+                const current = currentVariantPrice();
+                const original = currentVariantOriginalPrice();
+                id('priceCurrent').textContent = formatBDT(current);
+                if (original > current) {
+                    id('priceOld').textContent = formatBDT(original);
+                    id('priceOld').hidden = false;
+                    id('badgeDiscount').textContent = `SAVE ${Math.round(((original - current) / original) * 100)}%`;
+                    id('badgeDiscount').hidden = false;
+                } else {
+                    id('priceOld').hidden = true;
+                    id('badgeDiscount').hidden = true;
+                }
+
+                const outOfStock = isCurrentSelectionOutOfStock();
+                const qtyAvail = Number(watch.stockQuantity);
+                const lowStock = !outOfStock && watch.stockState === 'low_stock';
+                const pill = id('stockPill');
+                pill.classList.remove('is-low', 'is-out');
+                if (outOfStock) {
+                    pill.textContent = 'Out of stock';
+                    pill.classList.add('is-out');
+                } else if (lowStock) {
+                    pill.textContent = Number.isFinite(qtyAvail) && qtyAvail > 0 ? `Only ${qtyAvail} left` : 'Low stock';
+                    pill.classList.add('is-low');
+                } else {
+                    pill.textContent = 'In stock · Ready to ship';
+                }
+
+                id('orderNowBtn').disabled = outOfStock;
+                id('addToCartBtn').disabled = outOfStock;
+                if (id('stickyPriceCurrent')) id('stickyPriceCurrent').textContent = formatBDT(current);
+                if (id('stickyOrderNowBtn')) id('stickyOrderNowBtn').disabled = outOfStock;
+                if (id('stickyAddToCartBtn')) id('stickyAddToCartBtn').disabled = outOfStock;
+                if (id('mobileStickyBar')) id('mobileStickyBar').hidden = false;
+                id('restockPanel').hidden = !(outOfStock && customerStockAlertsEnabled);
+            }
+
+            function syncAddToCartButton() {
+                if (!currentWatch) return;
+                const variantId = state.variant ? String(state.variant.id || state.variant.sku || state.variant.ref || '') : '';
+                const existing = readCart().find((item) => String(item.id) === String(currentWatch.id) && String(item.variantId || '') === variantId);
+                const btn = id('addToCartBtn');
+                const label = id('addToCartLabel');
+                const stickyBtn = id('stickyAddToCartBtn');
+                if (existing) {
+                    btn.classList.add('is-in-cart');
+                    label.textContent = `In Cart (${existing.quantity || 1}) · Add More`;
+                    if (stickyBtn) {
+                        stickyBtn.classList.add('is-in-cart');
+                        stickyBtn.textContent = `In Cart (${existing.quantity || 1})`;
+                    }
+                } else {
+                    btn.classList.remove('is-in-cart');
+                    label.textContent = 'Add to Cart';
+                    if (stickyBtn) {
+                        stickyBtn.classList.remove('is-in-cart');
+                        stickyBtn.textContent = 'Add to Cart';
+                    }
+                }
+            }
+
+            function buildSwatches(watch) {
+                const variants = getVariants(watch);
+                const group = id('swatchGroup');
+                if (!variants.length) {
+                    id('variantControls').hidden = true;
+                    return;
+                }
+                id('variantControls').hidden = false;
+                group.innerHTML = variants.map((v) => {
+                    const active = state.variant && String(state.variant.id) === String(v.id);
+                    const unavail = v.inStock === false || v.available === false;
+                    const baseLabel = v.color || v.label || v.name || 'Color';
+                    const fullLabel = unavail ? `${baseLabel} (Out of stock)` : baseLabel;
+                    const hex = resolveVariantHex(watch, v);
+                    const bgStyle = `background-color:${escapeHtml(hex)}`;
+                    return `<button type="button" class="swatch-btn${active ? ' active' : ''}" data-variant-id="${escapeHtml(v.id)}" role="radio" aria-checked="${active}" aria-label="${escapeHtml(fullLabel)}" title="${escapeHtml(fullLabel)}" style="${bgStyle}" ${unavail ? 'aria-disabled="true"' : ''}>` +
+                        (unavail ? '<span class="swatch-sold-out"></span>' : '') +
+                    '</button>';
+                }).join('');
+
+                group.querySelectorAll('.swatch-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const v = variants.find((item) => String(item.id) === btn.dataset.variantId);
+                        if (!v) return;
+                        state.variant = v;
+                        group.querySelectorAll('.swatch-btn').forEach((b) => {
+                            const isSelected = b === btn;
+                            b.classList.toggle('active', isSelected);
+                            b.setAttribute('aria-checked', String(isSelected));
+                        });
+                        syncVariantState(watch);
+                    });
+                });
+            }
+
+            function syncVariantState(watch) {
+                const v = state.variant;
+                const label = v ? (v.color || v.name || v.label || 'Standard') : 'Standard';
+                id('selectedVariantName').textContent = label;
+                if (id('stickyVariantName')) id('stickyVariantName').textContent = label;
+                const refText = (v && (v.ref || v.sku)) || watch.ref || '';
+                id('details_ref').textContent = refText ? `Ref. ${refText}` : '';
+                id('details_ref').hidden = !refText;
+
+                setGalleryImages(watch);
+                renderPricingAndStock(watch);
+                renderSpecs(watch);
+                syncAddToCartButton();
+            }
+
+            function renderTrustRow(watch) {
+                const assurances = (watch.assurances && typeof watch.assurances === 'object')
+                    ? watch.assurances
+                    : ((watch.specs && watch.specs.assurances) || {});
+                const info = watch.warrantyInfo || {};
+                const items = [];
+                if (assurances.genuine !== false) {
+                    items.push(['100% Genuine Certified', '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/>']);
+                }
+                if (info.hasWarranty !== false && assurances.warranty !== false) {
+                    items.push([info.warrantyLabel ? `${info.warrantyLabel} Warranty` : '1-Year Official Warranty', '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>']);
+                }
+                if (assurances.cod !== false) {
+                    items.push(['Cash on Delivery', '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>']);
+                }
+                id('trustRow').innerHTML = items.map(([label, svg]) =>
+                    `<div class="trust-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${svg}</svg><span>${escapeHtml(label)}</span></div>`
+                ).join('');
+            }
+
+            /* =========================================================
+               INTERACTIONS: QTY, TABS, LIGHTBOX, SHARE, TOAST
+               ========================================================= */
+            id('qtyDecBtn').addEventListener('click', () => {
+                state.qty = Math.max(1, state.qty - 1);
+                id('qtyValue').textContent = String(state.qty);
+            });
+            id('qtyIncBtn').addEventListener('click', () => {
+                const maxAvail = Number(currentWatch && currentWatch.stockQuantity);
+                const cap = Number.isFinite(maxAvail) && maxAvail > 0 ? Math.min(10, maxAvail) : 10;
+                state.qty = Math.min(cap, state.qty + 1);
+                id('qtyValue').textContent = String(state.qty);
+            });
+
+            id('thumbPrevBtn').addEventListener('click', () => setActiveImage(activeImageIndex - 1));
+            id('thumbNextBtn').addEventListener('click', () => setActiveImage(activeImageIndex + 1));
+            id('stagePrevBtn').addEventListener('click', (e) => { e.stopPropagation(); setActiveImage(activeImageIndex - 1); });
+            id('stageNextBtn').addEventListener('click', (e) => { e.stopPropagation(); setActiveImage(activeImageIndex + 1); });
+
+            /* =========================================================
+               OVERLAY FOCUS TRAP, RESTORE & MOBILE BACK BUTTON SUPPORT
+               ========================================================= */
+            let activeOverlayName = null;
+            let lastFocusedEl = null;
+            let pushedOverlayState = false;
+
+            function getFocusableIn(container) {
+                if (!container) return [];
+                return Array.from(container.querySelectorAll(
+                    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                )).filter((el) => el.offsetParent !== null || el === document.activeElement);
+            }
+
+            function beginOverlay(name, containerEl, initialFocusEl) {
+                activeOverlayName = name;
+                lastFocusedEl = document.activeElement;
+                document.body.style.overflow = 'hidden';
+                if (!pushedOverlayState && window.history && typeof window.history.pushState === 'function') {
+                    try {
+                        window.history.pushState({ poricromaOverlay: name }, '');
+                        pushedOverlayState = true;
+                    } catch (e) {}
+                }
+                const target = initialFocusEl || getFocusableIn(containerEl)[0];
+                if (target && typeof target.focus === 'function') {
+                    setTimeout(() => target.focus({ preventScroll: true }), 40);
+                }
+            }
+
+            function endOverlay(fromPopState) {
+                activeOverlayName = null;
+                document.body.style.overflow = '';
+                if (!fromPopState && pushedOverlayState && window.history && typeof window.history.back === 'function') {
+                    pushedOverlayState = false;
+                    try { window.history.back(); } catch (e) {}
+                } else {
+                    pushedOverlayState = false;
+                }
+                if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+                    const restore = lastFocusedEl;
+                    lastFocusedEl = null;
+                    setTimeout(() => restore.focus({ preventScroll: true }), 20);
+                }
+            }
+
+            function openLightbox(index) {
+                if (!galleryImages.length) return;
+                id('lightboxBackdrop').classList.add('open');
+                setActiveImage(typeof index === 'number' ? index : activeImageIndex);
+                beginOverlay('lightbox', id('lightboxBackdrop'), id('closeLightboxBtn'));
+            }
+            function closeLightbox(fromPopState) {
+                if (!id('lightboxBackdrop').classList.contains('open')) return;
+                id('lightboxBackdrop').classList.remove('open');
+                endOverlay(fromPopState === true);
+            }
+            id('openLightboxBtn').addEventListener('click', (e) => { e.stopPropagation(); openLightbox(activeImageIndex); });
+            id('mainStage').addEventListener('click', (e) => {
+                if (!e.target.closest('button')) openLightbox(activeImageIndex);
+            });
+            function openPreviewLightbox() {
+                if (currentPreviewShowcase && currentPreviewShowcase.index >= 0) {
+                    openLightbox(currentPreviewShowcase.index);
+                    return;
+                }
+                if (currentPreviewShowcase && currentPreviewShowcase.src) {
+                    id('lightboxBackdrop').classList.add('open');
+                    id('lightboxImg').src = currentPreviewShowcase.src;
+                    id('lightboxCaption').textContent = currentPreviewShowcase.caption || (currentWatch && currentWatch.name) || '';
+                    beginOverlay('lightbox', id('lightboxBackdrop'), id('closeLightboxBtn'));
+                    return;
+                }
+                openLightbox(galleryImages.length > 2 ? 2 : (galleryImages.length > 1 ? 1 : 0));
+            }
+            id('lifeCard').addEventListener('click', openPreviewLightbox);
+            id('lifeCard').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPreviewLightbox(); }
+            });
+            id('closeLightboxBtn').addEventListener('click', () => closeLightbox(false));
+            id('lightboxBackdrop').addEventListener('click', (e) => { if (e.target === id('lightboxBackdrop')) closeLightbox(false); });
+            id('lightboxPrevBtn').addEventListener('click', () => setActiveImage(activeImageIndex - 1));
+            id('lightboxNextBtn').addEventListener('click', () => setActiveImage(activeImageIndex + 1));
+
+            // Tabs (click + ARIA roving tabindex arrow-key navigation)
+            const tabButtons = Array.from(document.querySelectorAll('.tabs-header .tab-btn'));
+            function activateTab(btn, moveFocus) {
+                const key = btn.dataset.tab;
+                tabButtons.forEach((b) => {
+                    const active = b === btn;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', String(active));
+                    b.setAttribute('tabindex', active ? '0' : '-1');
+                });
+                document.querySelectorAll('.tab-panel').forEach((panel) => {
+                    panel.hidden = panel.id !== 'tab-' + key;
+                });
+                if (moveFocus) btn.focus();
+            }
+            tabButtons.forEach((btn, idx) => {
+                btn.addEventListener('click', () => activateTab(btn, false));
+                btn.addEventListener('keydown', (e) => {
+                    let next = -1;
+                    if (e.key === 'ArrowRight') next = (idx + 1) % tabButtons.length;
+                    else if (e.key === 'ArrowLeft') next = (idx - 1 + tabButtons.length) % tabButtons.length;
+                    else if (e.key === 'Home') next = 0;
+                    else if (e.key === 'End') next = tabButtons.length - 1;
+                    if (next >= 0) {
+                        e.preventDefault();
+                        activateTab(tabButtons[next], true);
+                    }
+                });
+            });
+
+            let toastTimer = 0;
+            function showToast(msg, showViewCart = true, opts = {}) {
+                const eyebrowEl = id('toastEyebrow');
+                const thumbWrap = id('toastThumbWrap');
+                const thumbImg = id('toastThumb');
+                const checkEl = id('toastCheck');
+                if (eyebrowEl) {
+                    eyebrowEl.textContent = opts.eyebrow || (showViewCart ? 'Added to Cart' : 'Notification');
+                }
+                if (thumbWrap && thumbImg && checkEl) {
+                    if (opts.thumb) {
+                        thumbImg.src = opts.thumb;
+                        thumbWrap.hidden = false;
+                        checkEl.hidden = true;
+                    } else {
+                        thumbWrap.hidden = true;
+                        checkEl.hidden = false;
+                    }
+                }
+                id('toastMsg').textContent = msg;
+                id('toastViewCartBtn').hidden = !showViewCart;
+                id('toast').classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => id('toast').classList.remove('show'), 3600);
+            }
+            if (id('toastCloseBtn')) {
+                id('toastCloseBtn').addEventListener('click', () => {
+                    clearTimeout(toastTimer);
+                    id('toast').classList.remove('show');
+                });
+            }
+
+            id('shareWatchBtn').addEventListener('click', async () => {
+                if (!currentWatch) return;
+                const url = `${window.location.origin}/watches/${watchSlugOf(currentWatch)}`;
+                try {
+                    if (navigator.share) {
+                        await navigator.share({ title: currentWatch.name, url });
+                        return;
+                    }
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(url);
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = url;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        document.execCommand('copy');
+                        ta.remove();
+                    }
+                    showToast('Watch link copied to clipboard', false, { eyebrow: 'Link Copied' });
+                } catch (e) {
+                    if (e && e.name !== 'AbortError') showToast('Could not share link', false);
+                }
+            });
+
+            /* =========================================================
+               CART INTEGRATION (REAL localStorage['poricroma_cart'])
+               ========================================================= */
+            const cartDrawer = id('cartDrawerBackdrop');
+            function openCartDrawer() {
+                renderCartDrawer();
+                cartDrawer.classList.add('open');
+                beginOverlay('cart', cartDrawer, id('closeCartBtn'));
+            }
+            function closeCartDrawer(fromPopState) {
+                if (!cartDrawer.classList.contains('open')) return;
+                cartDrawer.classList.remove('open');
+                endOverlay(fromPopState === true);
+            }
+
+            function renderCartDrawer() {
+                const cart = readCart();
+                const totalQty = cart.reduce((s, item) => s + Math.max(1, Number(item.quantity) || 1), 0);
+                const subtotal = cart.reduce((s, item) => s + (Number(item.price) || 0) * Math.max(1, Number(item.quantity) || 1), 0);
+                id('drawerCartCount').textContent = String(totalQty);
+                id('cartSubtotalVal').textContent = formatBDT(subtotal);
+                id('cartCheckoutBtn').disabled = cart.length === 0;
+
+                if (!cart.length) {
+                    id('cartItemsList').innerHTML = '<div class="cart-empty">Your cart is empty. Add a timepiece to get started.</div>';
+                    return;
+                }
+                id('cartItemsList').innerHTML = cart.map((item, i) => `
+                    <div class="cart-item">
+                        <div class="square-box cart-item-thumb"><img src="${escapeHtml(resolveImage(item.image))}" alt="${escapeHtml(item.name)}"></div>
+                        <div class="cart-item-body">
+                            <div class="cart-item-title">${escapeHtml(item.name)}</div>
+                            <div class="cart-item-sub">${escapeHtml((item.variantName || item.color || 'Standard finish') + ' · ' + formatBDT(item.price))}</div>
+                            <div class="cart-item-actions">
+                                <div class="mini-qty">
+                                    <button type="button" class="cart-dec" data-idx="${i}" aria-label="Decrease quantity">&minus;</button>
+                                    <span>${item.quantity || 1}</span>
+                                    <button type="button" class="cart-inc" data-idx="${i}" aria-label="Increase quantity">+</button>
+                                </div>
+                                <button type="button" class="remove-link cart-rem" data-idx="${i}">Remove</button>
+                            </div>
+                        </div>
+                    </div>`
+                ).join('');
+
+                id('cartItemsList').querySelectorAll('.cart-dec').forEach((b) => b.addEventListener('click', () => {
+                    const list = readCart();
+                    const idx = Number(b.dataset.idx);
+                    if (list[idx]) {
+                        if ((list[idx].quantity || 1) > 1) list[idx].quantity -= 1;
+                        else list.splice(idx, 1);
+                        writeCart(list);
+                        renderCartDrawer();
+                        syncAddToCartButton();
+                    }
+                }));
+                id('cartItemsList').querySelectorAll('.cart-inc').forEach((b) => b.addEventListener('click', () => {
+                    const list = readCart();
+                    const idx = Number(b.dataset.idx);
+                    if (list[idx]) {
+                        list[idx].quantity = Math.min(99, (list[idx].quantity || 1) + 1);
+                        writeCart(list);
+                        renderCartDrawer();
+                        syncAddToCartButton();
+                    }
+                }));
+                id('cartItemsList').querySelectorAll('.cart-rem').forEach((b) => b.addEventListener('click', () => {
+                    const list = readCart();
+                    list.splice(Number(b.dataset.idx), 1);
+                    writeCart(list);
+                    renderCartDrawer();
+                    syncAddToCartButton();
+                }));
+            }
+
+            function addWatchToCartItem(watchObj, variantObj, qty, imageSrc, showNotice = true) {
+                if (!watchObj) return null;
+                const safeQty = Math.max(1, Math.min(99, Number(qty) || 1));
+                const variantId = variantObj ? String(variantObj.id || variantObj.sku || variantObj.ref || '') : '';
+                const variantName = variantObj ? (variantObj.name || variantObj.label || variantObj.color || 'Standard finish') : 'Standard finish';
+                const unitPrice = (variantObj && variantObj.price != null && Number(variantObj.price) > 0)
+                    ? Number(variantObj.price)
+                    : (Number(watchObj.price) || 0);
+                const image = imageSrc || resolveImage(watchObj.image);
+                const assurances = watchObj.assurances || (watchObj.specs && watchObj.specs.assurances) || { genuine: true, warranty: true, cod: true };
+
+                const cart = readCart();
+                const existing = cart.find((item) => String(item.id) === String(watchObj.id) && String(item.variantId || '') === variantId);
+                if (existing) {
+                    existing.quantity = Math.min(99, (Number(existing.quantity) || 1) + safeQty);
+                } else {
+                    cart.push({
+                        id: watchObj.id,
+                        brand: watchObj.brand || 'Poricroma',
+                        name: watchObj.name,
+                        ref: (variantObj && (variantObj.ref || variantObj.sku)) || watchObj.ref || watchObj.id,
+                        price: unitPrice,
+                        image: image,
+                        variantId: variantId,
+                        variantName: variantName,
+                        color: (variantObj && variantObj.color) || '',
+                        assurances: assurances,
+                        quantity: safeQty
+                    });
+                }
+                writeCart(cart);
+                syncAddToCartButton();
+                window.dispatchEvent(new CustomEvent('poricroma:cart-add', {
+                    detail: { itemId: watchObj.id, variantId, quantity: safeQty, value: Math.round(unitPrice * safeQty) }
+                }));
+                if (showNotice) {
+                    showToast(`${safeQty}× ${watchObj.name} · ${formatBDT(unitPrice * safeQty)}`, true, {
+                        thumb: image,
+                        eyebrow: 'Added to Cart'
+                    });
+                }
+                return cart;
+            }
+
+            function addCurrentWatchToCart(showNotice = true) {
+                if (!currentWatch || isCurrentSelectionOutOfStock()) return null;
+                return addWatchToCartItem(
+                    currentWatch,
+                    state.variant,
+                    state.qty,
+                    galleryImages[0] || resolveImage(currentWatch.image),
+                    showNotice
+                );
+            }
+
+            function goToCartCheckout() {
+                const cart = readCart();
+                const subtotal = cart.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.quantity) || 1)), 0);
+                window.dispatchEvent(new CustomEvent('poricroma:checkout-start', {
+                    detail: { value: Math.round(subtotal), itemsCount: cart.length }
+                }));
+                window.location.href = '/order/';
+            }
+
+            function orderNowViaCartCheckout() {
+                if (!currentWatch || isCurrentSelectionOutOfStock()) return;
+                addCurrentWatchToCart(false);
+                goToCartCheckout();
+            }
+
+            id('addToCartBtn').addEventListener('click', () => addCurrentWatchToCart(true));
+            if (id('stickyAddToCartBtn')) id('stickyAddToCartBtn').addEventListener('click', () => addCurrentWatchToCart(true));
+            id('orderNowBtn').addEventListener('click', orderNowViaCartCheckout);
+            if (id('stickyOrderNowBtn')) id('stickyOrderNowBtn').addEventListener('click', orderNowViaCartCheckout);
+
+            id('toastViewCartBtn').addEventListener('click', () => {
+                id('toast').classList.remove('show');
+                openCartDrawer();
+            });
+            id('closeCartBtn').addEventListener('click', () => closeCartDrawer(false));
+            cartDrawer.addEventListener('click', (e) => { if (e.target === cartDrawer) closeCartDrawer(false); });
+            id('cartCheckoutBtn').addEventListener('click', goToCartCheckout);
+
+            /* =========================================================
+               RESTOCK ALERT HANDLERS
+               ========================================================= */
+            id('restockSubscribeBtn').addEventListener('click', async () => {
+                if (!currentWatch) return;
+                const phone = String(id('restockPhone').value || '').replace(/\D/g, '').replace(/^880/, '0');
+                const statusEl = id('restockStatus');
+                if (!/^01[3-9]\d{8}$/.test(phone)) {
+                    statusEl.textContent = 'Enter a valid 11-digit Bangladeshi mobile number.';
+                    statusEl.className = 'restock-status is-error';
+                    statusEl.hidden = false;
+                    return;
+                }
+                const btn = id('restockSubscribeBtn');
+                btn.disabled = true;
+                try {
+                    const res = await fetch('/api/stock-alerts/subscribe', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            phone,
+                            watchId: currentWatch.id,
+                            variantId: state.variant ? String(state.variant.id || '') : '',
+                            consented: true,
+                            consent_text: 'I agree to receive WhatsApp back-in-stock alerts for this timepiece.',
+                            consent_version: '2026-11-01',
+                            method: 'button',
+                            source: 'stock_alert'
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Could not save alert.');
+                    statusEl.textContent = 'Saved — we will notify you when back in stock.';
+                    statusEl.className = 'restock-status';
+                    statusEl.hidden = false;
+                    id('restockUnsubscribeBtn').hidden = false;
+                } catch (err) {
+                    statusEl.textContent = err.message || 'Could not save alert.';
+                    statusEl.className = 'restock-status is-error';
+                    statusEl.hidden = false;
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+
+            id('restockUnsubscribeBtn').addEventListener('click', async () => {
+                if (!currentWatch) return;
+                const phone = String(id('restockPhone').value || '').replace(/\D/g, '').replace(/^880/, '0');
+                const statusEl = id('restockStatus');
+                try {
+                    const res = await fetch('/api/stock-alerts/unsubscribe', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            phone,
+                            watchId: currentWatch.id,
+                            variantId: state.variant ? String(state.variant.id || '') : ''
+                        })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) throw new Error(data.error || 'Could not remove alert.');
+                    id('restockUnsubscribeBtn').hidden = true;
+                    statusEl.textContent = 'Alert removed.';
+                    statusEl.className = 'restock-status';
+                    statusEl.hidden = false;
+                } catch (err) {
+                    statusEl.textContent = err.message || 'Could not remove alert.';
+                    statusEl.className = 'restock-status is-error';
+                    statusEl.hidden = false;
+                }
+            });
+
+            /* =========================================================
+               KEYBOARD, FOCUS TRAP, BACK BUTTON & STICKY CTA OBSERVER
+               ========================================================= */
+            window.addEventListener('popstate', () => {
+                if (id('lightboxBackdrop').classList.contains('open')) closeLightbox(true);
+                else if (cartDrawer.classList.contains('open')) closeCartDrawer(true);
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab' && activeOverlayName) {
+                    const container = activeOverlayName === 'lightbox'
+                        ? id('lightboxBackdrop')
+                        : cartDrawer;
+                    const focusable = getFocusableIn(container);
+                    if (focusable.length) {
+                        const first = focusable[0];
+                        const last = focusable[focusable.length - 1];
+                        if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+                            e.preventDefault();
+                            last.focus();
+                        } else if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+                            e.preventDefault();
+                            first.focus();
+                        }
+                    }
+                    return;
+                }
+                if (e.key === 'Escape') {
+                    if (id('lightboxBackdrop').classList.contains('open')) closeLightbox(false);
+                    else if (cartDrawer.classList.contains('open')) closeCartDrawer(false);
+                    else setNavMenu(false);
+                } else if (id('lightboxBackdrop').classList.contains('open')) {
+                    if (e.key === 'ArrowLeft') setActiveImage(activeImageIndex - 1);
+                    else if (e.key === 'ArrowRight') setActiveImage(activeImageIndex + 1);
+                }
+            });
+
+            (function initMobileStickyBar() {
+                const bar = id('mobileStickyBar');
+                const ctaGroup = document.querySelector('.cta-group');
+                if (!bar || !ctaGroup) return;
+
+                function syncVisibility(heroCtaOutOfView) {
+                    const isMobile = window.matchMedia('(max-width: 768px)').matches;
+                    const show = isMobile && heroCtaOutOfView && !id('watchDetailContent').hidden;
+                    bar.classList.toggle('visible', show);
+                    document.body.classList.toggle('details-sticky-bar-visible', show);
+                }
+
+                if ('IntersectionObserver' in window) {
+                    let outOfView = false;
+                    const observer = new IntersectionObserver((entries) => {
+                        if (!entries.length) return;
+                        const entry = entries[0];
+                        outOfView = !entry.isIntersecting && entry.boundingClientRect.bottom < 70;
+                        syncVisibility(outOfView);
+                    }, { threshold: 0, rootMargin: '-64px 0px 0px 0px' });
+                    observer.observe(ctaGroup);
+                    window.addEventListener('resize', () => syncVisibility(outOfView), { passive: true });
+                }
+            })();
+            window.addEventListener('storage', (e) => {
+                if (e.key === CART_KEY) {
+                    updateCartBadge();
+                    syncAddToCartButton();
+                    if (cartDrawer.classList.contains('open')) renderCartDrawer();
+                }
+            });
+
+            /* =========================================================
+               LOAD SETTINGS & WATCH DATA
+               ========================================================= */
+            async function loadStoreSettings() {
+                try {
+                    const res = await fetch('/api/settings', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const s = data && data.settings;
+                    if (!s) return;
+                    if (typeof s.customer_stock_alerts_enabled === 'boolean') {
+                        customerStockAlertsEnabled = s.customer_stock_alerts_enabled;
+                        if (currentWatch) renderPricingAndStock(currentWatch);
+                    }
+                } catch (e) {}
+            }
+
+            async function loadFilterColors() {
+                try {
+                    const stored = JSON.parse(localStorage.getItem('poricroma_filter_config') || '{}');
+                    if (stored && Array.isArray(stored.colors)) catalogFilterColors = stored.colors;
+                } catch (e) {}
+                try {
+                    const res = await fetch('/api/filters', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const colors = (data && data.filters && Array.isArray(data.filters.colors))
+                        ? data.filters.colors
+                        : (Array.isArray(data && data.colors) ? data.colors : []);
+                    if (colors.length) {
+                        catalogFilterColors = colors;
+                        if (currentWatch) buildSwatches(currentWatch);
+                    }
+                } catch (e) {}
+            }
+
+            async function loadWatch() {
+                updateCartBadge();
+                loadStoreSettings();
+                loadFilterColors();
+                let catalog = [];
+                try {
+                    const res = await fetch('/api/catalog', { cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data.watches)) catalog = data.watches.filter((w) => w && !w.demoOnly);
+                    }
+                } catch (e) {}
+                if (!catalog.length) {
+                    try {
+                        const stored = JSON.parse(localStorage.getItem('poricroma_watch_catalog') || '[]');
+                        if (Array.isArray(stored)) catalog = stored.filter((w) => w && !w.demoOnly);
+                    } catch (e) {}
+                }
+
+                const needle = pageSlug.toLowerCase();
+                const watch = needle
+                    ? (catalog.find((w) => String(w.id).toLowerCase() === needle) || catalog.find((w) => watchSlugOf(w) === needle))
+                    : catalog[0];
+
+                if (!watch) {
+                    id('watchDetailContent').hidden = true;
+                    id('notFoundState').hidden = false;
+                    id('crumbName').textContent = 'Not Found';
+                    document.title = 'Poricroma — Timepiece Not Found';
+                    return;
+                }
+
+                currentWatch = watch;
+                document.title = `${watch.name || 'Watch'} — Poricroma`;
+                id('crumbName').textContent = watch.name || 'Watch Details';
+                id('seriesKicker').textContent = (watch.series || watch.brand || 'PORICROMA HOROLOGY').toUpperCase();
+
+                const badgeText = String(watch.badge || watch.demand_badge || '').trim();
+                if (badgeText && !/slow\s*mover/i.test(badgeText)) {
+                    id('statusBadge').textContent = badgeText;
+                    id('statusBadge').hidden = false;
+                }
+
+                id('productTitle').textContent = watch.name || '';
+                const subtitle = watch.shortSpec || watch.short_spec || ((watch.specs && [watch.specs.movement, extractDiameter(watch.specs.case, watch.specs), watch.specs.wr].filter(Boolean).join(' · ')) || '');
+                id('productSubtitle').textContent = subtitle;
+                const desc = watch.description || watch.about || '';
+                id('productDesc').textContent = desc;
+                id('productDesc').hidden = !desc;
+
+                const rating = Number(watch.rating || 0);
+                if (rating > 0) {
+                    const reviewCount = Number(watch.review_count || watch.orders_count || 0);
+                    let stars = '';
+                    for (let i = 1; i <= 5; i++) {
+                        stars += `<svg width="15" height="15" viewBox="0 0 24 24" fill="${i <= Math.round(rating) ? 'currentColor' : '#e2e8f0'}"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+                    }
+                    id('ratingRow').querySelector('.stars').innerHTML = stars;
+                    id('ratingScore').textContent = rating.toFixed(1);
+                    id('ratingCount').textContent = reviewCount ? `(${reviewCount} reviews)` : '';
+                    id('ratingRow').hidden = false;
+                }
+
+                const variants = getVariants(watch);
+                state.variant = (preferredVariantParam && variants.find((v) => String(v.id) === preferredVariantParam || String(v.name || v.color) === preferredVariantParam))
+                    || variants.find((v) => v.inStock !== false && v.available !== false)
+                    || variants[0]
+                    || null;
+
+                renderTrustRow(watch);
+                renderBlueprint(watch);
+                renderMeasureSteps(watch);
+                renderVisualizerSvg(watch);
+                renderIncluded(watch);
+                renderWarranty(watch);
+                buildSwatches(watch);
+                syncVariantState(watch);
+                renderRelatedWatches(watch, catalog);
+
+                window.dispatchEvent(new CustomEvent('poricroma:product-view', {
+                    detail: { itemId: watch.id, value: currentVariantPrice() || '' }
+                }));
+            }
+
+            function renderRelatedWatches(activeWatch, catalog) {
+                const section = id('relatedSection');
+                const grid = id('relatedGrid');
+                if (!section || !grid) return;
+                const activeBrand = String((activeWatch && activeWatch.brand) || '').toLowerCase();
+                const activeCats = new Set((Array.isArray(activeWatch.category) ? activeWatch.category : []).map((c) => String(c || '').toLowerCase()).filter((c) => c && c !== activeBrand));
+                const activeStraps = new Set(((activeWatch.specs && Array.isArray(activeWatch.specs.strapTypes)) ? activeWatch.specs.strapTypes : []).map((s) => String(s || '').toLowerCase()));
+
+                const candidates = (Array.isArray(catalog) ? catalog : [])
+                    .filter((w) => w && String(w.id) !== String(activeWatch.id))
+                    .map((w) => {
+                        const wBrand = String(w.brand || '').toLowerCase();
+                        const wCats = (Array.isArray(w.category) ? w.category : []).map((c) => String(c || '').toLowerCase());
+                        const wStraps = (w.specs && Array.isArray(w.specs.strapTypes)) ? w.specs.strapTypes.map((s) => String(s || '').toLowerCase()) : [];
+                        const inStock = !(w.inStock === false || w.in_stock === false || Number(w.in_stock) === 0 || w.stockState === 'out_of_stock');
+
+                        let score = inStock ? 10 : 0;
+                        if (activeBrand && wBrand === activeBrand) score += 4;
+                        wCats.forEach((c) => { if (activeCats.has(c)) score += 2; });
+                        wStraps.forEach((s) => { if (activeStraps.has(s)) score += 1; });
+                        score += Math.min(3, Number(w.units_sold || w.orders_count || 0) * 0.2);
+                        return { watch: w, score, inStock };
+                    })
+                    .sort((a, b) => b.score - a.score)
+                    .slice(0, 4);
+
+                if (!candidates.length) {
+                    section.hidden = true;
+                    grid.innerHTML = '';
+                    return;
+                }
+
+                grid.innerHTML = candidates.map(({ watch: w, inStock }, idx) => {
+                    const variants = getVariants(w);
+                    const defVar = variants.find((v) => v.inStock !== false && v.available !== false) || variants[0] || null;
+                    const imgs = getVariantImages(w, defVar);
+                    const allImgs = Array.from(new Set([
+                        ...imgs,
+                        ...(Array.isArray(w.gallery) ? w.gallery.map(resolveImage) : []),
+                        ...variants.flatMap((vr) => (Array.isArray(vr && vr.images) ? vr.images.map(resolveImage) : []))
+                    ].filter(Boolean)));
+                    const thumb = allImgs[0] || resolveImage(w.image);
+                    const hoverThumb = allImgs[1] || '';
+                    const price = (defVar && defVar.price != null && Number(defVar.price) > 0) ? Number(defVar.price) : (Number(w.price) || 0);
+                    const orig = (defVar && (defVar.originalPrice || defVar.original_price))
+                        ? Number(defVar.originalPrice || defVar.original_price)
+                        : Number(w.originalPrice || w.original_price || 0);
+                    const discountPct = (orig > price && price > 0) ? Math.round(((orig - price) / orig) * 100) : 0;
+                    const badgeText = String(w.badge || w.demand_badge || '').trim();
+                    const showStatus = badgeText && !/slow\s*mover/i.test(badgeText);
+                    const specLine = w.shortSpec || w.short_spec || ((w.specs && [w.specs.movement, extractDiameter(w.specs.case, w.specs)].filter(Boolean).join(' · ')) || '');
+                    const href = `/watches/${encodeURIComponent(watchSlugOf(w))}`;
+
+                    return `<a class="related-card" href="${href}" data-rel-idx="${idx}">` +
+                        `<div class="related-media">` +
+                            `<div class="related-badge-stack">` +
+                                (showStatus ? `<span class="badge-new">${escapeHtml(badgeText)}</span>` : `<span></span>`) +
+                                (discountPct > 0 ? `<span class="badge-discount">-${discountPct}%</span>` : ``) +
+                            `</div>` +
+                            `<img class="related-img-primary${hoverThumb ? ' has-hover-alt' : ''}" src="${escapeHtml(thumb)}" alt="${escapeHtml(w.name || 'Watch')}" loading="lazy" decoding="async">` +
+                            (hoverThumb ? `<img class="related-img-hover" src="${escapeHtml(hoverThumb)}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ``) +
+                        `</div>` +
+                        `<div class="related-body">` +
+                            `<span class="related-brand">${escapeHtml((w.brand || 'Poricroma').toUpperCase())}</span>` +
+                            `<h3 class="related-name">${escapeHtml(w.name || '')}</h3>` +
+                            (specLine ? `<p class="related-spec">${escapeHtml(specLine)}</p>` : ``) +
+                            `<div class="related-footer">` +
+                                `<div class="related-price-wrap">` +
+                                    `<span class="related-price">${escapeHtml(formatBDT(price))}</span>` +
+                                    (orig > price ? `<span class="related-orig">${escapeHtml(formatBDT(orig))}</span>` : ``) +
+                                `</div>` +
+                                `<button type="button" class="related-add-btn" data-rel-add="${idx}" ${inStock ? `aria-label="Add ${escapeHtml(w.name || 'watch')} to cart"` : 'disabled title="Currently out of stock"'}>` +
+                                    `<span class="related-add-icon" aria-hidden="true">` +
+                                        `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +
+                                            `<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>` +
+                                            `<path d="M3 6h18"></path>` +
+                                            `<path d="M16 10a4 4 0 0 1-8 0"></path>` +
+                                        `</svg>` +
+                                    `</span>` +
+                                    `<span>${inStock ? 'Add to Cart' : 'Out of stock'}</span>` +
+                                `</button>` +
+                            `</div>` +
+                        `</div>` +
+                    `</a>`;
+                }).join('');
+
+                grid.querySelectorAll('[data-rel-add]').forEach((btn) => {
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const item = candidates[Number(btn.dataset.relAdd)];
+                        if (!item || !item.inStock) return;
+                        const w = item.watch;
+                        const variants = getVariants(w);
+                        const defVar = variants.find((v) => v.inStock !== false && v.available !== false) || variants[0] || null;
+                        const imgs = getVariantImages(w, defVar);
+                        addWatchToCartItem(w, defVar, 1, imgs[0] || resolveImage(w.image), true);
+                    });
+                });
+
+                section.hidden = false;
+            }
+
+            loadWatch();
+        })();
+    </script>
+    <script src="/shared/storefront-analytics.js?v=3"></script>
+    <script src="/shared/storefront-whatsapp.js?v=1"></script>
+    <script src="/shared/branding.js?v=1"></script>
+    <script src="/shared/modern-interactions.js?v=2"></script>
+</body>
+</html>

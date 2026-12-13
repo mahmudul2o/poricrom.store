@@ -1,0 +1,118 @@
+# Storefront package. The admin panel lives on its own site (admin.poricroma.store).
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Redirect plain HTTP to HTTPS on live hosting
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
+    RewriteCond %{HTTP_HOST} !^(?:localhost|127\.0\.0\.1)(?::\d+)?$ [NC]
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L,NE]
+
+    RewriteCond %{HTTPS} =on [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} =https
+    RewriteRule ^ - [E=PORICROMA_SECURE:1]
+
+    # The admin panel is not served from the storefront at all
+    RewriteRule ^admin(/|$) - [R=404,L]
+    RewriteRule ^api/admin(/|$) - [R=404,L]
+
+    # Block direct web access to sensitive data and internal/source files
+    RewriteRule ^(data|notes|private|__pycache__)(/|$) - [F,L,NC]
+    RewriteRule (^|/)\.(?!well-known) - [F,L,NC]
+    RewriteRule (^|/)htaccess(\.|\(|$) - [F,L,NC]
+    RewriteRule (^|/)\.htpasswd$ - [F,L,NC]
+    RewriteRule (^|/)cloudflared\.ya?ml$ - [F,L,NC]
+    RewriteRule ^(server\.py|analytics\.py|seo\.py|start\.sh|router\.php|requirements\.txt|nohup\.out|AGENTS\.md|skills-lock\.json|cart_page_research\.txt|product_card_research\.txt|watches_page_research\.txt)$ - [F,L,NC]
+    RewriteRule \.(db|sqlite3?|json|jsonl|bak|log|out|py|pyc|sh|md|ini|env|lock|pem|key|sql|yml|yaml|toml)$ - [F,L,NC]
+
+    # Keep directory index filenames out of public URLs.
+    RewriteCond %{THE_REQUEST} \s/+index\.html(?:[?\s]) [NC]
+    RewriteRule ^index\.html$ /home/ [R=301,L,NE]
+    RewriteCond %{THE_REQUEST} \s/+(.*/)?index\.html(?:[?\s]) [NC]
+    RewriteRule ^(.*/)?index\.html$ /$1 [R=301,L,NE]
+
+    # Send the site root to the home page so relative home assets resolve from /home/
+    RewriteRule ^$ /home/ [R=301,L]
+
+    # Dynamic SEO documents, product catalogs, and admin PWA manifest
+    RewriteRule ^sitemap\.xml$ api/index.php?seo=sitemap [QSA,L]
+    RewriteRule ^robots\.txt$ api/index.php?seo=robots [QSA,L]
+    RewriteRule ^feeds/meta-catalog\.csv$ api/index.php?seo=meta-feed [QSA,L]
+    RewriteRule ^feeds/google-merchant\.xml$ api/index.php?seo=google-feed [QSA,L]
+
+    # Route API requests to PHP engine (cPanel, Apache, LiteSpeed)
+    RewriteRule ^api/(.*)$ api/index.php [QSA,L]
+    RewriteRule ^api/?$ api/index.php [QSA,L]
+
+    # Category watch gallery pages (canonical /home/categories/<slug> and aliases)
+    RewriteRule ^home/cat(?:e|a)gories/([A-Za-z0-9_-]+)/?$ api/index.php?seo=category&slug=$1 [QSA,L]
+    RewriteRule ^watches/category/([A-Za-z0-9_-]+)/?$ api/index.php?seo=category&slug=$1 [QSA,L]
+    RewriteRule ^watch/catagory/([A-Za-z0-9_-]+)/?$ api/index.php?seo=category&slug=$1 [QSA,L]
+    RewriteRule ^home/cat(?:e|a)gories/?$ watches/category/index.html [L]
+    RewriteRule ^home/cat(?:e|a)gories/[A-Za-z0-9_-]+/?$ watches/category/index.html [L]
+    RewriteRule ^watches/category/[A-Za-z0-9_-]+/?$ watches/category/index.html [L]
+    RewriteRule ^watch/catagory/?$ watches/category/index.html [L]
+    RewriteRule ^watch/catagory/[A-Za-z0-9_-]+/?$ watches/category/index.html [L]
+
+    # Watch details pages at dedicated slug URLs (e.g. /watches/casio-enticer)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^watches/([A-Za-z0-9_-]+)/?$ api/index.php?seo=product&slug=$1 [QSA,L]
+
+    # Default index redirection
+    DirectoryIndex index.html home/index.html index.php
+</IfModule>
+
+# Defense-in-depth: deny direct access to sensitive file types
+<FilesMatch "(^\.|^htaccess|\.db$|\.sqlite3?$|\.json$|\.jsonl$|\.bak$|\.log$|\.out$|\.py$|\.pyc$|\.sh$|\.md$|\.ini$|\.env$|\.lock$|\.pem$|\.key$|\.sql$|\.yml$|\.yaml$|\.toml$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Basic security headers for static responses (API sets its own content-type)
+<IfModule mod_setenvif.c>
+    SetEnvIf Request_URI "^/payment(/|$)" PORICROMA_PAYMENT_PAGE
+    SetEnvIf X-Forwarded-Proto "^https$" PORICROMA_SECURE
+</IfModule>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "same-origin"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.facebook.com https://placehold.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.facebook.com; frame-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; report-uri /api/security/csp-report" env=!PORICROMA_PAYMENT_PAGE
+    Header set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://www.facebook.com https://placehold.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://www.facebook.com; frame-src 'self'; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; report-uri /api/security/csp-report" env=PORICROMA_PAYMENT_PAGE
+    Header set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=PORICROMA_SECURE
+    <Files "index.php">
+        Header set Cache-Control "no-store, no-cache, must-revalidate"
+    </Files>
+    <Files "sw.js">
+        Header set Cache-Control "no-cache, must-revalidate"
+    </Files>
+</IfModule>
+
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
+ErrorDocument 404 /watches/
+ErrorDocument 500 /home/
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType image/jpeg "access plus 30 days"
+    ExpiresByType image/png "access plus 30 days"
+    ExpiresByType image/webp "access plus 30 days"
+    ExpiresByType image/svg+xml "access plus 30 days"
+    ExpiresByType font/woff2 "access plus 1 year"
+    ExpiresByType text/css "access plus 7 days"
+    ExpiresByType application/javascript "access plus 7 days"
+</IfModule>
