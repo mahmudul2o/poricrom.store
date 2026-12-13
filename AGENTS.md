@@ -27,13 +27,16 @@
 
 ## GitHub (source of safety)
 
-- Repo: https://github.com/mahmudul2o/poricrom.store (private)
-- Branch: `main`, remote `origin`.
-- On the owner's PC, push works via SSH alias `github-poricroma`
-  (dedicated key `~/.ssh/poricroma_github`, already authorised on GitHub).
+- Primary repo: https://github.com/tylerdurden-git/poricroma.com
+  (`origin`, branch `main`). Backup remote `old`:
+  https://github.com/mahmudul2o/poricrom.store — keep both pushed after
+  every commit until tyler/Cloudflare is proven, then `old` is archive-only.
+- On the owner's PC, push works via SSH aliases: `github-tyler`
+  (key `~/.ssh/poricroma_tyler`, account tylerdurden-git — primary) and
+  `github-poricroma` (key `~/.ssh/poricroma_github`, account mahmudul2o — backup).
   A fresh clone/AI machine must set up its own GitHub SSH key and use
-  `git@github.com:mahmudul2o/poricrom.store.git`.
-- Clone start: `git clone git@github.com:mahmudul2o/poricrom.store.git`
+  `git@github.com:tylerdurden-git/poricroma.com.git`.
+- Clone start: `git clone git@github.com:tylerdurden-git/poricroma.com.git`
 
 ## Project facts
 
@@ -81,4 +84,5 @@
   Cloudflare auto-creates DNS/SSL (no IP, no manual A records, no cPanel).
   Static preview only: build snapshots production public GET data; PHP
   features (orders/payments/admin login) do not run in preview.
-- Owner: Mahmudul Hasan (GitHub: `mahmudul2o`). Update this section per phase.
+- Owner: Mahmudul Hasan (GitHub accounts: `tylerdurden-git` primary repo /
+  Cloudflare test, `mahmudul2o` backup repo). Update this section per phase.

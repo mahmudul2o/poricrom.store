@@ -18,7 +18,7 @@ GitHub repo feed two projects with different build outputs.
 
 ### 1. Create the storefront project
 Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** tab →
-**Connect to Git** → select repo `mahmudul2o/poricrom.store` → use these settings:
+**Connect to Git** → select repo `tylerdurden-git/poricroma.com` → use these settings:
 
 | Setting | Value |
 |---|---|
@@ -30,7 +30,7 @@ Cloudflare dashboard → **Workers & Pages** → **Create** → **Pages** tab �
 **Save and Deploy.** First build takes a few minutes.
 
 ### 2. Create the admin project (same repo, second project)
-Repeat: **Create → Pages → Connect to Git** → same repo `mahmudul2o/poricrom.store`:
+Repeat: **Create → Pages → Connect to Git** → same repo `tylerdurden-git/poricroma.com`:
 
 | Setting | Value |
 |---|---|
