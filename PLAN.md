@@ -69,6 +69,15 @@ performance and growth features added on top.
 
 ## Phase 2 — Safety foundation: backups, staging, tests (Priorities 2 + relocation Phase 0/7)
 *Effort: 3–4 days. Depends on: Phase 1.*
+- Status: repo side DONE — `tests/run-tests.sh` (34/34 money-flow checks green:
+  login/forced-change, catalog, COD/coupon/free-shipping, idempotency, stock
+  reserve/restore, transitions, tracking tokens, bKash verify + duplicate TrxID,
+  sandbox/live webhooks incl. bad-signature, RBAC, backup redaction);
+  `scripts/preflight.php`, `scripts/backup-site.php` (VACUUM INTO snapshot +
+  sha256 manifest), `scripts/restore-check.php` — drill passes locally on a
+  synthetic populated site. Server-side execution (production preflight +
+  off-server backup download + restore drill) is in `docs/PHASE2-RUNBOOK.md`
+  for the owner to run in cPanel Terminal; staging = demo.* preview installs.
 - Server preflight: inventory live `data/`/`uploads/` (counts, sizes, orphan
   images), test PHP `open_basedir` + symlink support for sibling private dir.
 - Verified backup set (off-server): cPanel backup + SQLite online backup +

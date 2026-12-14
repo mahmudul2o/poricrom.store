@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Phase 2 money-flow integration tests.
+
+Boots the real PHP API (temp copy of the storefront package, JSON fallback
+mode locally / PDO on server) on a local port and drives it over HTTP with
+Host headers for both the storefront and admin hosts.
+
+Covers: health, admin login + wrong password, forced password change,
+catalog create, COD order totals (coupon + delivery + free shipping),
+idempotency (no double stock), stock reserve/restore on cancel, status
+transitions, tracking token, manual bKash draft->initiate->duplicate TrxID
+->admin verify, sandbox webhook valid/duplicate, live webhook invalid
+signature/valid, manager RBAC, backup secret redaction.
+
+Run: python3 tests/run-tests.py   (or bash tests/run-tests.sh)
+Exit 0 = all pass.
+"""
+import hashlib
+import hmac
+import http.client
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STORE_HOST = "poricroma.store"
+ADMIN_HOST = "admin.poricroma.store"
+BOOTSTRAP_USER = "admin@poricroma.store"
+BOOTSTRAP_PASS = "Phase2BootPass123!"
+ADMIN_PASS = "Phase2AdminNew123!"
+MANAGER_PASS = "Phase2Manager123!"
+WEBHOOK_SECRET = "phase2-webhook-secret"
+
+RESULTS = []
+
+
+def check(name, cond, detail=""):
+    RESULTS.append((name, bool(cond)))
+    print(("PASS " if cond else "FAIL ") + name + (f"  [{detail}]" if detail and not cond else ""))
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+class Resp:
+    def __init__(self, status, body, headers):
+        self.status = status
+        self.raw = body
+        self.headers = headers
+        try:
+            self.json = json.loads(body) if body else {}
+        except Exception:
+            self.json = {}
+
+    def get(self, *keys, default=None):
+        cur = self.json
+        for k in keys:
+            if not isinstance(cur, dict) or k not in cur:
+                return default
+            cur = cur[k]
+        return cur
+
+
+class Client:
+    def __init__(self, port):
+        self.port = port
+
+    def request(self, host, method, path, body=None, cookie=None, csrf=None,
+                origin=True, extra=None, raw_body=None):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        headers = {"Host": host}
+        if origin:
+            headers["Origin"] = f"https://{host}"
+        if cookie:
+            headers["Cookie"] = f"poricroma_admin_session={cookie}"
+        if csrf:
+            headers["X-CSRF-Token"] = csrf
+        data = None
+        if raw_body is not None:
+            data = raw_body.encode()
+            headers["Content-Type"] = "application/json"
+        elif body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        if extra:
+            headers.update(extra)
+        conn.request(method, path, body=data, headers=headers)
+        r = conn.getresponse()
+        raw = r.read().decode(errors="replace")
+        hdrs = {k.lower(): v for k, v in r.getheaders()}
+        conn.close()
+        return Resp(r.status, raw, hdrs)
+
+    @staticmethod
+    def session_from(resp):
+        cookie = resp.headers.get("set-cookie", "")
+        for part in cookie.split(";"):
+            part = part.strip()
+            if part.startswith("poricroma_admin_session="):
+                return part.split("=", 1)[1]
+        return None
+
+
+def order_payload(phone, qty, coupon=None, method="Cash on Delivery"):
+    p = {
+        "website": "",
+        "customer": "Phase2 Tester",
+        "phone": phone,
+        "email": "phase2@example.com",
+        "address": "House 1, Road 2, Dhaka",
+        "destination": "Dhaka",
+        "district": "Dhaka",
+        "items": [{"id": "test-watch-1", "variantId": "black", "quantity": qty, "price": 1}],
+        "paymentMethod": method,
+    }
+    if coupon:
+        p["couponCode"] = coupon
+        p["discountCode"] = coupon
+    return p
+
+
+def main():
+    subprocess.run(["bash", "scripts/sync-sources.sh"], cwd=ROOT, check=True,
+                   stdout=subprocess.DEVNULL)
+    tmpbase = "/tmp/opencode" if os.path.isdir("/tmp/opencode") else None
+    tmp = tempfile.mkdtemp(prefix="poricroma-phase2-", dir=tmpbase)
+    site = os.path.join(tmp, "site")
+    shutil.copytree(os.path.join(ROOT, "poricroma-storefront"), site)
+    # clean runtime state, keep only reference dataset
+    for d, keep in (("data", {"bangladesh-addresses.json", ".htaccess"}),
+                    ("uploads", {".htaccess", ".gitkeep"})):
+        dd = os.path.join(site, d)
+        if os.path.isdir(dd):
+            for name in os.listdir(dd):
+                if name not in keep:
+                    p = os.path.join(dd, name)
+                    shutil.rmtree(p) if os.path.isdir(p) else os.unlink(p)
+    with open(os.path.join(site, ".env"), "w") as f:
+        f.write(
+            "PORICROMA_PUBLIC_BASE_URL=https://poricroma.store\n"
+            "PORICROMA_ADMIN_HOST=admin.poricroma.store\n"
+            "PORICROMA_ALLOWED_HOSTS=poricroma.store,admin.poricroma.store,localhost,127.0.0.1\n"
+            f"PORICROMA_BOOTSTRAP_ADMIN_USERNAME={BOOTSTRAP_USER}\n"
+            f"PORICROMA_BOOTSTRAP_ADMIN_PASSWORD={BOOTSTRAP_PASS}\n"
+        )
+    pay_cfg_path = os.path.join(site, "data", "payment_settings.json")
+    with open(pay_cfg_path, "w") as f:
+        json.dump({
+            "mode": "sandbox",
+            "gateway_mode": "manual",
+            "webhook_secret": WEBHOOK_SECRET,
+            "providers": {"gateway": {"provider": "sandbox", "init_url": "", "verify_url": "",
+                                       "api_key": "", "secret": ""}},
+        }, f)
+
+    port = free_port()
+    log = open(os.path.join(tmp, "server.log"), "w")
+    proc = subprocess.Popen(["php", "-S", f"127.0.0.1:{port}", "-t", site],
+                            cwd=site, stdout=log, stderr=subprocess.STDOUT)
+    c = Client(port)
+    try:
+        # wait for server
+        for _ in range(50):
+            try:
+                r = c.request(STORE_HOST, "GET", "/api/health")
+                if r.status == 200:
+                    break
+            except Exception:
+                pass
+            time.sleep(0.2)
+        check("health endpoint", r.status == 200 and r.json.get("status") == "ok",
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- admin auth ----
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/login",
+                      {"username": BOOTSTRAP_USER, "password": "wrong-password-123"})
+        check("wrong admin password rejected", r.status == 401, f"status={r.status}")
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/login",
+                      {"username": BOOTSTRAP_USER, "password": BOOTSTRAP_PASS})
+        check("bootstrap admin login", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        cookie = Client.session_from(r)
+        csrf = r.json.get("csrf_token")
+        check("login issues session+csrf", bool(cookie) and bool(csrf))
+        r = c.request(ADMIN_HOST, "POST", "/api/catalog", {"price": 100}, cookie=cookie, csrf=csrf)
+        check("must-change-password blocks catalog API", r.status == 403 and
+              r.json.get("error_code") == "PASSWORD_CHANGE_REQUIRED", f"status={r.status} {r.raw[:160]}")
+
+        # forced password change
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/change-password",
+                      {"current_password": BOOTSTRAP_PASS, "new_password": ADMIN_PASS},
+                      cookie=cookie, csrf=csrf)
+        check("forced password change", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        cookie = Client.session_from(r) or cookie
+        csrf = r.json.get("csrf_token", csrf)
+
+        def admin(method, path, body=None):
+            return c.request(ADMIN_HOST, method, path, body, cookie=cookie, csrf=csrf)
+
+        def variant_stock():
+            rr = admin("GET", "/api/catalog")
+            for w in rr.json.get("watches", []):
+                if w.get("id") == "test-watch-1":
+                    for v in w.get("variants", []):
+                        if v.get("id") == "black":
+                            return v.get("stockQuantity")
+            return None
+
+        # ---- settings (coupon config) ----
+        r = admin("POST", "/api/settings", {
+            "store_name": "Poricroma Test",
+            "delivery_inside_dhaka": 65, "delivery_outside_dhaka": 120,
+            "free_shipping_threshold": 10000,
+            "coupons": {"TEST200": {"type": "flat", "amount": 200}},
+            "free_delivery_coupon": {"enabled": True, "code": "FREESHIP", "minimum": 0,
+                                     "message": "Free delivery applied!"},
+        })
+        check("admin settings save (coupon)", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- catalog ----
+        r = admin("POST", "/api/catalog", {
+            "id": "test-watch-1", "brand": "Casio", "name": "Phase2 Tester",
+            "ref": "T1", "series": "Test", "price": 5000, "originalPrice": 6000,
+            "costPrice": 3000, "stockQuantity": 10,
+            "variants": [{"id": "black", "color": "Black", "stockQuantity": 10}],
+            "categories": ["Casio"], "image": "", "specs": {},
+        })
+        check("catalog create", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:300]}")
+        r_pub = c.request(STORE_HOST, "GET", "/api/catalog")
+        pub_watch = next((w for w in r_pub.json.get("watches", []) if w.get("id") == "test-watch-1"), None)
+        check("public catalog hides costPrice", bool(pub_watch) and "costPrice" not in pub_watch
+              and pub_watch.get("price") == 5000, f"pub={pub_watch}")
+
+        # ---- COD order + coupon + delivery ----
+        cod_body = order_payload("01711111111", 1, coupon="TEST200")
+        r = c.request(STORE_HOST, "POST", "/api/orders", cod_body,
+                      extra={"Idempotency-Key": "phase2-cod-1"})
+        o = r.json.get("order", {})
+        check("COD order totals (coupon+delivery)", r.status == 200 and o.get("subtotal") == 5000
+              and o.get("discount") == 200 and o.get("deliveryFee") == 65 and o.get("total") == 4865,
+              f"status={r.status} order={ {k: o.get(k) for k in ('subtotal','discount','deliveryFee','total')} } body={r.raw[:250]}")
+        cod_id = o.get("id", "")
+        check("COD order stock reserved (10->9)", variant_stock() == 9, f"stock={variant_stock()}")
+
+        # ---- idempotency retry ----
+        r2 = c.request(STORE_HOST, "POST", "/api/orders", cod_body,
+                       extra={"Idempotency-Key": "phase2-cod-1"})
+        check("idempotent retry returns duplicate, no double stock",
+              r2.json.get("duplicate") is True and r2.json.get("order", {}).get("id") == cod_id
+              and variant_stock() == 9,
+              f"status={r2.status} dup={r2.json.get('duplicate')} stock={variant_stock()}")
+
+        # ---- free shipping threshold ----
+        r = c.request(STORE_HOST, "POST", "/api/orders", order_payload("01822222222", 2),
+                      extra={"Idempotency-Key": "phase2-free-1"})
+        o = r.json.get("order", {})
+        check("free shipping at threshold", o.get("subtotal") == 10000 and o.get("deliveryFee") == 0
+              and o.get("total") == 10000 and variant_stock() == 7,
+              f"order={ {k: o.get(k) for k in ('subtotal','deliveryFee','total')} } stock={variant_stock()}")
+
+        # ---- cancel restores stock ----
+        r = c.request(STORE_HOST, "POST", "/api/orders", order_payload("01933333333", 1),
+                      extra={"Idempotency-Key": "phase2-cancel-1"})
+        cancel_id = r.json.get("order", {}).get("id", "")
+        check("cancel-test order reserves stock (7->6)", variant_stock() == 6, f"stock={variant_stock()}")
+        r = admin("POST", f"/api/orders/{cancel_id}/status", {"status": "cancelled"})
+        check("cancel restores stock (6->7)", r.json.get("success") is True and variant_stock() == 7,
+              f"status={r.status} stock={variant_stock()} body={r.raw[:200]}")
+
+        # ---- status transitions ----
+        r = admin("POST", f"/api/orders/{cod_id}/status", {"status": "confirmed"})
+        check("status processing->confirmed", r.json.get("success") is True, f"status={r.status} {r.raw[:160]}")
+        r = admin("POST", f"/api/orders/{cod_id}/status", {"status": "delivered"})
+        check("status confirmed->delivered rejected (409)", r.status == 409, f"status={r.status}")
+
+        # ---- tracking token ----
+        r_admin_order = admin("GET", f"/api/orders/{cod_id}")
+        token = r_admin_order.json.get("order", {}).get("tracking_token", "")
+        check("order carries tracking token", bool(token))
+        r = c.request(STORE_HOST, "GET", f"/api/orders/{cod_id}?token={token}")
+        check("tracking token authorizes public lookup",
+              r.status == 200 and r.json.get("order", {}).get("id") == cod_id,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- manual bKash: draft -> initiate -> duplicate -> admin verify ----
+        draft_order = order_payload("01944444444", 1, method="Online Payment")
+        draft_order.pop("website", None)
+        r = c.request(STORE_HOST, "POST", "/api/payment-drafts", {"order": draft_order})
+        draft_id, draft_token = r.json.get("draft_id", ""), r.json.get("draft_token", "")
+        check("payment draft created", r.status == 200 and bool(draft_id) and bool(draft_token),
+              f"status={r.status} body={r.raw[:200]}")
+        r = c.request(STORE_HOST, "POST", "/api/payments/initiate", {
+            "draft_id": draft_id, "draft_token": draft_token, "method": "bkash_personal",
+            "senderNumber": "01798765432", "trxId": "PHASE2TRX001"})
+        pay = r.json.get("payment", {})
+        bkash_id = pay.get("id", "")
+        check("bKash initiate -> pending_verification, amount 5065",
+              r.status == 200 and pay.get("status") == "pending_verification" and pay.get("amount") == 5065,
+              f"status={r.status} pay={ {k: pay.get(k) for k in ('status','amount')} } body={r.raw[:250]}")
+        # duplicate TrxID
+        r = c.request(STORE_HOST, "POST", "/api/payment-drafts", {"order": draft_order})
+        d2 = (r.json.get("draft_id", ""), r.json.get("draft_token", ""))
+        r = c.request(STORE_HOST, "POST", "/api/payments/initiate", {
+            "draft_id": d2[0], "draft_token": d2[1], "method": "bkash_personal",
+            "senderNumber": "01798765432", "trxId": "PHASE2TRX001"})
+        check("duplicate TrxID rejected (409)", r.status == 409 and
+              r.json.get("error_code") == "DUPLICATE_TRANSACTION", f"status={r.status} body={r.raw[:200]}")
+        r = admin("POST", f"/api/payments/{bkash_id}/verify", {"note": "phase2 test verify"})
+        check("admin verifies bKash payment -> paid", r.json.get("payment", {}).get("status") == "paid"
+              and variant_stock() == 6, f"status={r.status} stock={variant_stock()} body={r.raw[:200]}")
+
+        # ---- sandbox webhook: valid + duplicate ----
+        def sandbox_payment(phone):
+            od = order_payload(phone, 1, method="Online Payment")
+            od.pop("website", None)
+            rr = c.request(STORE_HOST, "POST", "/api/payment-drafts", {"order": od})
+            rr = c.request(STORE_HOST, "POST", "/api/payments/initiate", {
+                "draft_id": rr.json.get("draft_id", ""), "draft_token": rr.json.get("draft_token", ""),
+                "method": "sandbox"})
+            return rr
+
+        def webhook(route, payload_dict, sign_with=None, bad=False):
+            raw = json.dumps(payload_dict, separators=(",", ":"))
+            headers = {}
+            if sign_with:
+                sig = "deadbeef" if bad else hmac.new(sign_with.encode(), raw.encode(), hashlib.sha256).hexdigest()
+                headers["X-Poricroma-Signature"] = sig
+            return c.request(STORE_HOST, "POST", f"/api/payments/webhook/{route}",
+                             raw_body=raw, origin=False, extra=headers)
+
+        r = sandbox_payment("01655555555")
+        spay = r.json.get("payment", {})
+        check("sandbox payment initiated", r.status == 200 and bool(spay.get("id")),
+              f"status={r.status} body={r.raw[:250]}")
+        payload = {"status": "completed", "payment_id": spay.get("id"), "order_id": spay.get("order_id"),
+                   "amount": spay.get("amount"), "currency": "BDT",
+                   "transaction_id": "PHASE2SANDBOX1", "event_id": "phase2-event-sandbox-1"}
+        r = webhook("sandbox", payload, sign_with=WEBHOOK_SECRET)
+        check("sandbox webhook valid signature -> paid", r.json.get("payment", {}).get("status") == "paid"
+              and variant_stock() == 5, f"status={r.status} stock={variant_stock()} body={r.raw[:220]}")
+        r = webhook("sandbox", payload, sign_with=WEBHOOK_SECRET)
+        check("sandbox webhook duplicate event -> duplicate:true", r.json.get("duplicate") is True,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- live webhook: invalid signature, then valid ----
+        r = sandbox_payment("01566666666")
+        lpay = r.json.get("payment", {})
+        cfg = json.load(open(pay_cfg_path)); cfg["mode"] = "live"; json.dump(cfg, open(pay_cfg_path, "w"))
+        payload2 = {"status": "completed", "payment_id": lpay.get("id"), "order_id": lpay.get("order_id"),
+                    "amount": lpay.get("amount"), "currency": "BDT",
+                    "transaction_id": "PHASE2LIVE1", "event_id": "phase2-event-live-1"}
+        r = webhook("gateway", payload2, sign_with=WEBHOOK_SECRET, bad=True)
+        check("live webhook bad signature rejected (400)", r.status == 400 and
+              r.json.get("error_code") == "INVALID_SIGNATURE", f"status={r.status} body={r.raw[:200]}")
+        r = webhook("gateway", payload2, sign_with=WEBHOOK_SECRET)
+        check("live webhook valid signature -> paid", r.json.get("payment", {}).get("status") == "paid"
+              and variant_stock() == 4, f"status={r.status} stock={variant_stock()} body={r.raw[:220]}")
+
+        # ---- RBAC: manager with orders permission only ----
+        r = admin("POST", "/api/admin/users", {
+            "username": "manager@test.local", "password": MANAGER_PASS,
+            "role": "manager", "permissions": ["orders"]})
+        check("admin creates manager", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/login",
+                      {"username": "manager@test.local", "password": MANAGER_PASS})
+        m_cookie = Client.session_from(r); m_csrf = r.json.get("csrf_token")
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/change-password",
+                      {"current_password": MANAGER_PASS, "new_password": "Phase2ManagerNew123!"},
+                      cookie=m_cookie, csrf=m_csrf)
+        m_cookie = Client.session_from(r) or m_cookie; m_csrf = r.json.get("csrf_token", m_csrf)
+        check("manager forced password change", r.status == 200, f"status={r.status} body={r.raw[:160]}")
+        r = c.request(ADMIN_HOST, "GET", "/api/admin/users", cookie=m_cookie, csrf=m_csrf)
+        check("manager blocked from users (403)", r.status == 403, f"status={r.status}")
+        r = c.request(ADMIN_HOST, "GET", "/api/orders", cookie=m_cookie, csrf=m_csrf)
+        check("manager can list orders (200)", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:160]}")
+        r = c.request(ADMIN_HOST, "POST", "/api/settings", {"store_name": "Hacked"},
+                      cookie=m_cookie, csrf=m_csrf)
+        check("manager blocked from settings (403)", r.status == 403, f"status={r.status}")
+
+        # ---- backup redaction ----
+        r = admin("GET", "/api/backup")
+        leaked = [s for s in (WEBHOOK_SECRET, BOOTSTRAP_PASS, ADMIN_PASS, "bcrypt_sha256$") if s in r.raw]
+        check("backup contains no secrets/hashes", r.status == 200 and not leaked and '"orders"' in r.raw,
+              f"leaked={leaked} status={r.status}")
+
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except Exception:
+            proc.kill()
+        log.close()
+
+    passed = sum(1 for _, ok in RESULTS if ok)
+    print(f"\n{passed}/{len(RESULTS)} checks passed")
+    if passed == len(RESULTS):
+        shutil.rmtree(tmp, ignore_errors=True)
+        print("temp site cleaned up")
+        return 0
+    print(f"FAILED — temp site kept for debugging: {tmp}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
