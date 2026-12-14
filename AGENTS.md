@@ -76,18 +76,14 @@
   versioned zips build to `dist/`; smoke-tested from built zip.
 - ▶️ Next: **Phase 2** — verified backups/restore drill, server preflight
   (open_basedir/symlink tests), staging + money-flow test suite.
-- Preview publishing via **Cloudflare Pages** (see `docs/PUBLISHING.md`):
-  owner creates two Pages projects from this repo — storefront
-  (`bash scripts/build-pages-preview.sh storefront` → `dist-pages/storefront`,
-  custom domain `git.poricroma.store`) and admin (`… admin` →
-  `dist-pages/admin`, custom domain `git.admin.poricroma.store`).
-  Cloudflare auto-creates DNS/SSL (no IP, no manual A records, no cPanel).
-  Static preview only: build snapshots production public GET data; PHP
-  features (orders/payments/admin login) do not run in preview.
-  Storefront preview verified live by owner at https://git.poricroma.store
-  (Worker `git-poricroma-storefront`, Ready deployment). Admin preview
-  verified live by owner at https://git.admin.poricroma.store
-  (Worker `git-poricroma-admin`, Ready deployment).
+- Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
+  previews are live at https://git.poricroma.store and
+  https://git.admin.poricroma.store (display-only, no PHP backend).
+  Owner decided to convert them to **real separate cPanel preview installs**
+  (`~/git_sites/storefront` + `~/git_sites/admin`, own `.env`/DB/uploads,
+  production untouched) published from GitHub via FTP Actions workflow.
+  Step 1 (repo: workflow + guide) done; pending owner Step 2 (cPanel
+  subdomains/FTP/.env + GitHub secrets), then deploy test and DNS cutover.
 - One-time admin password reset: `scripts/reset-admin-password.php`
   (run once on production server via cPanel Terminal; CLI-only, generates
   the temporary password on-server, sets must-change, invalidates sessions).

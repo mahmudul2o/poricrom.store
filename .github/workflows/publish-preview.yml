@@ -1,0 +1,59 @@
+name: Publish preview websites (cPanel)
+
+# Publishes built packages from GitHub to the REAL preview installs on cPanel:
+#   storefront -> https://git.poricroma.store        (FTP dir: storefront/)
+#   admin      -> https://git.admin.poricroma.store  (FTP dir: admin/)
+# The FTP account must be rooted at ~/git_sites so it can never reach the
+# production folders (public_html / admin_site). Until the PREVIEW_FTP_*
+# secrets are set this workflow skips itself (no red builds).
+# Server-side .env / data/ / uploads/ are never deleted (dangerous-synchronize: false).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    env:
+      PREVIEW_FTP_SERVER: ${{ secrets.PREVIEW_FTP_SERVER }}
+      PREVIEW_FTP_USERNAME: ${{ secrets.PREVIEW_FTP_USERNAME }}
+      PREVIEW_FTP_PASSWORD: ${{ secrets.PREVIEW_FTP_PASSWORD }}
+    steps:
+      - name: Skip when FTP secrets are not configured yet
+        if: env.PREVIEW_FTP_USERNAME == ''
+        run: echo "::warning::PREVIEW_FTP_* secrets not set — see docs/PUBLISHING.md. Skipping preview publish."
+
+      - uses: actions/checkout@v4
+        if: env.PREVIEW_FTP_USERNAME != ''
+
+      - name: Build packages (sync + lint gates)
+        if: env.PREVIEW_FTP_USERNAME != ''
+        run: |
+          bash scripts/build-packages.sh preview
+          mkdir -p deploy/storefront deploy/admin
+          unzip -q dist/poricroma-storefront-preview.zip -d deploy/storefront
+          unzip -q dist/poricroma-admin-preview.zip -d deploy/admin
+
+      - name: Publish storefront to git.poricroma.store (cPanel git_sites/storefront)
+        if: env.PREVIEW_FTP_USERNAME != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.PREVIEW_FTP_SERVER }}
+          username: ${{ secrets.PREVIEW_FTP_USERNAME }}
+          password: ${{ secrets.PREVIEW_FTP_PASSWORD }}
+          local-dir: ./deploy/storefront/
+          remote-dir: ./storefront/
+          dangerous-synchronize: false
+
+      - name: Publish admin to git.admin.poricroma.store (cPanel git_sites/admin)
+        if: env.PREVIEW_FTP_USERNAME != ''
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.PREVIEW_FTP_SERVER }}
+          username: ${{ secrets.PREVIEW_FTP_USERNAME }}
+          password: ${{ secrets.PREVIEW_FTP_PASSWORD }}
+          local-dir: ./deploy/admin/
+          remote-dir: ./admin/
+          dangerous-synchronize: false
