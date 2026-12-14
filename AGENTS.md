@@ -76,7 +76,10 @@
   versioned zips build to `dist/`; smoke-tested from built zip.
 - ✅ Phase 2 (repo side) — `tests/run-tests.sh` 34/34 green; preflight /
   backup (VACUUM INTO + sha256 manifest) / restore-check scripts drilled
-  locally. Owner server drill pending (`docs/PHASE2-RUNBOOK.md`).
+  locally. Automation added: `scripts/server/install-automation.sh` +
+  `backup-cron.sh` (daily cron: backup → restore-check → prune → optional
+  rclone off-site) and nightly-tests GitHub workflow — verified locally;
+  owner runs installer once on server (`docs/PHASE2-RUNBOOK.md`).
 - ▶️ Next: **Phase 3** — private data relocation (`PORICROMA_PRIVATE_ROOT`),
   after owner runs the Phase 2 server preflight (open_basedir/symlink results).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker

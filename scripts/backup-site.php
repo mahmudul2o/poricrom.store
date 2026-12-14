@@ -47,7 +47,7 @@ function pcBakJsonCount($file) {
 }
 
 $root = rtrim(pcBakLocateRoot($argv[1] ?? ''), '/');
-$stamp = date('Ymd_His');
+$stamp = date('Ymd_His') . '-' . bin2hex(random_bytes(2)); // unique even for same-second reruns
 $destRoot = isset($argv[2]) && $argv[2] !== '' ? rtrim($argv[2], '/') : dirname($root) . '/poricroma-backups';
 $dest = $destRoot . '/' . $stamp;
 $tmp = $dest . '.tmp';

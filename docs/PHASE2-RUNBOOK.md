@@ -35,6 +35,23 @@ php restore-check.php ~/poricroma-backups/<timestamp> ~/restore-test
 ```
 Expect PASS + orders count matches manifest. Delete `~/restore-test` after.
 
+## Automation (recommended after first manual backup)
+One-time install, then backups run themselves daily at 03:17 server time:
+1. File Manager: upload `scripts/preflight.php`, `scripts/backup-site.php`,
+   `scripts/restore-check.php`, `scripts/server/backup-cron.sh`,
+   `scripts/server/install-automation.sh` into a new folder `~/poricroma-tools/`.
+2. Terminal: `bash ~/poricroma-tools/install-automation.sh`
+   — creates `backup.env`, installs the daily cron job, runs a test backup.
+3. Optional off-server copy: install/configure rclone once
+   (`rclone config`), then set in `~/poricroma-tools/backup.env`:
+   `BACKUP_RCLONE_REMOTE=remote:poricroma-backups`
+   The daily job then uploads each verified backup automatically and
+   would fail loudly (non-zero exit + log) if rclone is missing/broken.
+4. Logs: `~/poricroma-backups/logs/backup.log` (restore-check PASS lines).
+   Retention: timestamped backups older than 14 days are pruned automatically.
+Plus: GitHub repo `.github/workflows/nightly-tests.yml` runs the full test
+suite daily (no server secrets needed).
+
 ## 5. Staging
 The real preview installs (`demo.poricroma.store` / `admindemo.poricroma.store`)
 are the staging/UAT target once their GitHub deploy is fixed (see
