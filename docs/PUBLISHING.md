@@ -3,7 +3,7 @@
 Goal: every push to `main` on GitHub publishes a **real PHP preview install**:
 
 - Storefront preview: **https://demo.poricroma.store** → `~/git_sites/storefront`
-- Admin preview: **https://admin.demo.poricroma.store** → `~/git_sites/admin`
+- Admin preview: **https://admindemo.poricroma.store** → `~/git_sites/admin`
 
 These have their own `.env`, `data/` (database) and `uploads/` — completely
 separate from production (`public_html`, admin site root). The FTP account is
@@ -27,7 +27,7 @@ Replace `CPUSER` with your real cPanel username.
    | Subdomain | Document root |
    |---|---|
    | `demo.poricroma.store` | `/home/CPUSER/git_sites/storefront` |
-   | `admin.demo.poricroma.store` | `/home/CPUSER/git_sites/admin` |
+   | `admindemo.poricroma.store` | `/home/CPUSER/git_sites/admin` |
 
 2. **FTP account** (cPanel → FTP Accounts → Add FTP account):
    - Login: `gitdeploy@poricroma.store`, strong password (save it)
@@ -46,8 +46,8 @@ Replace `CPUSER` with your real cPanel username.
    `~/git_sites/storefront/.env`
    ```ini
    PORICROMA_PUBLIC_BASE_URL=https://demo.poricroma.store
-   PORICROMA_ADMIN_HOST=admin.demo.poricroma.store
-   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admin.demo.poricroma.store
+   PORICROMA_ADMIN_HOST=admindemo.poricroma.store
+   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admindemo.poricroma.store
    PORICROMA_BOOTSTRAP_ADMIN_USERNAME=admin@poricroma.store
    PORICROMA_BOOTSTRAP_ADMIN_PASSWORD=PUT_A_STRONG_PASSWORD_HERE
    ```
@@ -55,9 +55,9 @@ Replace `CPUSER` with your real cPanel username.
    `~/git_sites/admin/.env`
    ```ini
    PORICROMA_STOREFRONT_ROOT=/home/CPUSER/git_sites/storefront
-   PORICROMA_ADMIN_HOST=admin.demo.poricroma.store
+   PORICROMA_ADMIN_HOST=admindemo.poricroma.store
    PORICROMA_PUBLIC_BASE_URL=https://demo.poricroma.store
-   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admin.demo.poricroma.store
+   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admindemo.poricroma.store
    ```
 
 ## Step 3 — First deploy + verify (owner)

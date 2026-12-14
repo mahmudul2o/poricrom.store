@@ -79,7 +79,7 @@
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +
-  **https://admin.demo.poricroma.store** (`~/git_sites/storefront` +
+  **https://admindemo.poricroma.store** (`~/git_sites/storefront` +
   `~/git_sites/admin`, own `.env`/DB/uploads, production untouched),
   published from GitHub via FTP Actions workflow. Step 1 (repo) done;
   owner created the demo subdomains + Cloudflare DNS — pending FTP
