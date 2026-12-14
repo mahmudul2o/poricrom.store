@@ -84,5 +84,7 @@
   Cloudflare auto-creates DNS/SSL (no IP, no manual A records, no cPanel).
   Static preview only: build snapshots production public GET data; PHP
   features (orders/payments/admin login) do not run in preview.
+  Storefront preview verified live by owner at https://git.poricroma.store
+  (Worker `git-poricroma-storefront`, Ready deployment). Admin preview pending.
 - Owner: Mahmudul Hasan (GitHub accounts: `tylerdurden-git` primary repo /
   Cloudflare test, `mahmudul2o` backup repo). Update this section per phase.
