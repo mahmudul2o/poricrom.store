@@ -88,5 +88,8 @@
   (Worker `git-poricroma-storefront`, Ready deployment). Admin preview
   verified live by owner at https://git.admin.poricroma.store
   (Worker `git-poricroma-admin`, Ready deployment).
+- One-time admin password reset: `scripts/reset-admin-password.php`
+  (run once on production server via cPanel Terminal; CLI-only, generates
+  the temporary password on-server, sets must-change, invalidates sessions).
 - Owner: Mahmudul Hasan (GitHub accounts: `tylerdurden-git` primary repo /
   Cloudflare test, `mahmudul2o` backup repo). Update this section per phase.
