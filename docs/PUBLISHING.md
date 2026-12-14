@@ -2,15 +2,16 @@
 
 Goal: every push to `main` on GitHub publishes a **real PHP preview install**:
 
-- Storefront preview: **https://git.poricroma.store** → `~/git_sites/storefront`
-- Admin preview: **https://git.admin.poricroma.store** → `~/git_sites/admin`
+- Storefront preview: **https://demo.poricroma.store** → `~/git_sites/storefront`
+- Admin preview: **https://admin.demo.poricroma.store** → `~/git_sites/admin`
 
 These have their own `.env`, `data/` (database) and `uploads/` — completely
 separate from production (`public_html`, admin site root). The FTP account is
 rooted at `~/git_sites` only, so the GitHub workflow **cannot** touch production.
 
-> Current state: the `git.*` domains temporarily serve static Cloudflare Worker
-> previews (display-only, no backend). Step 4 below switches them to cPanel.
+> Current state: the old `git.*` domains serve static Cloudflare Worker
+> previews (display-only, no backend) and are superseded by the real
+> `demo.*` preview installs below. The Worker previews can be retired anytime.
 
 ## Step 1 — Repo side ✅ DONE
 `.github/workflows/publish-preview.yml`: on push to `main` it runs
@@ -25,8 +26,8 @@ Replace `CPUSER` with your real cPanel username.
 
    | Subdomain | Document root |
    |---|---|
-   | `git.poricroma.store` | `/home/CPUSER/git_sites/storefront` |
-   | `git.admin.poricroma.store` | `/home/CPUSER/git_sites/admin` |
+   | `demo.poricroma.store` | `/home/CPUSER/git_sites/storefront` |
+   | `admin.demo.poricroma.store` | `/home/CPUSER/git_sites/admin` |
 
 2. **FTP account** (cPanel → FTP Accounts → Add FTP account):
    - Login: `gitdeploy@poricroma.store`, strong password (save it)
@@ -44,9 +45,9 @@ Replace `CPUSER` with your real cPanel username.
 
    `~/git_sites/storefront/.env`
    ```ini
-   PORICROMA_PUBLIC_BASE_URL=https://git.poricroma.store
-   PORICROMA_ADMIN_HOST=git.admin.poricroma.store
-   PORICROMA_ALLOWED_HOSTS=git.poricroma.store,git.admin.poricroma.store
+   PORICROMA_PUBLIC_BASE_URL=https://demo.poricroma.store
+   PORICROMA_ADMIN_HOST=admin.demo.poricroma.store
+   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admin.demo.poricroma.store
    PORICROMA_BOOTSTRAP_ADMIN_USERNAME=admin@poricroma.store
    PORICROMA_BOOTSTRAP_ADMIN_PASSWORD=PUT_A_STRONG_PASSWORD_HERE
    ```
@@ -54,29 +55,28 @@ Replace `CPUSER` with your real cPanel username.
    `~/git_sites/admin/.env`
    ```ini
    PORICROMA_STOREFRONT_ROOT=/home/CPUSER/git_sites/storefront
-   PORICROMA_ADMIN_HOST=git.admin.poricroma.store
-   PORICROMA_PUBLIC_BASE_URL=https://git.poricroma.store
-   PORICROMA_ALLOWED_HOSTS=git.poricroma.store,git.admin.poricroma.store
+   PORICROMA_ADMIN_HOST=admin.demo.poricroma.store
+   PORICROMA_PUBLIC_BASE_URL=https://demo.poricroma.store
+   PORICROMA_ALLOWED_HOSTS=demo.poricroma.store,admin.demo.poricroma.store
    ```
 
 ## Step 3 — First deploy + verify (owner)
 1. GitHub → Actions → **Publish preview websites (cPanel)** → Run workflow.
-2. Sign in at the preview admin (after Step 4 DNS) with `admin@poricroma.store`
+2. Sign in at the preview admin with `admin@poricroma.store`
    + bootstrap password → change it → delete the two `PORICROMA_BOOTSTRAP_*`
    lines from the preview storefront `.env`.
    (Locked out later? Use `scripts/reset-admin-password.php` in the preview root.)
 3. Test: add a product, place a test COD order on the preview storefront,
    confirm it appears **only** in preview admin.
 
-## Step 4 — DNS cutover from Cloudflare Workers to cPanel
-1. In both Worker projects (`git-poricroma-storefront`, `git-poricroma-admin`):
-   **Settings → Domains & Routes** → remove the custom domain. (Retires static previews.)
-2. Cloudflare → DNS: add A records **`git`** and **`git.admin`** → your server IP
-   (same origin IP as the existing `@` record), TTL Auto, **DNS only (grey)** first.
-3. cPanel → AutoSSL for both subdomains; verify HTTPS + admin login.
+## Step 4 — DNS + SSL verification for the demo domains
+1. Cloudflare → DNS: records `demo` and `admin.demo` must point to your server
+   IP (same origin IP as the existing `@` record). Keep them **DNS only (grey)**
+   until certificates are installed — AutoSSL validates more reliably direct.
+2. cPanel → SSL/TLS Status → select both demo domains → **Run AutoSSL**.
+3. Verify https://demo.poricroma.store and the admin login over HTTPS.
 4. Optional later: switch records to Proxied (orange) + SSL Full (strict).
    Grey/DNS-only works permanently too and avoids cache/WAF surprises on admin.
-   Rollback: delete the A records, re-add Worker custom domains.
 
 ## Notes
 - Preview starts **empty** (fresh DB). Optional seeding later: public catalogue

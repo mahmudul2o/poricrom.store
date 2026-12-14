@@ -77,13 +77,13 @@
 - ▶️ Next: **Phase 2** — verified backups/restore drill, server preflight
   (open_basedir/symlink tests), staging + money-flow test suite.
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
-  previews are live at https://git.poricroma.store and
-  https://git.admin.poricroma.store (display-only, no PHP backend).
-  Owner decided to convert them to **real separate cPanel preview installs**
-  (`~/git_sites/storefront` + `~/git_sites/admin`, own `.env`/DB/uploads,
-  production untouched) published from GitHub via FTP Actions workflow.
-  Step 1 (repo: workflow + guide) done; pending owner Step 2 (cPanel
-  subdomains/FTP/.env + GitHub secrets), then deploy test and DNS cutover.
+  previews at `git.*` are display-only/superseded. Real separate cPanel
+  preview installs use **https://demo.poricroma.store** +
+  **https://admin.demo.poricroma.store** (`~/git_sites/storefront` +
+  `~/git_sites/admin`, own `.env`/DB/uploads, production untouched),
+  published from GitHub via FTP Actions workflow. Step 1 (repo) done;
+  owner created the demo subdomains + Cloudflare DNS — pending FTP
+  account, GitHub secrets, preview `.env` files, first deploy + AutoSSL.
 - One-time admin password reset: `scripts/reset-admin-password.php`
   (run once on production server via cPanel Terminal; CLI-only, generates
   the temporary password on-server, sets must-change, invalidates sessions).
