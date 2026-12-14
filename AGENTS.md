@@ -85,6 +85,8 @@
   Static preview only: build snapshots production public GET data; PHP
   features (orders/payments/admin login) do not run in preview.
   Storefront preview verified live by owner at https://git.poricroma.store
-  (Worker `git-poricroma-storefront`, Ready deployment). Admin preview pending.
+  (Worker `git-poricroma-storefront`, Ready deployment). Admin preview
+  verified live by owner at https://git.admin.poricroma.store
+  (Worker `git-poricroma-admin`, Ready deployment).
 - Owner: Mahmudul Hasan (GitHub accounts: `tylerdurden-git` primary repo /
   Cloudflare test, `mahmudul2o` backup repo). Update this section per phase.
