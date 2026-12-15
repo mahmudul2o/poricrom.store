@@ -132,6 +132,13 @@ performance and growth features added on top.
 
 ## Phase 5 — Simplified schema design (relocation Phase 3 + Priority 3 data)
 *Effort: 1–2 days, design only. Depends on: Phase 2 inventory.*
+- Status: DONE (design only, no production code changed) — `docs/SCHEMA-V2.md`
+  (decisions: keep text IDs; money = REAL BDT 2dp, poisha rejected for v2;
+  timestamps ISO8601 UTC; FK on; `schema_version` replaces ALTER-tries) and
+  `schema/schema-v2.sql` (25 tables + `customers` view, validated in SQLite:
+  FK enforced, view works). Old→new mapping covers every JSON blob
+  (variants/gallery/items/timeline/specs/settings/coupons) + image-ref
+  rewriting rules + Phase 6 order (settings → catalog → orders → analytics).
 Target: one `poricroma.db`, `foreign_keys=ON`, schema-version table (proper
 migrations replacing try/catch ALTERs), indexes on slug/brand/phone/status/dates,
 existing text IDs/slugs preserved (no URL breakage).

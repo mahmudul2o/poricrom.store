@@ -93,7 +93,12 @@
   (API + Catalog-tab UI), `seed-media.php` drilled (77 files). Suite green
   both layouts (47/47 + 48/48; thumbs path needs GD — absent locally).
   Server deploy/seed/UAT pending owner (`docs/PHASE4-RUNBOOK.md`).
-- ▶️ Next: **Phase 5** — simplified single-database schema design.
+- ✅ Phase 5 (design) — `docs/SCHEMA-V2.md` + `schema/schema-v2.sql`
+  (25 tables + customers view, SQLite-validated): text IDs kept, money =
+  REAL BDT 2dp, timestamps ISO8601 UTC, full old→new JSON-blob mapping +
+  image-ref rewriting rules. No production code changed.
+- ▶️ Next: **Phase 6** — DB migration script + shadow run (repository layer
+  behind flags, domain order settings → catalog → orders → analytics).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +
