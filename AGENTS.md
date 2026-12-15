@@ -80,8 +80,13 @@
   `backup-cron.sh` (daily cron: backup → restore-check → prune → optional
   rclone off-site) and nightly-tests GitHub workflow — verified locally;
   owner runs installer once on server (`docs/PHASE2-RUNBOOK.md`).
-- ▶️ Next: **Phase 3** — private data relocation (`PORICROMA_PRIVATE_ROOT`),
-  after owner runs the Phase 2 server preflight (open_basedir/symlink results).
+- ✅ Phase 3 (repo side) — API honors `PORICROMA_PRIVATE_ROOT`
+  (`database/` + `media/`, legacy fallback); `migrate-to-private.php`
+  drilled PASS; suite green in both layouts (36/36 + 37/37); Phase 2 scripts
+  honor private root. Production flip pending owner (`docs/PHASE3-RUNBOOK.md`:
+  backup → copy → symlink uploads → env line → UAT, 48h soak).
+- ▶️ Next: **Phase 4** — media organisation (`media/products|branding|avatars`,
+  thumbnails, orphan report), after Phase 3 production flip/UAT.
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +

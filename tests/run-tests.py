@@ -77,7 +77,7 @@ class Client:
         self.port = port
 
     def request(self, host, method, path, body=None, cookie=None, csrf=None,
-                origin=True, extra=None, raw_body=None):
+                origin=True, extra=None, raw_body=None, raw_bytes=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
         headers = {"Host": host}
         if origin:
@@ -87,7 +87,9 @@ class Client:
         if csrf:
             headers["X-CSRF-Token"] = csrf
         data = None
-        if raw_body is not None:
+        if raw_bytes is not None:
+            data = raw_bytes
+        elif raw_body is not None:
             data = raw_body.encode()
             headers["Content-Type"] = "application/json"
         elif body is not None:
@@ -130,6 +132,9 @@ def order_payload(phone, qty, coupon=None, method="Cash on Delivery"):
     return p
 
 
+PRIVATE_MODE = "--private" in sys.argv
+
+
 def main():
     subprocess.run(["bash", "scripts/sync-sources.sh"], cwd=ROOT, check=True,
                    stdout=subprocess.DEVNULL)
@@ -146,15 +151,33 @@ def main():
                 if name not in keep:
                     p = os.path.join(dd, name)
                     shutil.rmtree(p) if os.path.isdir(p) else os.unlink(p)
+    private_root = os.path.join(tmp, "poricroma_private")
+    env_lines = [
+        "PORICROMA_PUBLIC_BASE_URL=https://poricroma.store",
+        "PORICROMA_ADMIN_HOST=admin.poricroma.store",
+        "PORICROMA_ALLOWED_HOSTS=poricroma.store,admin.poricroma.store,localhost,127.0.0.1",
+        f"PORICROMA_BOOTSTRAP_ADMIN_USERNAME={BOOTSTRAP_USER}",
+        f"PORICROMA_BOOTSTRAP_ADMIN_PASSWORD={BOOTSTRAP_PASS}",
+    ]
+    if PRIVATE_MODE:
+        # simulate migrated layout: database+media under private root, uploads symlinked
+        os.makedirs(os.path.join(private_root, "database"), exist_ok=True)
+        os.makedirs(os.path.join(private_root, "media"), exist_ok=True)
+        src_addr = os.path.join(site, "data", "bangladesh-addresses.json")
+        if os.path.exists(src_addr):
+            shutil.copy2(src_addr, os.path.join(private_root, "database", "bangladesh-addresses.json"))
+        for name in os.listdir(os.path.join(site, "data")):
+            if name != ".htaccess":
+                p = os.path.join(site, "data", name)
+                shutil.rmtree(p) if os.path.isdir(p) else os.unlink(p)
+        up = os.path.join(site, "uploads")
+        shutil.rmtree(up, ignore_errors=True)
+        os.symlink(os.path.join(private_root, "media"), up)
+        env_lines.append(f"PORICROMA_PRIVATE_ROOT={private_root}")
     with open(os.path.join(site, ".env"), "w") as f:
-        f.write(
-            "PORICROMA_PUBLIC_BASE_URL=https://poricroma.store\n"
-            "PORICROMA_ADMIN_HOST=admin.poricroma.store\n"
-            "PORICROMA_ALLOWED_HOSTS=poricroma.store,admin.poricroma.store,localhost,127.0.0.1\n"
-            f"PORICROMA_BOOTSTRAP_ADMIN_USERNAME={BOOTSTRAP_USER}\n"
-            f"PORICROMA_BOOTSTRAP_ADMIN_PASSWORD={BOOTSTRAP_PASS}\n"
-        )
-    pay_cfg_path = os.path.join(site, "data", "payment_settings.json")
+        f.write("\n".join(env_lines) + "\n")
+    pay_cfg_path = os.path.join(private_root, "database", "payment_settings.json") if PRIVATE_MODE \
+        else os.path.join(site, "data", "payment_settings.json")
     with open(pay_cfg_path, "w") as f:
         json.dump({
             "mode": "sandbox",
@@ -244,6 +267,31 @@ def main():
         pub_watch = next((w for w in r_pub.json.get("watches", []) if w.get("id") == "test-watch-1"), None)
         check("public catalog hides costPrice", bool(pub_watch) and "costPrice" not in pub_watch
               and pub_watch.get("price") == 5000, f"pub={pub_watch}")
+
+        # ---- upload lands in (private) media and is publicly served ----
+        with open(os.path.join(ROOT, "poricroma-storefront", "watches", "images", "watch-classic.jpg"), "rb") as fh:
+            png = fh.read()  # real JPEG fixture (bytes variable kept generic)
+        boundary = "----phase2boundary1234"
+        multipart = (
+            f"--{boundary}\r\n"
+            'Content-Disposition: form-data; name="file"; filename="phase2-test.jpg"\r\n'
+            "Content-Type: image/jpeg\r\n\r\n"
+        ).encode() + png + f"\r\n--{boundary}--\r\n".encode()
+        r = c.request(ADMIN_HOST, "POST", "/api/upload", raw_bytes=multipart,
+                      cookie=cookie, csrf=csrf,
+                      extra={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        up_path = r.json.get("path", "")
+        media_dir = os.path.join(private_root, "media") if PRIVATE_MODE else os.path.join(site, "uploads")
+        stored = os.path.join(media_dir, os.path.basename(up_path)) if up_path else ""
+        check("admin upload saved to media root", r.status == 200 and bool(up_path)
+              and os.path.isfile(stored), f"status={r.status} path={up_path} body={r.raw[:200]}")
+        r = c.request(STORE_HOST, "GET", up_path) if up_path else None
+        check("uploaded image served publicly", bool(r) and r.status == 200 and len(r.raw) > 0,
+              f"status={r.status if r else 'n/a'}")
+        if PRIVATE_MODE:
+            r = c.request(STORE_HOST, "GET", "/api/addresses")
+            check("addresses served from private database dir", r.status == 200
+                  and "divisions" in r.json, f"status={r.status} body={r.raw[:150]}")
 
         # ---- COD order + coupon + delivery ----
         cod_body = order_payload("01711111111", 1, coupon="TEST200")

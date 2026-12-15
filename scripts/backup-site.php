@@ -47,6 +47,20 @@ function pcBakJsonCount($file) {
 }
 
 $root = rtrim(pcBakLocateRoot($argv[1] ?? ''), '/');
+// Phase 3: honor PORICROMA_PRIVATE_ROOT (env or site .env) for data/media sources.
+$privateRoot = rtrim((string)(getenv('PORICROMA_PRIVATE_ROOT') ?: ''), '/');
+if ($privateRoot === '' && is_file($root . '/.env')) {
+    foreach (file($root . '/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $line = trim($line);
+        if (strpos($line, 'PORICROMA_PRIVATE_ROOT=') === 0) {
+            $privateRoot = rtrim(trim(substr($line, strlen('PORICROMA_PRIVATE_ROOT=')), " \t\"'"), '/');
+            break;
+        }
+    }
+}
+if ($privateRoot === '' || $privateRoot[0] !== '/') $privateRoot = '';
+$srcDataDir = $privateRoot !== '' ? $privateRoot . '/database' : $root . '/data';
+$srcUploadDir = $privateRoot !== '' ? $privateRoot . '/media' : $root . '/uploads';
 $stamp = date('Ymd_His') . '-' . bin2hex(random_bytes(2)); // unique even for same-second reruns
 $destRoot = isset($argv[2]) && $argv[2] !== '' ? rtrim($argv[2], '/') : dirname($root) . '/poricroma-backups';
 $dest = $destRoot . '/' . $stamp;
@@ -56,13 +70,15 @@ if (is_dir($tmp)) { fwrite(STDERR, "Temp dest exists: $tmp\n"); exit(1); }
 @mkdir($tmp . '/files/uploads', 0750, true);
 
 $warnings = [];
-// data/ (excluding live DB files — replaced below by a consistent snapshot)
-pcBakCopyTree($root . '/data', $tmp . '/files/data', true);
-pcBakCopyTree($root . '/uploads', $tmp . '/files/uploads', false);
+// data/ + uploads/ (excluding live DB files — replaced below by a consistent snapshot)
+// Sources honor Phase 3 private root: <private>/database + <private>/media.
+pcBakCopyTree($srcDataDir, $tmp . '/files/data', true);
+pcBakCopyTree($srcUploadDir, $tmp . '/files/uploads', false);
+if ($privateRoot !== '' && !is_dir($srcDataDir)) $warnings[] = "Private data dir missing: $srcDataDir";
 if (is_file($root . '/.env')) @copy($root . '/.env', $tmp . '/files/.env');
 
 // consistent SQLite snapshot via VACUUM INTO (safe while live)
-$dbFile = $root . '/data/orders.db';
+$dbFile = $srcDataDir . '/orders.db';
 $targetDb = $tmp . '/files/data/orders.db';
 if (is_file($dbFile)) {
     $done = false;

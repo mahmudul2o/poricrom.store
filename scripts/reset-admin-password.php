@@ -71,14 +71,24 @@ foreach ($candidates as $c) {
 }
 if ($root === null) $root = $envRoot !== '' ? rtrim($envRoot, '/') : __DIR__;
 // .env in that root may point at the real storefront (admin site layout)
+$privateRoot = rtrim((string)(getenv('PORICROMA_PRIVATE_ROOT') ?: ''), '/');
 $dotenv = $root . '/.env';
 if (is_file($dotenv)) {
     $e = pcResetReadEnv($dotenv);
+    if ($privateRoot === '' && !empty($e['PORICROMA_PRIVATE_ROOT'])) {
+        $privateRoot = rtrim((string)$e['PORICROMA_PRIVATE_ROOT'], '/');
+    }
     if (!empty($e['PORICROMA_STOREFRONT_ROOT']) && is_dir($e['PORICROMA_STOREFRONT_ROOT'])) {
         $root = rtrim($e['PORICROMA_STOREFRONT_ROOT'], '/');
     }
 }
-$dataDir = $root . '/data';
+if ($privateRoot === '' && is_file($root . '/.env')) {
+    $e2 = pcResetReadEnv($root . '/.env');
+    if (!empty($e2['PORICROMA_PRIVATE_ROOT'])) $privateRoot = rtrim((string)$e2['PORICROMA_PRIVATE_ROOT'], '/');
+}
+if ($privateRoot === '' || $privateRoot[0] !== '/') $privateRoot = '';
+// Phase 3: users live in <private>/database after the flip, else legacy data/.
+$dataDir = $privateRoot !== '' ? $privateRoot . '/database' : $root . '/data';
 if (!is_dir($dataDir)) { fwrite(STDERR, "Data dir not found: $dataDir (run from the site root or set PORICROMA_STOREFRONT_ROOT)\n"); exit(1); }
 
 $updatedDb = false; $updatedJson = false; $created = true;

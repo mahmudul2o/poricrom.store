@@ -91,6 +91,15 @@ performance and growth features added on top.
 
 ## Phase 3 — Private data relocation (relocation Phase 1)
 *Effort: 1 day + 48h soak. Depends on: Phase 2.*
+- Status: repo side DONE — canonical API honors `PORICROMA_PRIVATE_ROOT`
+  (`<root>/database` + `<root>/media`, legacy fallback when unset; upload
+  resolver + backup manifest use media root); `scripts/migrate-to-private.php`
+  (dry-run/apply, copy+sha256 verify, refuse-overwrite, VACUUM INTO snapshot)
+  drilled locally PASS; full suite green in BOTH layouts (36/36 legacy,
+  37/37 private incl. upload-to-media + addresses-from-private); Phase 2
+  scripts (preflight/backup/reset/cron) honor the private root.
+  Production flip (copy → symlink uploads → env line → UAT) is owner-run
+  per `docs/PHASE3-RUNBOOK.md` after a Phase 2 backup; rollback = unset env.
 - Code: `PORICROMA_PRIVATE_ROOT` env in both `.env` files; `$dataDir` →
   `<root>/database`, `$uploadDir` → `<root>/media`, legacy fallback when unset;
   `pcResolveUploadFile()` uses media root. (Both API copies via Phase 1 sync.)

@@ -73,9 +73,21 @@ $storefrontRoot = rtrim((string)(getenv('PORICROMA_STOREFRONT_ROOT') ?: ''), '/'
 if ($storefrontRoot === '' || !is_dir($storefrontRoot)) $storefrontRoot = $projectRoot;
 $GLOBALS['pcStorefrontRoot'] = $storefrontRoot;
 $baseDir = $storefrontRoot;
-$dataDir = $baseDir . '/data';
+// Phase 3: optional private data root outside every web root.
+// PORICROMA_PRIVATE_ROOT=/home/CPUSER/poricroma_private
+//   -> database in <root>/database, uploaded media in <root>/media.
+// Unset/invalid (relative) values fall back to the legacy in-tree data/+uploads/.
+$privateRoot = rtrim((string)(getenv('PORICROMA_PRIVATE_ROOT') ?: ''), '/');
+if ($privateRoot === '' || $privateRoot[0] !== '/') $privateRoot = '';
+$GLOBALS['pcPrivateRoot'] = $privateRoot;
+if ($privateRoot !== '') {
+    $dataDir = $privateRoot . '/database';
+    $uploadDir = $privateRoot . '/media';
+} else {
+    $dataDir = $baseDir . '/data';
+    $uploadDir = $baseDir . '/uploads';
+}
 $dbFile = $dataDir . '/orders.db';
-$uploadDir = $baseDir . '/uploads';
 
 if (!is_dir($dataDir)) @mkdir($dataDir, 0750, true);
 if (!is_dir($uploadDir)) @mkdir($uploadDir, 0755, true);
@@ -209,6 +221,22 @@ function pcRollbackTransaction($pdo) {
 
 function pcStorefrontRoot() {
     return $GLOBALS['pcStorefrontRoot'] ?? dirname(__DIR__);
+}
+
+function pcPrivateRoot() {
+    return (string)($GLOBALS['pcPrivateRoot'] ?? '');
+}
+
+function pcMediaRoot() {
+    if (!empty($GLOBALS['uploadDir'])) return (string)$GLOBALS['uploadDir'];
+    $privateRoot = pcPrivateRoot();
+    return $privateRoot !== '' ? $privateRoot . '/media' : pcStorefrontRoot() . '/uploads';
+}
+
+function pcDataRoot() {
+    if (!empty($GLOBALS['dataDir'])) return (string)$GLOBALS['dataDir'];
+    $privateRoot = pcPrivateRoot();
+    return $privateRoot !== '' ? $privateRoot . '/database' : pcStorefrontRoot() . '/data';
 }
 
 function pcAdminHostName() {
@@ -4004,7 +4032,7 @@ function pcResolveUploadFile($baseDir, $relUrl) {
     if (strpos($text, '/uploads/') !== 0) return '';
     $name = substr($text, strlen('/uploads/'));
     if ($name === '' || strpos($name, '/') !== false || strpos($name, '\\') !== false || strpos($name, '..') !== false) return '';
-    $path = rtrim((string)$baseDir, '/') . '/uploads/' . $name;
+    $path = rtrim(pcMediaRoot(), '/') . '/' . $name;
     return is_file($path) ? $path : '';
 }
 
@@ -10033,7 +10061,7 @@ if ($path === '/api/backup') {
         foreach ($iterator as $file) {
             if (!$file->isFile()) continue;
             $uploadsManifest[] = [
-                'path' => str_replace('\\', '/', substr($file->getPathname(), strlen($baseDir) + 1)),
+                'path' => 'uploads/' . str_replace('\\', '/', substr($file->getPathname(), strlen(rtrim($uploadDir, '/')) + 1)),
                 'size' => $file->getSize(),
                 'sha256' => hash_file('sha256', $file->getPathname())
             ];

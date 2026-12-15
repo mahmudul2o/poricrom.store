@@ -34,10 +34,24 @@ function pcPreJsonCount($file) {
 }
 
 $root = pcPreLocateRoot($argv[1] ?? '');
-$dataDir = $root . '/data';
-$uploadDir = $root . '/uploads';
+// Phase 3: honor PORICROMA_PRIVATE_ROOT (env or site .env)
+$privateRoot = rtrim((string)(getenv('PORICROMA_PRIVATE_ROOT') ?: ''), '/');
+if ($privateRoot === '' && is_file($root . '/.env')) {
+    foreach (file($root . '/.env', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $line = trim($line);
+        if (strpos($line, 'PORICROMA_PRIVATE_ROOT=') === 0) {
+            $privateRoot = rtrim(trim(substr($line, strlen('PORICROMA_PRIVATE_ROOT=')), " \t\"'"), '/');
+            break;
+        }
+    }
+}
+if ($privateRoot === '' || $privateRoot[0] !== '/') $privateRoot = '';
+$dataDir = $privateRoot !== '' ? $privateRoot . '/database' : $root . '/data';
+$uploadDir = $privateRoot !== '' ? $privateRoot . '/media' : $root . '/uploads';
 echo "== Poricroma preflight ==\n";
 echo "site root: $root\n";
+echo "data mode: " . ($privateRoot !== '' ? "private ($privateRoot)" : 'legacy in-tree') . "\n";
+echo "data dir: $dataDir\nuploads dir: $uploadDir\n";
 echo "PHP: " . PHP_VERSION . "\n";
 echo "PDO sqlite driver: " . (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true) ? 'yes' : 'NO (JSON fallback mode)') . "\n";
 echo "open_basedir: " . (ini_get('open_basedir') ?: '(none)') . "\n";
