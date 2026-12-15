@@ -7,9 +7,11 @@
 
 ## Owner preferences (always follow)
 
-1. **Never lose code.** After every meaningful change: run the build gates,
-   `git add -A`, commit with a clear message, and `git push` to GitHub
-   (`origin main`). Never leave finished work unpushed/local-only.
+1. **Never lose code — always upload to BOTH GitHub accounts.** After every
+   meaningful change: run the build gates, `git add -A`, commit with a clear
+   message, then push to **both** remotes: `git push origin main` (tylerdurden-git)
+   AND `git push old main` (mahmudul2o). Never push to only one account, and
+   never leave finished work unpushed/local-only.
 2. **Work phase by phase.** One phase from `PLAN.md` at a time; verify it
    (build/tests/UAT) before starting the next. Report evidence: commit hash,
    test/build output, zip names — not just claims.
@@ -28,9 +30,9 @@
 ## GitHub (source of safety)
 
 - Primary repo: https://github.com/tylerdurden-git/poricroma.store
-  (`origin`, branch `main`). Backup remote `old`:
-  https://github.com/mahmudul2o/poricrom.store — keep both pushed after
-  every commit until tyler/Cloudflare is proven, then `old` is archive-only.
+  (`origin`, branch `main`). Second account repo (always keep in sync,
+  permanent owner rule): https://github.com/mahmudul2o/poricrom.store
+  (remote `old`). **Every commit is pushed to BOTH remotes, always.**
 - On the owner's PC, push works via SSH aliases: `github-tyler`
   (key `~/.ssh/poricroma_tyler`, account tylerdurden-git — primary) and
   `github-poricroma` (key `~/.ssh/poricroma_github`, account mahmudul2o — backup).
