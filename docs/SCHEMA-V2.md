@@ -35,7 +35,7 @@ Internal (retained/renamed): `payment_drafts`, `consent_records`, `stock_alerts`
 |---|---|---|
 | `watches` | `products` + `product_variants` + `product_images` + `product_categories` | See blob mapping below |
 | `orders` | `orders` + `order_items` + `order_events` | Header columns renamed (`customer→customer_name`, `placed_at` kept); `items_json/timeline_json/tracking_history_json` exploded |
-| `payments` | `payments` + `payment_events` | `timeline_json` → events; unique partial index on personal `trx_id` (app already checks duplicates) |
+| `payments` | `payments` + `payment_events` | `timeline_json` → events; unique partial index on personal `trx_id` (app already checks duplicates); `order_id` intentionally FK-free because draft payments are created before their order row (learned in Phase 6 tests) |
 | `store_settings` | `settings` (same keys) | `categories_config` key retired after `categories` table cutover; `*_initialized` keys dropped (schema_version replaces) |
 | `admin_audit` | `audit_log` | `timestamp→created_at`, `detail_json` kept |
 | `order_inventory` | `inventory_ledger` | `items_json` kept transitionally; stock movements derived in Phase 6 step 2 |

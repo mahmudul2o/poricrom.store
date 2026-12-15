@@ -133,6 +133,7 @@ def order_payload(phone, qty, coupon=None, method="Cash on Delivery"):
 
 
 PRIVATE_MODE = "--private" in sys.argv
+V2_MODE = "--v2" in sys.argv
 
 
 def main():
@@ -189,8 +190,16 @@ def main():
 
     port = free_port()
     log = open(os.path.join(tmp, "server.log"), "w")
-    proc = subprocess.Popen(["php", "-S", f"127.0.0.1:{port}", "-t", site],
-                            cwd=site, stdout=log, stderr=subprocess.STDOUT)
+    php_ext_args = []
+    # Optional locally-extracted extensions (dev machines without php-sqlite/php-gd packages)
+    ext_dir = os.path.join("/tmp/opencode/php-ext/extracted/usr/lib/php/20250925")
+    for ext in ("pdo_sqlite.so", "sqlite3.so", "gd.so"):
+        p = os.path.join(ext_dir, ext)
+        if os.path.isfile(p):
+            php_ext_args += ["-d", f"extension={p}"]
+    php_args = ["php"] + php_ext_args
+    php_args += ["-S", f"127.0.0.1:{port}", "-t", site]
+    proc = subprocess.Popen(php_args, cwd=site, stdout=log, stderr=subprocess.STDOUT)
     c = Client(port)
     try:
         # wait for server
@@ -228,6 +237,15 @@ def main():
               f"status={r.status} body={r.raw[:200]}")
         cookie = Client.session_from(r) or cookie
         csrf = r.json.get("csrf_token", csrf)
+
+        if V2_MODE:
+            mig = subprocess.run(["php"] + php_ext_args + ["scripts/migrate-schema-v2.php", site],
+                                 cwd=ROOT, capture_output=True, text=True)
+            check("schema-v2 migration imports current state",
+                  mig.returncode == 0 and "MIGRATION VERIFY: PASS" in mig.stdout,
+                  f"rc={mig.returncode} out={mig.stdout[:200]} err={mig.stderr[:200]}")
+            with open(os.path.join(site, ".env"), "a") as f:
+                f.write("PC_V2_SETTINGS=1\nPC_V2_CATALOG=1\nPC_V2_ORDERS=1\nPC_V2_PAYMENTS=1\n")
 
         def admin(method, path, body=None):
             return c.request(ADMIN_HOST, method, path, body, cookie=cookie, csrf=csrf)
@@ -302,8 +320,12 @@ def main():
               r.status == 200 and up_path.startswith("/uploads/products/pending/")
               and up_key.startswith("products/pending/") and os.path.isfile(media_file(up_path)),
               f"status={r.status} path={up_path} key={up_key} body={r.raw[:200]}")
-        has_gd = subprocess.run(["php", "-m"], capture_output=True, text=True).stdout.lower().count("gd") > 0 \
-            and "gd\n" in subprocess.run(["php", "-m"], capture_output=True, text=True).stdout.lower()
+        _gd_args = ["php"]
+        for _ext in ("gd.so",):
+            _p = os.path.join(ext_dir, _ext)
+            if os.path.isfile(_p):
+                _gd_args += ["-d", f"extension={_p}"]
+        has_gd = "gd" in subprocess.run(_gd_args + ["-m"], capture_output=True, text=True).stdout.lower().split()
         if has_gd:
             check("upload thumbnails generated (400px)", "400" in thumbs
                   and os.path.isfile(media_file(thumbs.get("400", ""))),
@@ -474,7 +496,9 @@ def main():
         # ---- live webhook: invalid signature, then valid ----
         r = sandbox_payment("01566666666")
         lpay = r.json.get("payment", {})
-        cfg = json.load(open(pay_cfg_path)); cfg["mode"] = "live"; json.dump(cfg, open(pay_cfg_path, "w"))
+        # flip to live via the admin API (works in legacy, private and v2 layouts)
+        r = admin("POST", "/api/payment-settings", {"mode": "live"})
+        check("switch payment settings to live mode", r.status == 200, f"status={r.status} body={r.raw[:200]}")
         payload2 = {"status": "completed", "payment_id": lpay.get("id"), "order_id": lpay.get("order_id"),
                     "amount": lpay.get("amount"), "currency": "BDT",
                     "transaction_id": "PHASE2LIVE1", "event_id": "phase2-event-live-1"}
@@ -507,6 +531,15 @@ def main():
         r = c.request(ADMIN_HOST, "POST", "/api/settings", {"store_name": "Hacked"},
                       cookie=m_cookie, csrf=m_csrf)
         check("manager blocked from settings (403)", r.status == 403, f"status={r.status}")
+
+        # ---- schema diagnostics (v2 mode) ----
+        if V2_MODE:
+            r = admin("GET", "/api/admin/schema-diagnostics")
+            eq = r.json.get("equal", {})
+            check("schema diagnostics: v1 and v2 equal",
+                  r.status == 200 and eq.get("orders") and eq.get("products") and eq.get("payments")
+                  and r.json.get("v2", {}).get("connected") is True,
+                  f"status={r.status} equal={eq} v2={r.json.get('v2')} body={r.raw[:250]}")
 
         # ---- backup redaction ----
         r = admin("GET", "/api/backup")

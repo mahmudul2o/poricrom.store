@@ -97,8 +97,13 @@
   (25 tables + customers view, SQLite-validated): text IDs kept, money =
   REAL BDT 2dp, timestamps ISO8601 UTC, full old→new JSON-blob mapping +
   image-ref rewriting rules. No production code changed.
-- ▶️ Next: **Phase 6** — DB migration script + shadow run (repository layer
-  behind flags, domain order settings → catalog → orders → analytics).
+- ✅ Phase 6 (repo side) — `migrate-schema-v2.php` drilled PASS (JSON + v1
+  SQLite sources, verify/rebuild); v2 repository reads behind `PC_V2_*` flags
+  with shadow-write syncs; `/api/admin/schema-diagnostics`; suite v2 mode
+  50/50 (PDO+GD locally via extracted extensions). Server flip pending owner
+  (`docs/PHASE6-RUNBOOK.md`, one domain at a time). Also fixed en route:
+  missing orders `confirmed_at…` columns (broke PDO draft-payment commits).
+- ▶️ Next: **Phase 7** — cutover & decommission (after Phase 6 flags soak 48h equal).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +

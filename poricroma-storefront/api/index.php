@@ -131,7 +131,7 @@ if (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers())) {
             try { $pdo->exec("ALTER TABLE admin_users ADD COLUMN $column $definition"); }
             catch (Exception $e) { if (stripos($e->getMessage(), 'duplicate column name') === false) throw $e; }
         }
-        foreach (['payment_status' => "TEXT DEFAULT 'unpaid'", 'payment_reference' => "TEXT DEFAULT ''", 'placed_at' => "TEXT DEFAULT ''", 'step' => "INTEGER DEFAULT 0", 'subtotal' => "REAL DEFAULT 0", 'timeline_json' => "TEXT DEFAULT '[]'", 'cod_meta_json' => "TEXT DEFAULT '{}'", 'delivery_note' => "TEXT DEFAULT ''", 'expected_delivery' => "TEXT DEFAULT ''", 'discount_code' => "TEXT DEFAULT ''", 'location_json' => "TEXT DEFAULT '{}'", 'attribution_json' => "TEXT DEFAULT '{}'", 'pricing_snapshot_json' => "TEXT DEFAULT '{}'", 'warranty_meta_json' => "TEXT DEFAULT '{}'", 'source' => "TEXT DEFAULT 'Website'"] as $col => $definition) {
+        foreach (['payment_status' => "TEXT DEFAULT 'unpaid'", 'payment_reference' => "TEXT DEFAULT ''", 'placed_at' => "TEXT DEFAULT ''", 'step' => "INTEGER DEFAULT 0", 'subtotal' => "REAL DEFAULT 0", 'timeline_json' => "TEXT DEFAULT '[]'", 'cod_meta_json' => "TEXT DEFAULT '{}'", 'delivery_note' => "TEXT DEFAULT ''", 'expected_delivery' => "TEXT DEFAULT ''", 'discount_code' => "TEXT DEFAULT ''", 'location_json' => "TEXT DEFAULT '{}'", 'attribution_json' => "TEXT DEFAULT '{}'", 'pricing_snapshot_json' => "TEXT DEFAULT '{}'", 'warranty_meta_json' => "TEXT DEFAULT '{}'", 'source' => "TEXT DEFAULT 'Website'", 'confirmed_at' => "TEXT DEFAULT ''", 'dispatched_at' => "TEXT DEFAULT ''", 'delivered_at' => "TEXT DEFAULT ''", 'cancelled_at' => "TEXT DEFAULT ''"] as $col => $definition) {
             try { $pdo->exec("ALTER TABLE orders ADD COLUMN $col $definition"); } catch (Exception $e) {}
         }
         foreach (['colors_json' => "TEXT DEFAULT '[]'", 'stock_quantity' => 'INTEGER',
@@ -305,12 +305,12 @@ function pcMediaMakeThumbs($cleanBytes, $ext, $destDir, $baseName) {
         if (!$canvas) continue;
         if ($extLower === 'jpg' || $extLower === 'jpeg') {
             $white = imagecolorallocate($canvas, 255, 255, 255);
-            imagefill($canvas, $white);
+            imagefill($canvas, 0, 0, $white);
         } else {
             imagealphablending($canvas, false);
             imagesavealpha($canvas, true);
             $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
-            imagefill($canvas, $transparent);
+            imagefill($canvas, 0, 0, $transparent);
             imagealphablending($canvas, true);
         }
         if (!@imagecopyresampled($canvas, $src, 0, 0, 0, 0, $targetW, $newH, $origW, $origH)) {
@@ -1936,6 +1936,10 @@ function pcStoreSettings($pdo, $dataDir) {
             }
         } catch (Exception $e) {}
     }
+    if (pcV2Enabled('settings')) {
+        $v2Settings = pcV2Setting($dataDir, 'store_settings');
+        if (is_array($v2Settings)) $settings = $v2Settings;
+    }
     if (!is_array($settings)) $settings = [];
     return array_merge($defaults, $settings);
 }
@@ -2187,6 +2191,10 @@ function pcCalculateOrderTotals($pdo, $dataDir, $order, $trusted = false) {
 }
 
 function pcLoadAllOrders($pdo, $dataDir) {
+    if (pcV2Enabled('orders')) {
+        $v2Orders = pcV2LoadOrders($dataDir);
+        if ($v2Orders !== null) return $v2Orders;
+    }
     $orders = array_map('pcOrderWithCodMeta', jsonRead($dataDir . '/orders.json', []));
     if ($pdo) {
         try {
@@ -2985,7 +2993,515 @@ function pcSeedWatchesTableIfNeeded($pdo, $dataDir, $seedWatches = null) {
     }
 }
 
+// =========================================================================
+// Phase 6: schema-v2 repository layer (shadow reads behind PC_V2_* flags).
+// v1 storage stays authoritative until a domain flag is flipped; shadow
+// writers below rebuild a domain in poricroma.db from the v1 arrays after
+// each v1 write, so reads can switch per-domain with instant rollback
+// (unset flag). See docs/SCHEMA-V2.md.
+// =========================================================================
+function pcV2Enabled($domain) {
+    $on = function ($v) { return in_array(strtolower(trim((string)$v)), ['1', 'true', 'on', 'yes'], true); };
+    if ($on(getenv('PC_V2_ALL') ?: '')) return true;
+    return $on(getenv('PC_V2_' . strtoupper($domain)) ?: '');
+}
+function pcV2Db($dataDir) {
+    static $cache = [];
+    $key = (string)$dataDir;
+    if (array_key_exists($key, $cache)) return $cache[$key];
+    $db = null;
+    $file = rtrim($key, '/') . '/poricroma.db';
+    if (is_file($file) && class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+        try {
+            $db = new PDO('sqlite:' . $file);
+            $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $db->exec('PRAGMA foreign_keys = ON');
+            $db->exec('PRAGMA busy_timeout = 5000');
+        } catch (Throwable $e) { $db = null; }
+    }
+    $cache[$key] = $db;
+    return $db;
+}
+function pcV2Ts($value, $fallbackNow = true) {
+    $text = trim((string)($value ?? ''));
+    if ($text === '') return $fallbackNow ? gmdate('c') : null;
+    if (is_numeric($text)) return gmdate('c', (int)$text);
+    $ts = strtotime(str_replace('Z', '+00:00', $text));
+    return $ts === false ? ($fallbackNow ? gmdate('c') : null) : gmdate('c', $ts);
+}
+function pcV2Money($v) { return round((float)($v ?? 0), 2); }
+function pcV2Setting($dataDir, $keyName) {
+    $db = pcV2Db($dataDir);
+    if (!$db) return null;
+    try {
+        $stmt = $db->prepare('SELECT value_json FROM settings WHERE key = ?');
+        $stmt->execute([$keyName]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) return null;
+        $decoded = json_decode((string)$row['value_json'], true);
+        return is_array($decoded) ? $decoded : null;
+    } catch (Throwable $e) { return null; }
+}
+function pcV2SyncSetting($dataDir, $keyName, $value) {
+    $db = pcV2Db($dataDir);
+    if (!$db || !is_array($value)) return false;
+    try {
+        $stmt = $db->prepare('INSERT INTO settings (key,value_json,updated_at) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json, updated_at=excluded.updated_at');
+        $stmt->execute([$keyName, json_encode($value, JSON_UNESCAPED_UNICODE), gmdate('c')]);
+        return true;
+    } catch (Throwable $e) { return false; }
+}
+function pcV2MediaRef($url) {
+    $text = trim((string)$url);
+    if ($text === '') return [null, null];
+    if (strpos($text, '/watches/images/') === 0) {
+        $key = 'products/seed/' . substr($text, strlen('/watches/images/'));
+        return [pcMediaKeyIsSafe($key) || preg_match('#\.svg$#i', $key) ? $key : null, pcMediaKeyIsSafe($key) || preg_match('#\.svg$#i', $key) ? null : $text];
+    }
+    if (strpos($text, '/uploads/') === 0) {
+        $key = substr($text, strlen('/uploads/'));
+        return pcMediaKeyIsSafe($key) ? [$key, null] : [null, $text];
+    }
+    if (preg_match('#^(products|branding|avatars)/[A-Za-z0-9._/-]+$#', $text) && pcMediaKeyIsSafe($text)) return [$text, null];
+    return [null, $text];
+}
+function pcV2BindAll($stmt, $values) {
+    foreach ($values as $i => $v) {
+        $type = PDO::PARAM_STR;
+        if ($v === null) { $type = PDO::PARAM_NULL; }
+        elseif (is_bool($v)) { $type = PDO::PARAM_INT; $v = $v ? 1 : 0; }
+        elseif (is_int($v)) { $type = PDO::PARAM_INT; }
+        elseif (is_float($v)) { $stmt->bindValue($i + 1, $v, PDO::PARAM_STR); continue; }
+        $stmt->bindValue($i + 1, $v, $type);
+    }
+    $stmt->execute();
+}
+function pcV2EnsureCategory($db, $slugInput, $nameFallback = '', $matchType = 'category', $isBrand = false) {
+    $slug = pcCategorySlug($slugInput);
+    if ($slug === '') return null;
+    $name = trim((string)$nameFallback) !== '' ? trim((string)$nameFallback) : ucwords(str_replace('-', ' ', $slug));
+    $stmt = $db->prepare('INSERT OR IGNORE INTO categories (id,slug,name,description,image_key,enabled,sort_order,match_type,match_value,is_brand,created_at,updated_at) VALUES (?,?,?,?,?,1,9999,?,?,?,?,?)');
+    $now = gmdate('c');
+    pcV2BindAll($stmt, [$slug, $slug, $name, '', null, $matchType, $slug, $isBrand ? 1 : 0, $now, $now]);
+    return $slug;
+}
+function pcV2RebuildCatalog($dataDir, $watches) {
+    $db = pcV2Db($dataDir);
+    if (!$db || !is_array($watches)) return false;
+    try {
+        $ownTx = !$db->inTransaction();
+        if ($ownTx) $db->beginTransaction();
+        $db->exec('DELETE FROM product_images');
+        $db->exec('DELETE FROM product_variants');
+        $db->exec('DELETE FROM product_categories');
+        $db->exec('DELETE FROM products');
+        $insP = $db->prepare('INSERT INTO products (id,slug,brand,name,ref,series,price,original_price,cost_price,badge,badge_type,short_spec,in_stock,stock_quantity,low_stock_threshold,restock_alert_enabled,last_restocked_at,discount_type,discount_value,assurances_json,warranty_json,in_box_json,specs_json,active,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $insV = $db->prepare('INSERT OR REPLACE INTO product_variants (product_id,id,label,color_hex,price_override,stock_quantity,in_stock,sort_order) VALUES (?,?,?,?,?,?,?,?)');
+        $insI = $db->prepare('INSERT INTO product_images (product_id,variant_id,media_key,external_url,thumb_key,alt_text,width,height,sort_order,is_primary,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)');
+        $insPC = $db->prepare('INSERT OR IGNORE INTO product_categories (product_id,category_id) VALUES (?,?)');
+        $sort = 0;
+        foreach ($watches as $watch) {
+            if (!is_array($watch) || trim((string)($watch['id'] ?? '')) === '') continue;
+            $sort++;
+            $wid = (string)$watch['id'];
+            $inv = pcNormalizeInventory($watch);
+            $discount = pcNormalizeWatchDiscount($watch, $watch);
+            $specs = is_array($watch['specs'] ?? null) ? $watch['specs'] : [];
+            $assurances = $watch['assurances'] ?? ($specs['assurances'] ?? []);
+            $warranty = $watch['warranty'] ?? ($specs['warranty'] ?? []);
+            $inBox = $watch['inBox'] ?? ($specs['inBox'] ?? ['items' => $specs['inBoxItems'] ?? []]);
+            $residual = $specs;
+            foreach (['discountType', 'discountValue', 'assurances', 'warranty', 'inBox', 'inBoxItems'] as $rk) unset($residual[$rk]);
+            $slug = pcSeoSlug($watch['name'] ?? ($watch['ref'] ?? $wid));
+            if ($slug === '') $slug = pcMediaSlug($wid);
+            $baseSlug = $slug; $n = 2;
+            while (true) {
+                $q = $db->prepare('SELECT COUNT(*) FROM products WHERE slug = ? AND id <> ?');
+                $q->execute([$slug, $wid]);
+                if ((int)$q->fetchColumn() === 0) break;
+                $slug = $baseSlug . '-' . $n++;
+            }
+            pcV2BindAll($insP, [
+                $wid, $slug, (string)($watch['brand'] ?? ''), (string)($watch['name'] ?? ''), (string)($watch['ref'] ?? ''),
+                (string)($watch['series'] ?? ''), pcV2Money($watch['price'] ?? 0),
+                isset($discount['original_price']) && $discount['original_price'] !== null ? pcV2Money($discount['original_price']) : null,
+                $inv['costPrice'] !== null ? pcV2Money($inv['costPrice']) : null,
+                (string)($watch['badge'] ?? ''), (string)($watch['badgeType'] ?? ($watch['badge_type'] ?? '')),
+                (string)($watch['shortSpec'] ?? ($watch['short_spec'] ?? '')),
+                !empty($watch['inStock'] ?? ($watch['in_stock'] ?? 1)) ? 1 : 0,
+                $inv['stockQuantity'], $inv['lowStockThreshold'], !empty($inv['restockAlertEnabled']) ? 1 : 0,
+                $inv['lastRestockedAt'] !== '' ? pcV2Ts($inv['lastRestockedAt']) : null,
+                (string)($discount['discountType'] ?? 'amount'), pcV2Money($discount['discountValue'] ?? 0),
+                json_encode(is_array($assurances) ? $assurances : []), json_encode(is_array($warranty) ? $warranty : []),
+                json_encode(is_array($inBox) ? $inBox : []), json_encode($residual, JSON_UNESCAPED_UNICODE),
+                1, $sort, pcV2Ts($watch['created_at'] ?? ($watch['createdAt'] ?? '')), pcV2Ts($watch['updated_at'] ?? ($watch['updatedAt'] ?? '')),
+            ]);
+            $variantIds = [];
+            $vSort = 0;
+            foreach ((is_array($watch['variants'] ?? null) ? $watch['variants'] : []) as $variant) {
+                if (!is_array($variant)) continue;
+                $vSort++;
+                $vid = trim((string)($variant['id'] ?? ($variant['color'] ?? ('variant-' . $vSort))));
+                if ($vid === '') continue;
+                $variantIds[] = $vid;
+                $vStock = array_key_exists('stockQuantity', $variant) ? pcNullableInt($variant['stockQuantity']) : null;
+                pcV2BindAll($insV, [$wid, $vid, (string)($variant['color'] ?? ($variant['label'] ?? '')), $variant['hex'] ?? null,
+                    isset($variant['price']) && $variant['price'] !== '' && $variant['price'] !== null ? pcV2Money($variant['price']) : null,
+                    $vStock, !empty($variant['inStock'] ?? true) ? 1 : 0, $vSort]);
+            }
+            $imageEntries = [];
+            $addImage = function ($url, $variantId, $isMain) use (&$imageEntries) {
+                $url = trim((string)$url);
+                if ($url === '') return;
+                [$key, $ext] = pcV2MediaRef($url);
+                $dedupe = ($variantId ?? '') . '|' . ($key ?? $ext);
+                foreach ($imageEntries as $e) if ($e['dedupe'] === $dedupe) return;
+                $imageEntries[] = ['url' => $url, 'key' => $key, 'external' => $ext, 'variant' => $variantId, 'main' => $isMain];
+            };
+            $addImage($watch['image'] ?? '', null, true);
+            foreach ((is_array($watch['gallery'] ?? null) ? $watch['gallery'] : []) as $entry) {
+                if (is_array($entry)) $addImage($entry['url'] ?? ($entry['src'] ?? ($entry['path'] ?? '')), null, false);
+                else $addImage($entry, null, false);
+            }
+            foreach ((is_array($watch['variants'] ?? null) ? $watch['variants'] : []) as $variant) {
+                if (!is_array($variant)) continue;
+                $vid = trim((string)($variant['id'] ?? ($variant['color'] ?? '')));
+                $vImgs = [];
+                foreach (['images', 'gallery'] as $gk) if (is_array($variant[$gk] ?? null)) $vImgs = array_merge($vImgs, $variant[$gk]);
+                if (!empty($variant['image'])) $vImgs[] = $variant['image'];
+                if (!empty($variant['imageUrl'])) $vImgs[] = $variant['imageUrl'];
+                foreach ($vImgs as $entry) {
+                    if (is_array($entry)) $addImage($entry['url'] ?? ($entry['src'] ?? ($entry['path'] ?? '')), $vid !== '' ? $vid : null, false);
+                    else $addImage($entry, $vid !== '' ? $vid : null, false);
+                }
+            }
+            $iSort = 0; $hasPrimary = false;
+            foreach ($imageEntries as $e) {
+                $iSort++;
+                $isPrimary = ($e['main'] && !$hasPrimary) ? 1 : 0;
+                if ($isPrimary) $hasPrimary = true;
+                // promote first row to primary if main image was missing
+                if ($iSort === 1 && !$hasPrimary) { $isPrimary = 1; $hasPrimary = true; }
+                pcV2BindAll($insI, [$wid, $e['variant'], $e['key'], $e['external'], null, (string)($watch['name'] ?? ''), null, null, $iSort, $isPrimary, gmdate('c')]);
+            }
+            $cats = [];
+            foreach (['category', 'categories'] as $ck) {
+                if (is_array($watch[$ck] ?? null)) $cats = array_merge($cats, $watch[$ck]);
+                elseif (is_string($watch[$ck] ?? null) && trim((string)$watch[$ck]) !== '') $cats[] = $watch[$ck];
+            }
+            foreach (array_unique(array_map('strval', $cats)) as $catName) {
+                $isBrand = strtolower(trim($catName)) === strtolower(trim((string)($watch['brand'] ?? '')));
+                $cs = pcV2EnsureCategory($db, $catName, $catName, $isBrand ? 'brand' : 'category', $isBrand);
+                if ($cs !== null) {
+                    $st = $db->prepare('INSERT OR IGNORE INTO product_categories (product_id,category_id) VALUES (?,?)');
+                    $st->execute([$wid, $cs]);
+                }
+            }
+        }
+        if ($ownTx) $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return false;
+    }
+}
+function pcV2SyncCatalogFromFile($dataDir, $pdo = null) {
+    // Read through the v1 loader with the catalog flag temporarily off so a
+    // v2-read request still syncs v2 from the authoritative v1 state.
+    $prev = getenv('PC_V2_CATALOG');
+    putenv('PC_V2_CATALOG=');
+    if (getenv('PC_V2_ALL') !== false && trim((string)getenv('PC_V2_ALL')) !== '') {
+        $prevAll = getenv('PC_V2_ALL');
+        putenv('PC_V2_ALL=');
+    }
+    try {
+        $watches = pcLoadCatalogWatches($pdo, $dataDir);
+    } finally {
+        putenv('PC_V2_CATALOG' . ($prev === false ? '' : '=' . $prev));
+        if (isset($prevAll)) putenv('PC_V2_ALL=' . $prevAll);
+    }
+    return pcV2RebuildCatalog($dataDir, is_array($watches) ? $watches : []);
+}
+function pcV2LoadCatalog($dataDir) {
+    $db = pcV2Db($dataDir);
+    if (!$db) return null;
+    try {
+        $products = $db->query('SELECT * FROM products ORDER BY sort_order, rowid')->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) { return null; }
+    $out = [];
+    $stmtV = $db->prepare('SELECT * FROM product_variants WHERE product_id = ? ORDER BY sort_order, rowid');
+    $stmtI = $db->prepare('SELECT * FROM product_images WHERE product_id = ? ORDER BY sort_order, id');
+    $stmtC = $db->prepare('SELECT c.slug FROM product_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.product_id = ? ORDER BY c.sort_order, c.slug');
+    foreach ($products as $row) {
+        $stmtV->execute([$row['id']]);
+        $variants = []; $colors = [];
+        foreach ($stmtV->fetchAll(PDO::FETCH_ASSOC) as $v) {
+            $variant = ['id' => $v['id'], 'color' => $v['label'], 'label' => $v['label'], 'hex' => $v['color_hex'],
+                'stockQuantity' => $v['stock_quantity'] !== null ? (int)$v['stock_quantity'] : null,
+                'inStock' => (bool)$v['in_stock']];
+            if ($v['price_override'] !== null) $variant['price'] = (float)$v['price_override'];
+            $variants[] = $variant;
+            if ($v['label'] !== '' && !in_array($v['label'], $colors, true)) $colors[] = $v['label'];
+        }
+        $stmtI->execute([$row['id']]);
+        $gallery = []; $image = ''; $variantImages = [];
+        foreach ($stmtI->fetchAll(PDO::FETCH_ASSOC) as $im) {
+            $url = $im['media_key'] ? '/uploads/' . $im['media_key'] : (string)($im['external_url'] ?? '');
+            if ($url === '') continue;
+            if (!empty($im['variant_id'])) $variantImages[$im['variant_id']][] = $url;
+            else $gallery[] = $url;
+            if (!empty($im['is_primary']) || $image === '') $image = $url;
+        }
+        foreach ($variants as &$variant) {
+            if (!empty($variantImages[$variant['id']])) $variant['images'] = $variantImages[$variant['id']];
+        }
+        unset($variant);
+        $stmtC->execute([$row['id']]);
+        $cats = array_map('strval', $stmtC->fetchAll(PDO::FETCH_COLUMN));
+        $specs = json_decode((string)($row['specs_json'] ?? '{}'), true) ?: [];
+        $assurances = json_decode((string)($row['assurances_json'] ?? '{}'), true) ?: [];
+        $warranty = json_decode((string)($row['warranty_json'] ?? '{}'), true) ?: [];
+        $inBox = json_decode((string)($row['in_box_json'] ?? '{}'), true) ?: [];
+        $specs['assurances'] = $assurances;
+        $specs['warranty'] = $warranty;
+        $specs['inBox'] = $inBox;
+        $specs['inBoxItems'] = $inBox['items'] ?? [];
+        $specs['discountType'] = $row['discount_type'];
+        $specs['discountValue'] = (float)$row['discount_value'];
+        $watch = [
+            'id' => $row['id'], 'brand' => $row['brand'], 'name' => $row['name'], 'ref' => $row['ref'],
+            'series' => $row['series'], 'price' => (float)$row['price'],
+            'originalPrice' => $row['original_price'] !== null ? (float)$row['original_price'] : null,
+            'original_price' => $row['original_price'] !== null ? (float)$row['original_price'] : null,
+            'costPrice' => $row['cost_price'] !== null ? (float)$row['cost_price'] : null,
+            'cost_price' => $row['cost_price'] !== null ? (float)$row['cost_price'] : null,
+            'badge' => $row['badge'], 'badgeType' => $row['badge_type'], 'badge_type' => $row['badge_type'],
+            'shortSpec' => $row['short_spec'], 'short_spec' => $row['short_spec'],
+            'image' => $image, 'gallery' => $gallery, 'variants' => $variants, 'colors' => $colors,
+            'category' => $cats, 'categories' => $cats, 'specs' => $specs,
+            'assurances' => $assurances, 'warranty' => $warranty, 'inBox' => $inBox, 'inBoxItems' => $inBox['items'] ?? [],
+            'inStock' => (bool)$row['in_stock'], 'in_stock' => (int)$row['in_stock'],
+            'stockQuantity' => $row['stock_quantity'] !== null ? (int)$row['stock_quantity'] : null,
+            'stock_quantity' => $row['stock_quantity'] !== null ? (int)$row['stock_quantity'] : null,
+            'lowStockThreshold' => $row['low_stock_threshold'] !== null ? (int)$row['low_stock_threshold'] : null,
+            'restockAlertEnabled' => (bool)$row['restock_alert_enabled'],
+            'lastRestockedAt' => (string)($row['last_restocked_at'] ?? ''),
+            'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'],
+        ];
+        $out[] = pcEnrichWatch($watch);
+    }
+    return $out;
+}
+function pcV2RebuildOrders($dataDir, $orders) {
+    $db = pcV2Db($dataDir);
+    if (!$db || !is_array($orders)) return false;
+    try {
+        $ownTx = !$db->inTransaction();
+        if ($ownTx) $db->beginTransaction();
+        $db->exec('DELETE FROM order_events');
+        $db->exec('DELETE FROM order_items');
+        $db->exec('DELETE FROM orders');
+        $insO = $db->prepare('INSERT INTO orders (id,ref,customer_name,phone,email,address,destination,delivery_zone,status,step,payment_status,payment_method,payment_reference,subtotal,delivery_fee,discount,total,discount_code,source,is_sample,delivery_note,expected_delivery,cod_meta_json,location_json,attribution_json,pricing_snapshot_json,warranty_meta_json,placed_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $insI = $db->prepare('INSERT INTO order_items (order_id,product_id,variant_id,product_name,variant_label,ref_snapshot,unit_price,quantity,line_total,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)');
+        $insE = $db->prepare('INSERT INTO order_events (order_id,status,step,title,note,source,created_at) VALUES (?,?,?,?,?,?,?)');
+        $prodExists = $db->prepare('SELECT COUNT(*) FROM products WHERE id = ?');
+        foreach ($orders as $order) {
+            if (!is_array($order) || trim((string)($order['id'] ?? '')) === '') continue;
+            $oid = (string)$order['id'];
+            $items = is_array($order['items'] ?? null) ? $order['items'] : [];
+            $subtotal = isset($order['subtotal']) && is_numeric($order['subtotal']) ? pcV2Money($order['subtotal']) : 0.0;
+            if ($subtotal == 0.0) {
+                foreach ($items as $it) if (is_array($it)) $subtotal += pcV2Money($it['price'] ?? 0) * max(1, (int)($it['quantity'] ?? 1));
+                $subtotal = pcV2Money($subtotal);
+            }
+            $pricingSnap = $order['pricingSnapshot'] ?? $order['pricing_snapshot'] ?? null;
+            if ($pricingSnap === null && isset($order['pricing_snapshot_json'])) {
+                $pricingSnap = json_decode((string)$order['pricing_snapshot_json'], true);
+            }
+            $now = gmdate('c');
+            pcV2BindAll($insO, [
+                $oid, (string)($order['ref'] ?? $oid), (string)($order['customer'] ?? ($order['customer_name'] ?? ($order['name'] ?? ''))),
+                (string)($order['phone'] ?? ''), (string)($order['email'] ?? ''), (string)($order['address'] ?? ''),
+                (string)($order['destination'] ?? ''), (string)($order['deliveryZone'] ?? ($order['delivery_zone'] ?? '')),
+                (string)($order['status'] ?? 'processing'), (int)($order['step'] ?? 0),
+                (string)($order['payment_status'] ?? 'unpaid'), (string)($order['payment_method'] ?? ($order['paymentMethod'] ?? '')),
+                (string)($order['payment_reference'] ?? ''), $subtotal,
+                pcV2Money($order['deliveryFee'] ?? ($order['delivery_fee'] ?? 0)),
+                pcV2Money($order['discount'] ?? 0), pcV2Money($order['total'] ?? 0),
+                strtoupper(trim((string)($order['discount_code'] ?? ($order['discountCode'] ?? '')))),
+                (string)($order['source'] ?? 'Website'), !empty($order['is_sample']) ? 1 : 0,
+                (string)($order['delivery_note'] ?? ($order['deliveryNote'] ?? '')),
+                isset($order['expected_delivery']) && trim((string)$order['expected_delivery']) !== '' ? pcV2Ts($order['expected_delivery']) : (isset($order['expectedDelivery']) && trim((string)$order['expectedDelivery']) !== '' ? pcV2Ts($order['expectedDelivery']) : null),
+                json_encode(is_array($order['codMeta'] ?? null) ? $order['codMeta'] : (is_array($order['cod_meta'] ?? null) ? $order['cod_meta'] : [])),
+                json_encode(is_array($order['location'] ?? null) ? $order['location'] : []),
+                json_encode(is_array($order['attribution'] ?? null) ? $order['attribution'] : []),
+                json_encode(is_array($pricingSnap) ? $pricingSnap : []),
+                json_encode(is_array($order['warrantyMeta'] ?? null) ? $order['warrantyMeta'] : (is_array($order['warranty_meta'] ?? null) ? $order['warranty_meta'] : [])),
+                pcV2Ts($order['placed_at'] ?? ($order['placedAt'] ?? ($order['created_at'] ?? '')), false),
+                pcV2Ts($order['created_at'] ?? ($order['placed_at'] ?? ($order['placedAt'] ?? ''))),
+                pcV2Ts($order['updated_at'] ?? ($order['updatedAt'] ?? '')),
+            ]);
+            $created = pcV2Ts($order['created_at'] ?? ($order['placed_at'] ?? ''));
+            foreach ($items as $it) {
+                if (!is_array($it)) continue;
+                $pid = trim((string)($it['id'] ?? ($it['watchId'] ?? '')));
+                $prodExists->execute([$pid]);
+                $pidVal = ((int)$prodExists->fetchColumn() > 0 && $pid !== '') ? $pid : null;
+                $qty = max(1, (int)($it['quantity'] ?? 1));
+                $unit = pcV2Money($it['price'] ?? 0);
+                pcV2BindAll($insI, [$oid, $pidVal, trim((string)($it['variantId'] ?? ($it['variant_id'] ?? ''))) ?: null,
+                    (string)($it['name'] ?? ($it['product_name'] ?? '')), (string)($it['variantLabel'] ?? ($it['color'] ?? ($it['label'] ?? ''))),
+                    (string)($it['ref'] ?? ($it['sku'] ?? '')), $unit, $qty, pcV2Money($unit * $qty), $created]);
+            }
+            $addEvent = function ($entry, $source) use ($insE, $oid) {
+                if (!is_array($entry)) return;
+                pcV2BindAll($insE, [$oid, (string)($entry['status'] ?? ''), (int)($entry['step'] ?? 0),
+                    (string)($entry['title'] ?? ($entry['status'] ?? '')), (string)($entry['note'] ?? ($entry['message'] ?? '')),
+                    $source, pcV2Ts($entry['time'] ?? ($entry['created_at'] ?? ($entry['date'] ?? '')))]);
+            };
+            foreach ((is_array($order['timeline'] ?? null) ? $order['timeline'] : []) as $ev) $addEvent($ev, 'timeline');
+            foreach ((is_array($order['tracking_history'] ?? null) ? $order['tracking_history'] : []) as $ev) $addEvent($ev, 'tracking_history');
+        }
+        if ($ownTx) $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return false;
+    }
+}
+function pcV2LoadOrders($dataDir) {
+    $db = pcV2Db($dataDir);
+    if (!$db) return null;
+    try {
+        $rows = $db->query('SELECT * FROM orders ORDER BY created_at DESC, rowid DESC')->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) { return null; }
+    $stmtI = $db->prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id');
+    $stmtE = $db->prepare('SELECT * FROM order_events WHERE order_id = ? ORDER BY created_at, id');
+    $out = [];
+    foreach ($rows as $row) {
+        $stmtI->execute([$row['id']]);
+        $items = [];
+        foreach ($stmtI->fetchAll(PDO::FETCH_ASSOC) as $it) {
+            $items[] = ['id' => $it['product_id'] ?? $it['ref_snapshot'], 'variantId' => $it['variant_id'] ?? '',
+                'name' => $it['product_name'], 'color' => $it['variant_label'], 'ref' => $it['ref_snapshot'],
+                'price' => (float)$it['unit_price'], 'quantity' => (int)$it['quantity']];
+        }
+        $stmtE->execute([$row['id']]);
+        $timeline = [];
+        foreach ($stmtE->fetchAll(PDO::FETCH_ASSOC) as $ev) {
+            $timeline[] = ['status' => $ev['status'], 'step' => (int)$ev['step'], 'title' => $ev['title'],
+                'note' => $ev['note'], 'time' => $ev['created_at'], 'source' => $ev['source']];
+        }
+        $order = $row;
+        $order['customer'] = $row['customer_name'];
+        $order['deliveryFee'] = (float)$row['delivery_fee'];
+        $order['deliveryZone'] = $row['delivery_zone'];
+        $order['paymentMethod'] = $row['payment_method'];
+        $order['placedAt'] = $row['placed_at'];
+        $order['codMeta'] = json_decode((string)$row['cod_meta_json'], true) ?: [];
+        $order['location'] = json_decode((string)$row['location_json'], true) ?: [];
+        $order['attribution'] = json_decode((string)$row['attribution_json'], true) ?: [];
+        $order['pricingSnapshot'] = json_decode((string)$row['pricing_snapshot_json'], true) ?: [];
+        $order['warrantyMeta'] = json_decode((string)$row['warranty_meta_json'], true) ?: [];
+        $order['items'] = $items;
+        $order['timeline'] = $timeline;
+        $order['subtotal'] = (float)$row['subtotal'];
+        $order['delivery_fee'] = (float)$row['delivery_fee'];
+        $order['discount'] = (float)$row['discount'];
+        $order['total'] = (float)$row['total'];
+        $out[] = pcOrderWithCodMeta($order);
+    }
+    return $out;
+}
+function pcV2RebuildPayments($dataDir, $payments) {
+    $db = pcV2Db($dataDir);
+    if (!$db || !is_array($payments)) return false;
+    try {
+        $ownTx = !$db->inTransaction();
+        if ($ownTx) $db->beginTransaction();
+        $db->exec('DELETE FROM payment_events');
+        $db->exec('DELETE FROM payments');
+        $insP = $db->prepare('INSERT INTO payments (id,order_id,method,provider,amount,currency,status,trx_id,sender_number,receiver_number,gateway_reference,reference,checkout_url,note,verified_at,verified_by,callback_json,meta_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $insE = $db->prepare('INSERT INTO payment_events (payment_id,status,title,note,created_at) VALUES (?,?,?,?,?)');
+        foreach ($payments as $p) {
+            if (!is_array($p) || trim((string)($p['id'] ?? '')) === '') continue;
+            // payments.order_id has no FK in v2: draft payments precede their order row.
+            $oid = trim((string)($p['order_id'] ?? '')) !== '' ? (string)$p['order_id'] : null;
+            $created = pcV2Ts($p['created_at'] ?? '');
+            pcV2BindAll($insP, [(string)$p['id'], $oid, (string)($p['method'] ?? ''), (string)($p['provider'] ?? ''),
+                pcV2Money($p['amount'] ?? 0), (string)($p['currency'] ?? 'BDT'), (string)($p['status'] ?? 'pending_verification'),
+                (string)($p['trx_id'] ?? ''), (string)($p['sender_number'] ?? ''), (string)($p['receiver_number'] ?? ''),
+                (string)($p['gateway_reference'] ?? ''), (string)($p['reference'] ?? ''), (string)($p['checkout_url'] ?? ''),
+                (string)($p['note'] ?? ''), isset($p['verified_at']) && trim((string)$p['verified_at']) !== '' ? pcV2Ts($p['verified_at']) : null,
+                (string)($p['verified_by'] ?? ''), json_encode(is_array($p['callback'] ?? null) ? $p['callback'] : []),
+                json_encode(is_array($p['meta'] ?? null) ? $p['meta'] : []), $created, pcV2Ts($p['updated_at'] ?? ($p['created_at'] ?? ''))]);
+            foreach ((is_array($p['timeline'] ?? null) ? $p['timeline'] : []) as $ev) {
+                if (!is_array($ev)) continue;
+                pcV2BindAll($insE, [(string)$p['id'], (string)($ev['status'] ?? ''), (string)($ev['title'] ?? ($ev['status'] ?? '')),
+                    (string)($ev['note'] ?? ''), pcV2Ts($ev['time'] ?? ($ev['created_at'] ?? ''))]);
+            }
+        }
+        if ($ownTx) $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return false;
+    }
+}
+function pcV2LoadPayments($dataDir) {
+    $db = pcV2Db($dataDir);
+    if (!$db) return null;
+    try {
+        $rows = $db->query('SELECT * FROM payments ORDER BY created_at DESC, rowid DESC')->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) { return null; }
+    $stmtE = $db->prepare('SELECT * FROM payment_events WHERE payment_id = ? ORDER BY created_at, id');
+    $out = [];
+    foreach ($rows as $row) {
+        $stmtE->execute([$row['id']]);
+        $timeline = [];
+        foreach ($stmtE->fetchAll(PDO::FETCH_ASSOC) as $ev) {
+            $timeline[] = ['status' => $ev['status'], 'title' => $ev['title'], 'note' => $ev['note'], 'time' => $ev['created_at']];
+        }
+        $row['amount'] = (float)$row['amount'];
+        $row['meta'] = json_decode((string)$row['meta_json'], true) ?: [];
+        $row['callback'] = json_decode((string)$row['callback_json'], true) ?: [];
+        $row['timeline'] = $timeline;
+        $out[] = $row;
+    }
+    return $out;
+}
+function pcV2SyncCategories($dataDir, $categories) {
+    $db = pcV2Db($dataDir);
+    if (!$db || !is_array($categories)) return false;
+    try {
+        $ownTx = !$db->inTransaction();
+        if ($ownTx) $db->beginTransaction();
+        $db->exec('DELETE FROM categories');
+        $ins = $db->prepare('INSERT INTO categories (id,slug,name,description,image_key,enabled,sort_order,match_type,match_value,is_brand,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+        $now = gmdate('c');
+        foreach ($categories as $cat) {
+            if (!is_array($cat)) continue;
+            $imageKey = null;
+            if (!empty($cat['image'])) { [$imageKey] = pcV2MediaRef($cat['image']); }
+            pcV2BindAll($ins, [(string)($cat['id'] ?? $cat['slug']), (string)($cat['slug'] ?? $cat['id']),
+                (string)($cat['name'] ?? ''), (string)($cat['description'] ?? ''), $imageKey,
+                !empty($cat['enabled']) ? 1 : 0, (int)($cat['order'] ?? 0),
+                (string)($cat['matchType'] ?? ($cat['match_type'] ?? 'brand')), (string)($cat['matchValue'] ?? ($cat['match_value'] ?? '')),
+                !empty($cat['is_brand']) ? 1 : 0, $now, $now]);
+        }
+        if ($ownTx) $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        if ($db->inTransaction()) $db->rollBack();
+        return false;
+    }
+}
+
 function pcLoadCatalogWatches($pdo, $dataDir) {
+    if (pcV2Enabled('catalog')) {
+        $v2Watches = pcV2LoadCatalog($dataDir);
+        if ($v2Watches !== null) return $v2Watches;
+    }
     $watches = jsonRead($dataDir . '/watches.json', []);
     if ($pdo) {
         pcSeedWatchesTableIfNeeded($pdo, $dataDir, $watches);
@@ -3713,6 +4229,10 @@ function pcPaySettings($pdo, $dataDir) {
     }
     if (!$raw && file_exists($dataDir . '/payment_settings.json')) $raw = @file_get_contents($dataDir . '/payment_settings.json');
     $saved = $raw ? json_decode($raw, true) : null;
+    if (pcV2Enabled('payments')) {
+        $v2Pay = pcV2Setting($dataDir, 'payment_settings');
+        if (is_array($v2Pay)) $saved = $v2Pay;
+    }
     if (is_array($saved)) {
         foreach ($saved as $key => $value) {
             if (is_array($value) && isset($cfg[$key]) && is_array($cfg[$key])) $cfg[$key] = array_merge($cfg[$key], $value);
@@ -3724,6 +4244,7 @@ function pcPaySettings($pdo, $dataDir) {
 
 function pcPaySaveSettings($pdo, $dataDir, $cfg) {
     jsonWrite($dataDir . '/payment_settings.json', $cfg);
+    pcV2SyncSetting($dataDir, 'payment_settings', $cfg);
     if ($pdo) {
         try {
             $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('payment_settings', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -3967,6 +4488,10 @@ function pcEmailSettings($pdo, $dataDir) {
     }
     if (!$raw && file_exists($dataDir . '/email_settings.json')) $raw = @file_get_contents($dataDir . '/email_settings.json');
     $saved = $raw ? json_decode($raw, true) : null;
+    if (pcV2Enabled('settings')) {
+        $v2Email = pcV2Setting($dataDir, 'email_settings');
+        if (is_array($v2Email)) $saved = $v2Email;
+    }
     if (is_array($saved)) {
         foreach ($saved as $key => $value) {
             if ($key === 'smtp_password' && ($value === '' || (is_string($value) && strpos($value, '••••') === 0))) continue;
@@ -3979,6 +4504,7 @@ function pcEmailSettings($pdo, $dataDir) {
 
 function pcEmailSaveSettings($pdo, $dataDir, $cfg) {
     jsonWrite($dataDir . '/email_settings.json', $cfg);
+    pcV2SyncSetting($dataDir, 'email_settings', $cfg);
     if ($pdo) {
         try {
             $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('email_settings', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -4101,6 +4627,10 @@ function pcEmailValue($order, $keys, $default = '') {
 }
 
 function pcLoadSiteContent($pdo, $dataDir) {
+    if (pcV2Enabled('settings')) {
+        $v2Content = pcV2Setting($dataDir, 'site_content');
+        if (is_array($v2Content)) return $v2Content;
+    }
     $content = null;
     if ($pdo) {
         try {
@@ -4896,6 +5426,14 @@ function pcPayMethodLabel($method) {
 }
 
 function pcPayLoad($pdo, $file, $table) {
+    if ($table === 'payments' && pcV2Enabled('payments')) {
+        $v2Payments = pcV2LoadPayments($dataDir ?? pcDataRoot());
+        if ($v2Payments !== null) return $v2Payments;
+    }
+    if ($table === 'orders' && pcV2Enabled('orders')) {
+        $v2Orders = pcV2LoadOrders($dataDir ?? pcDataRoot());
+        if ($v2Orders !== null) return $v2Orders;
+    }
     $records = jsonRead($file, []);
     if ($pdo) {
         try {
@@ -4925,6 +5463,7 @@ function pcPayLoad($pdo, $file, $table) {
 
 function pcPaySavePayments($pdo, $file, $payments) {
     jsonWrite($file, $payments);
+    pcV2RebuildPayments(dirname((string)$file), $payments);
     if (!$pdo) return;
     try {
         $stmt = $pdo->prepare("INSERT OR REPLACE INTO payments (id, order_id, method, provider, amount, currency, status, trx_id, sender_number, receiver_number, gateway_reference, reference, checkout_url, note, verified_at, verified_by, callback_json, meta_json, timeline_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -4944,6 +5483,7 @@ function pcPaySavePayments($pdo, $file, $payments) {
 
 function pcPaySaveOrders($pdo, $file, $orders, $orderId = null) {
     jsonWrite($file, $orders);
+    pcV2RebuildOrders(dirname((string)$file), $orders);
     if (!$pdo) return;
     try {
         $targets = $orderId ? array_filter($orders, function($o) use ($orderId) { return strtoupper((string)($o['id'] ?? '')) === strtoupper($orderId); }) : $orders;
@@ -6535,6 +7075,7 @@ function pcOrderInventoryChange($pdo, $dataDir, $orderId, $items = [], $restore 
             $stmt = $pdo->prepare("INSERT INTO order_inventory (order_id, items_json, status) VALUES (?, ?, 'reserved')");
             $stmt->execute([$orderId, json_encode($ledgerItems)]);
         }
+        pcV2SyncCatalogFromFile($dataDir, $pdo);
         return '';
     }
 
@@ -6549,6 +7090,7 @@ function pcOrderInventoryChange($pdo, $dataDir, $orderId, $items = [], $restore 
         jsonWrite($watchesFile, $originalWatches);
         return 'Could not save the inventory reservation.';
     }
+    pcV2SyncCatalogFromFile($dataDir, $pdo);
     return '';
 }
 
@@ -7479,6 +8021,25 @@ function pcGetCategoriesConfig($pdo, $dataDir) {
         } catch (Exception $e) {}
     }
     if ($raw === null) $raw = jsonRead($file, ['categories' => []]);
+    if (pcV2Enabled('settings')) {
+        $db2 = pcV2Db($dataDir);
+        if ($db2) {
+            try {
+                $rows = $db2->query('SELECT * FROM categories ORDER BY sort_order, slug')->fetchAll(PDO::FETCH_ASSOC);
+                if ($rows) {
+                    $cats = [];
+                    foreach ($rows as $r) {
+                        $cats[] = ['id' => $r['id'], 'name' => $r['name'], 'slug' => $r['slug'],
+                            'description' => $r['description'], 'image' => $r['image_key'] ? '/uploads/' . $r['image_key'] : '',
+                            'enabled' => (bool)$r['enabled'], 'order' => (int)$r['sort_order'],
+                            'matchType' => $r['match_type'], 'matchValue' => $r['match_value'],
+                            'is_brand' => (bool)$r['is_brand'], 'type' => $r['is_brand'] ? 'brand' : 'category'];
+                    }
+                    return pcNormalizeCategoriesConfig(['categories' => $cats]);
+                }
+            } catch (Throwable $e) { /* fall through to v1 config */ }
+        }
+    }
     return pcNormalizeCategoriesConfig($raw);
 }
 
@@ -7512,6 +8073,7 @@ function pcSaveCategoriesConfig($pdo, $dataDir, $payload) {
         } catch (Exception $e) {}
     }
     pcEnsureCategoryPageFiles(dirname($dataDir), $cfg);
+    pcV2SyncCategories($dataDir, $cfg['categories'] ?? []);
     return $cfg;
 }
 
@@ -7665,6 +8227,10 @@ function pcLoadFilterConfig($pdo, $dataDir, $dbMode) {
         } catch (Exception $e) {}
     }
     if (!$cfg) $cfg = jsonRead($filterFile, []);
+    if (pcV2Enabled('settings')) {
+        $v2Filters = pcV2Setting($dataDir, 'filter_config');
+        if (is_array($v2Filters) && $v2Filters) $cfg = $v2Filters;
+    }
     if (!is_array($cfg)) $cfg = [];
     foreach (['brands', 'categories', 'straps', 'colors'] as $key) {
         if (!isset($cfg[$key]) || !is_array($cfg[$key])) $cfg[$key] = [];
@@ -7674,6 +8240,7 @@ function pcLoadFilterConfig($pdo, $dataDir, $dbMode) {
 
 function pcSaveFilterConfig($pdo, $dataDir, $dbMode, $cfg) {
     jsonWrite($dataDir . '/filter_config.json', $cfg);
+    pcV2SyncSetting($dataDir, 'filter_config', is_array($cfg) ? $cfg : []);
     if ($dbMode === 'pdo' && $pdo) {
         try {
             $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('filter_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -7703,6 +8270,7 @@ if ($path === '/api/filters') {
         [$payload, $perr] = readLimitedJsonBody(2 * 1024 * 1024);
         if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
         jsonWrite($filterFile, $payload);
+        pcV2SyncSetting($dataDir, 'filter_config', is_array($payload) ? $payload : []);
         if ($dbMode === 'pdo') {
             try {
                 $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('filter_config', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -7791,6 +8359,7 @@ if ($path === '/api/settings') {
             }
         }
         jsonWrite($settingsFile, $payload);
+        pcV2SyncSetting($dataDir, 'store_settings', is_array($payload) ? $payload : []);
         if ($dbMode === 'pdo') {
             try {
                 $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('store_settings', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -7823,6 +8392,7 @@ if ($path === '/api/site-content') {
         [$payload, $perr] = readLimitedJsonBody(2 * 1024 * 1024);
         if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
         jsonWrite($contentFile, $payload);
+        pcV2SyncSetting($dataDir, 'site_content', is_array($payload) ? $payload : []);
         if ($dbMode === 'pdo') {
             try {
                 $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('site_content', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
@@ -8047,7 +8617,7 @@ if ($path === '/api/catalog' || strpos($path, '/api/catalog/') === 0) {
                 exit;
             }
         }
-        jsonWrite($catalogFile, $watches);
+        jsonWrite($catalogFile, $watches); pcV2SyncCatalogFromFile($dataDir, $pdo);
 
         $filterConfig = pcLoadFilterConfig($pdo, $dataDir, $dbMode);
         $filterConfig['straps'] = pcMergeFilterOptions($filterConfig['straps'] ?? [], $strapOptions, 'straps');
@@ -8173,7 +8743,7 @@ if ($path === '/api/catalog' || strpos($path, '/api/catalog/') === 0) {
                 exit;
             }
         }
-        jsonWrite($catalogFile, $watches);
+        jsonWrite($catalogFile, $watches); pcV2SyncCatalogFromFile($dataDir, $pdo);
         flock($catalogLock, LOCK_UN);
         fclose($catalogLock);
         pcLogAdminAction($pdo, $dataDir, 'catalog.patch', 'catalog', $watchId, [
@@ -8234,7 +8804,7 @@ if ($path === '/api/catalog' || strpos($path, '/api/catalog/') === 0) {
                 exit;
             }
         }
-        jsonWrite($catalogFile, $watches);
+        jsonWrite($catalogFile, $watches); pcV2SyncCatalogFromFile($dataDir, $pdo);
         flock($catalogLock, LOCK_UN);
         fclose($catalogLock);
         pcLogAdminAction($pdo, $dataDir, 'catalog.delete', 'catalog', $watchId, ['deleted' => true]);
@@ -8639,6 +9209,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
             pcSendApiError('DATABASE_WRITE_FAILED', 'Could not save the order. Please try again.', 500, true);
             exit;
         }
+        pcV2RebuildOrders($dataDir, $orders);
         $releaseOrderLock();
 
         $consents = pcLoadConsents($pdo, $dataDir);
@@ -8795,6 +9366,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
             exit;
         }
         if (is_resource($orderLock)) { flock($orderLock, LOCK_UN); fclose($orderLock); }
+        pcV2RebuildOrders($dataDir, $orders);
         if ($targetOrder) {
             $consents = pcLoadConsents($pdo, $dataDir);
             $reminders = pcLoadReminders($pdo, $dataDir);
@@ -8894,6 +9466,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
                 pcSendApiError('DATABASE_WRITE_FAILED', 'Could not update the selected order statuses.', 500, true);
                 exit;
             }
+            pcV2RebuildOrders($dataDir, $orders);
             pcLogAdminAction($pdo, $dataDir, 'order.bulk_status', 'order', '', ['count' => count($updatedIds), 'status' => $newStatus, 'ids' => $updatedIds]);
             $consents = pcLoadConsents($pdo, $dataDir);
             $reminders = pcLoadReminders($pdo, $dataDir);
@@ -8957,6 +9530,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
         unset($o);
         if (!$savedOrder) { pcSendApiError('NOT_FOUND', 'Order not found', 404); exit; }
         jsonWrite($ordersFile, $orders);
+        pcV2RebuildOrders($dataDir, $orders);
         pcLogAdminAction($pdo, $dataDir, 'order.cod_update', 'order', strtoupper((string)($savedOrder['id'] ?? $orderId)), ['fields' => array_values(array_intersect($fields, array_keys($incoming))), 'changes' => $changes]);
 
         if ($dbMode === 'pdo') {
@@ -10570,6 +11144,70 @@ if ($path === '/api/admin/media-delete' && $method === 'POST') {
     }
     pcLogAdminAction($pdo, $dataDir, 'media.delete', 'media', $key, ['thumbs_removed' => $thumbsRemoved]);
     echo json_encode(['success' => true, 'deleted' => $key, 'thumbs_removed' => $thumbsRemoved]);
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 6: schema-v2 diagnostics (v1 vs v2 counts/sums per domain, admin only)
+// ---------------------------------------------------------------------------
+if ($path === '/api/admin/schema-diagnostics' && $method === 'GET') {
+    requireAdmin($baseDir);
+    $v1Orders = jsonRead($dataDir . '/orders.json', []);
+    $v1Watches = jsonRead($dataDir . '/watches.json', []);
+    $v1Payments = jsonRead($dataDir . '/payments.json', []);
+    if ($pdo) {
+        try {
+            $rows = $pdo->query('SELECT COUNT(*) c, COALESCE(SUM(total),0) s FROM orders')->fetch(PDO::FETCH_ASSOC);
+            if ($rows && (int)$rows['c'] > 0) { $v1Orders = ['__db_count__' => (int)$rows['c'], '__sum__' => (float)$rows['s']]; }
+            $rows = $pdo->query('SELECT COUNT(*) c, COALESCE(SUM(COALESCE(stock_quantity,0)),0) s FROM watches')->fetch(PDO::FETCH_ASSOC);
+            if ($rows && (int)$rows['c'] > 0) { $v1Watches = ['__db_count__' => (int)$rows['c'], '__sum__' => (float)$rows['s']]; }
+            $rows = $pdo->query('SELECT COUNT(*) c, COALESCE(SUM(amount),0) s FROM payments')->fetch(PDO::FETCH_ASSOC);
+            if ($rows && (int)$rows['c'] > 0) { $v1Payments = ['__db_count__' => (int)$rows['c'], '__sum__' => (float)$rows['s']]; }
+        } catch (Throwable $e) {}
+    }
+    $sumField = function ($rows, $field, $alt = null) {
+        if (isset($rows['__sum__'])) return (float)$rows['__sum__'];
+        $s = 0.0;
+        foreach ((array)$rows as $r) if (is_array($r)) $s += (float)($r[$field] ?? ($alt ? ($r[$alt] ?? 0) : 0));
+        return round($s, 2);
+    };
+    $countRows = function ($rows) { return isset($rows['__db_count__']) ? (int)$rows['__db_count__'] : count((array)$rows); };
+    $v2 = ['connected' => false];
+    $db2 = pcV2Db($dataDir);
+    if ($db2) {
+        $v2['connected'] = true;
+        try {
+            $v2['orders'] = ['count' => (int)$db2->query('SELECT COUNT(*) FROM orders')->fetchColumn(),
+                'total_sum' => round((float)$db2->query('SELECT COALESCE(SUM(total),0) FROM orders')->fetchColumn(), 2),
+                'items' => (int)$db2->query('SELECT COUNT(*) FROM order_items')->fetchColumn()];
+            $v2['products'] = ['count' => (int)$db2->query('SELECT COUNT(*) FROM products')->fetchColumn(),
+                'stock_sum' => (int)$db2->query('SELECT COALESCE(SUM(COALESCE(stock_quantity,0)),0) FROM products')->fetchColumn(),
+                'variants' => (int)$db2->query('SELECT COUNT(*) FROM product_variants')->fetchColumn(),
+                'images' => (int)$db2->query('SELECT COUNT(*) FROM product_images')->fetchColumn()];
+            $v2['payments'] = ['count' => (int)$db2->query('SELECT COUNT(*) FROM payments')->fetchColumn(),
+                'amount_sum' => round((float)$db2->query('SELECT COALESCE(SUM(amount),0) FROM payments')->fetchColumn(), 2)];
+            $v2['settings_keys'] = (int)$db2->query('SELECT COUNT(*) FROM settings')->fetchColumn();
+            $v2['categories'] = (int)$db2->query('SELECT COUNT(*) FROM categories')->fetchColumn();
+        } catch (Throwable $e) { $v2['connected'] = false; $v2['error'] = $e->getMessage(); }
+    }
+    $v1 = [
+        'orders' => ['count' => $countRows($v1Orders), 'total_sum' => $sumField($v1Orders, 'total')],
+        'products' => ['count' => $countRows($v1Watches), 'stock_sum' => (int)round($sumField($v1Watches, 'stockQuantity', 'stock_quantity'))],
+        'payments' => ['count' => $countRows($v1Payments), 'amount_sum' => $sumField($v1Payments, 'amount')],
+    ];
+    $eq = function ($a, $b) { return abs((float)$a - (float)$b) < 0.01; };
+    echo json_encode([
+        'success' => true,
+        'flags' => ['settings' => pcV2Enabled('settings'), 'catalog' => pcV2Enabled('catalog'),
+            'orders' => pcV2Enabled('orders'), 'payments' => pcV2Enabled('payments')],
+        'v1' => $v1,
+        'v2' => $v2,
+        'equal' => [
+            'orders' => isset($v2['orders']) && $v2['orders']['count'] === $v1['orders']['count'] && $eq($v2['orders']['total_sum'], $v1['orders']['total_sum']),
+            'products' => isset($v2['products']) && $v2['products']['count'] === $v1['products']['count'],
+            'payments' => isset($v2['payments']) && $v2['payments']['count'] === $v1['payments']['count'] && $eq($v2['payments']['amount_sum'], $v1['payments']['amount_sum']),
+        ],
+    ]);
     exit;
 }
 

@@ -164,6 +164,7 @@ CREATE TABLE order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT '',
+  step INTEGER NOT NULL DEFAULT 0,
   title TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
   source TEXT NOT NULL DEFAULT 'timeline',   -- timeline | tracking_history | payment | admin
@@ -173,7 +174,7 @@ CREATE INDEX idx_order_events_order ON order_events (order_id, created_at);
 
 CREATE TABLE payments (
   id TEXT PRIMARY KEY,
-  order_id TEXT REFERENCES orders(id) ON DELETE SET NULL,
+  order_id TEXT,  -- no FK: draft payments are created BEFORE their order row exists
   method TEXT NOT NULL DEFAULT '',
   provider TEXT NOT NULL DEFAULT '',
   amount REAL NOT NULL DEFAULT 0 CHECK (amount >= 0),

@@ -158,6 +158,18 @@ events, idempotency, inventory ledger.
 
 ## Phase 6 — DB migration & shadow run (relocation Phases 4–5 + Priority 9 repo layer)
 *Effort: 4–5 days. Depends on: Phases 4–5.*
+- Status: repo side DONE — `scripts/migrate-schema-v2.php` (one-transaction
+  import from v1 DB/JSON, image-ref rewriting, PASS/FAIL verification of
+  counts+revenue/stock/payment sums; verify-only rerun + `--rebuild`;
+  drilled PASS from JSON sources AND v1 SQLite sources); repository layer in
+  canonical API behind `PC_V2_SETTINGS/CATALOG/ORDERS/PAYMENTS` flags with
+  shadow-write syncs on central save paths (settings/catalog incl. inventory,
+  orders create/status/bulk/cod, payment saves) and
+  `GET /api/admin/schema-diagnostics`; suite green in v2 shadow mode (50/50).
+  Two real bugs found+fixed by PDO testing: missing orders
+  `confirmed_at/...` columns broke draft-payment commits, and
+  `payments.order_id` FK-free (drafts precede orders). Server flip per
+  `docs/PHASE6-RUNBOOK.md` (one domain at a time, 24–48h diagnostics each).
 - Idempotent CLI migration script: imports `orders.db`/JSON into new schema in
   one transaction; rewrites image references to media keys; verification
   report must match old vs new (row counts, revenue, stock, payment sums).
