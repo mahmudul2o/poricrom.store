@@ -18,3 +18,16 @@ Code and static pages only. It does NOT contain your live data: `data/` (databas
 - `api/index.php` now understands PORICROMA_ADMIN_HOST and PORICROMA_STOREFRONT_ROOT (used by the admin package).
 
 New install instead of upgrade? Also set PORICROMA_BOOTSTRAP_ADMIN_USERNAME / PASSWORD in `.env` once, sign in on the admin site, change the password, then remove those lines.
+
+## Data layout & schema v2 (Phases 3–7)
+- Preferred: set `PORICROMA_PRIVATE_ROOT=/home/CPANELUSER/poricroma_private` in `.env` —
+  database in `<root>/database`, uploads in `<root>/media` (outside every web root).
+  Redeploying this zip never touches data, `.env` or uploads.
+- Schema v2 (`poricroma.db`) is enabled per domain, in order, only after
+  `/api/admin/schema-diagnostics` reports equal for 24–48h per domain:
+  `PC_V2_SETTINGS=1`, then `PC_V2_CATALOG=1`, `PC_V2_ORDERS=1`, `PC_V2_PAYMENTS=1`
+  (add the same lines to the admin `.env`). Rollback = delete the flag line.
+- Final cutover (`PC_V2_CUTOVER=1`, stops legacy JSON mirror writes) only after
+  `scripts/cutover-check.php` prints `CUTOVER: GO` and legacy data is archived
+  with `scripts/archive-legacy.php`. See `docs/PHASE3-RUNBOOK.md`,
+  `docs/PHASE6-RUNBOOK.md`, `docs/PHASE7-RUNBOOK.md` in the GitHub repo.

@@ -133,7 +133,8 @@ def order_payload(phone, qty, coupon=None, method="Cash on Delivery"):
 
 
 PRIVATE_MODE = "--private" in sys.argv
-V2_MODE = "--v2" in sys.argv
+CUTOVER_MODE = "--cutover" in sys.argv
+V2_MODE = "--v2" in sys.argv or CUTOVER_MODE
 
 
 def main():
@@ -246,6 +247,8 @@ def main():
                   f"rc={mig.returncode} out={mig.stdout[:200]} err={mig.stderr[:200]}")
             with open(os.path.join(site, ".env"), "a") as f:
                 f.write("PC_V2_SETTINGS=1\nPC_V2_CATALOG=1\nPC_V2_ORDERS=1\nPC_V2_PAYMENTS=1\n")
+                if CUTOVER_MODE:
+                    f.write("PC_V2_CUTOVER=1\n")
 
         def admin(method, path, body=None):
             return c.request(ADMIN_HOST, method, path, body, cookie=cookie, csrf=csrf)
@@ -540,6 +543,12 @@ def main():
                   r.status == 200 and eq.get("orders") and eq.get("products") and eq.get("payments")
                   and r.json.get("v2", {}).get("connected") is True,
                   f"status={r.status} equal={eq} v2={r.json.get('v2')} body={r.raw[:250]}")
+
+        if CUTOVER_MODE:
+            r = admin("GET", "/api/admin/schema-diagnostics")
+            check("cutover mode reported by diagnostics",
+                  r.json.get("flags", {}).get("cutover") is True and r.json.get("flags", {}).get("db_mode") == "pdo",
+                  f"flags={r.json.get('flags')}")
 
         # ---- backup redaction ----
         r = admin("GET", "/api/backup")

@@ -20,3 +20,15 @@ PORICROMA_STOREFRONT_ROOT, so both sites always show the same data.
 - Product images and uploads are stored on the storefront; the admin loads them from https://poricroma.store.
 - If saves fail with a permission or open_basedir error, make sure the admin site runs as the same cPanel user and that PHP may access the storefront path.
 - The admin is marked noindex and robots.txt disallows everything.
+
+## Data layout & schema v2 (Phases 3–7)
+- Preferred: set the **same** `PORICROMA_PRIVATE_ROOT=/home/CPANELUSER/poricroma_private`
+  in this admin `.env` — database in `<root>/database`, uploads in `<root>/media`.
+  Data path resolution then matches the storefront exactly; redeploying this zip
+  never touches data or `.env`.
+- Schema v2 flags (add here **and** in the storefront `.env`, one domain at a
+  time after diagnostics stay equal 24–48h): `PC_V2_SETTINGS=1`, then
+  `PC_V2_CATALOG=1`, `PC_V2_ORDERS=1`, `PC_V2_PAYMENTS=1`.
+- Final cutover `PC_V2_CUTOVER=1` only after `scripts/cutover-check.php` prints
+  `CUTOVER: GO` and legacy data is archived (`scripts/archive-legacy.php`).
+  Rollback = delete flag lines. Details: repo `docs/PHASE7-RUNBOOK.md`.

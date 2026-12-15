@@ -15,3 +15,5 @@ echo "lint OK, running integration tests (Phase 3 private-root layout)..."
 python3 tests/run-tests.py --private
 echo "lint OK, running integration tests (Phase 6 schema-v2 shadow layout)..."
 python3 tests/run-tests.py --v2
+echo "lint OK, running integration tests (Phase 7 cutover layout, mirrors suppressed)..."
+python3 tests/run-tests.py --cutover

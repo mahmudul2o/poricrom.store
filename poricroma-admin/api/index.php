@@ -165,7 +165,30 @@ function jsonRead($file, $default = []) {
     return is_array($decoded) ? $decoded : $default;
 }
 
+function pcV2MirrorSuppressed($file) {
+    // Phase 7 cutover: with PC_V2_CUTOVER=1 (and the domain flag on, PDO mode),
+    // v1 JSON mirrors are no longer written — v2 poricroma.db is authoritative
+    // (shadow syncs run from the in-memory arrays before/after these writes).
+    $cutover = strtolower(trim((string)(getenv('PC_V2_CUTOVER') ?: '')));
+    if (!in_array($cutover, ['1', 'true', 'on', 'yes'], true)) return false;
+    if (($GLOBALS['dbMode'] ?? '') !== 'pdo') return false;
+    $domains = [
+        'orders.json' => 'orders',
+        'watches.json' => 'catalog',
+        'payments.json' => 'payments',
+        'payment_settings.json' => 'payments',
+        'store_settings.json' => 'settings',
+        'site_content.json' => 'settings',
+        'filter_config.json' => 'settings',
+        'categories_config.json' => 'settings',
+        'email_settings.json' => 'settings',
+    ];
+    $base = basename((string)$file);
+    return isset($domains[$base]) && pcV2Enabled($domains[$base]);
+}
+
 function jsonWrite($file, $data) {
+    if (pcV2MirrorSuppressed($file)) return true; // Phase 7: mirror retired, v2 is source
     $encoded = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
     if ($encoded === false) return false;
     $tmp = $file . '.tmp.' . bin2hex(random_bytes(6));
@@ -8843,6 +8866,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
         }
         $deleted = count($orders);
         jsonWrite($ordersFile, []);
+        pcV2RebuildOrders($dataDir, []);
         jsonWrite($dataDir . '/order_idempotency.json', []);
         if ($dbMode === 'pdo') {
             try {
@@ -9662,6 +9686,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
             }
         }
         jsonWrite($ordersFile, $orders);
+        pcV2RebuildOrders($dataDir, $orders);
 
         $dbUpdates = [];
         $dbParams = [];
@@ -9810,6 +9835,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
             }
         }
         jsonWrite($ordersFile, $orders);
+        pcV2RebuildOrders($dataDir, $orders);
         $releasePatchLock();
         pcLogAdminAction($pdo, $dataDir, 'order.patch', 'order', strtoupper((string)($savedOrder['id'] ?? $orderId)), ['fields' => array_keys($payload)]);
         if (array_key_exists('status', $payload) && strtolower((string)($savedOrder['status'] ?? '')) !== $previousStatus) {
@@ -9863,6 +9889,7 @@ if ($path === '/api/orders' || strpos($path, '/api/orders/') === 0) {
             }
         }
         jsonWrite($ordersFile, $orders);
+        pcV2RebuildOrders($dataDir, $orders);
         flock($orderLock, LOCK_UN);
         fclose($orderLock);
         pcLogAdminAction($pdo, $dataDir, 'order.delete', 'order', strtoupper($targetDeleteId), ['deleted' => true]);
@@ -11199,7 +11226,9 @@ if ($path === '/api/admin/schema-diagnostics' && $method === 'GET') {
     echo json_encode([
         'success' => true,
         'flags' => ['settings' => pcV2Enabled('settings'), 'catalog' => pcV2Enabled('catalog'),
-            'orders' => pcV2Enabled('orders'), 'payments' => pcV2Enabled('payments')],
+            'orders' => pcV2Enabled('orders'), 'payments' => pcV2Enabled('payments'),
+            'cutover' => in_array(strtolower(trim((string)(getenv('PC_V2_CUTOVER') ?: ''))), ['1', 'true', 'on', 'yes'], true),
+            'db_mode' => $GLOBALS['dbMode'] ?? 'json'],
         'v1' => $v1,
         'v2' => $v2,
         'equal' => [

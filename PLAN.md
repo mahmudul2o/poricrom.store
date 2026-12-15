@@ -183,6 +183,15 @@ events, idempotency, inventory ledger.
 
 ## Phase 7 — Cutover & decommission (relocation Phase 6)
 *Effort: 1 day + 7–14 day soak. Depends on: Phase 6.*
+- Status: repo side DONE — `PC_V2_CUTOVER=1` stops legacy JSON mirror writes
+  (PDO mode only, per-domain flags respected; shadow syncs run from in-memory
+  arrays), missing order-write hooks added (PUT/PATCH/DELETE/clear-all),
+  diagnostics reports cutover state; `scripts/archive-legacy.php` (drilled
+  PASS) and `scripts/cutover-check.php` (NO-GO→GO drilled) added; both
+  `DEPLOY.md` + `.env.example` updated (private root, v2 flags, cutover).
+  Suite green in cutover layout (51/51). Server cutover per
+  `docs/PHASE7-RUNBOOK.md` after Phase 6 flags soak 48h equal; legacy
+  fallback code removal deferred to post-soak (Phase 11 cleanup).
 - Per domain after soak: stop JSON mirror writes; archive legacy `data/` to
   `poricroma_private/backups/legacy-<date>/`.
 - Full UAT: order→payment→dispatch→tracking, all admin tabs, SEO

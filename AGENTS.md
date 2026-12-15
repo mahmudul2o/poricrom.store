@@ -103,7 +103,14 @@
   50/50 (PDO+GD locally via extracted extensions). Server flip pending owner
   (`docs/PHASE6-RUNBOOK.md`, one domain at a time). Also fixed en route:
   missing orders `confirmed_at…` columns (broke PDO draft-payment commits).
-- ▶️ Next: **Phase 7** — cutover & decommission (after Phase 6 flags soak 48h equal).
+- ✅ Phase 7 (repo side) — `PC_V2_CUTOVER=1` stops JSON mirror writes
+  (PDO-only, per-domain); order PUT/PATCH/DELETE/clear-all shadow hooks;
+  `archive-legacy.php` + `cutover-check.php` drilled (PASS / NO-GO→GO);
+  DEPLOY.md + .env.example updated both packages; suite cutover mode 51/51
+  (all four layouts green). Server cutover pending owner
+  (`docs/PHASE7-RUNBOOK.md`) after Phase 6 soak.
+- ▶️ Next: **Phase 8** — operations automation (watchdog alerts, backup
+  retention/off-site already partly in Phase 2 automation).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +
