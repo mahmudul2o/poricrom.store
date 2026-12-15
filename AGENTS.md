@@ -109,8 +109,15 @@
   DEPLOY.md + .env.example updated both packages; suite cutover mode 51/51
   (all four layouts green). Server cutover pending owner
   (`docs/PHASE7-RUNBOOK.md`) after Phase 6 soak.
-- ▶️ Next: **Phase 8** — operations automation (watchdog alerts, backup
-  retention/off-site already partly in Phase 2 automation).
+- ✅ Phase 8 (repo side) — watchdog (`scripts/server/watchdog.php`: webhook
+  failures, stale payments, outbox/email failures, security/auth spikes,
+  lockouts, disk, backup freshness, integrity, drill marker; exit 0/1/2,
+  `--json`/`--send`), monthly restore-drill script, installer crons updated,
+  email failures persisted (`status=failed`, retries not suppressed),
+  diagnostics ops section + admin UI panel. Suite green all layouts
+  (51–54 checks). Owner runs updated installer once (`docs/OPERATIONS.md`).
+- ▶️ Next: **Phase 9** — fulfilment & customer communication (courier APIs,
+  WhatsApp/SMS, abandoned-checkout recovery).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +

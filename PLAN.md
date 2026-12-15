@@ -202,6 +202,17 @@ events, idempotency, inventory ledger.
 
 ## Phase 8 — Operations automation (Priorities 3 + 8)
 *Effort: 2–3 days + ongoing. Depends on: Phases 2–3 (cron/scripts can start earlier).*
+- Status: repo side DONE — daily backup cron + retention + optional rclone
+  (Phase 2 automation) extended with `scripts/server/watchdog.php` (webhook
+  failures, stale pending payments, stuck outbox, security/auth spikes,
+  lockouts, disk, backup freshness, DB integrity, drill marker; exit 0/1/2,
+  `--json`, `--send` email), monthly `restore-drill.sh` (drilled PASS),
+  installer now adds watchdog 08:17 + drill monthly crons; email failures
+  persisted to outbox as `status=failed` (no longer suppress retries);
+  diagnostics endpoint/UI gained an ops section (integrity, sizes, counts,
+  media missing/orphans, security/outbox/stale-payment/backup/disk).
+  Suite green all layouts (51–54 checks incl. email-failure persistence).
+  Owner: run updated installer once on server (`docs/OPERATIONS.md`).
 - Daily cron: SQLite online backup → `poricroma_private/backups/` (14-day
   retention) + weekly off-server copy; quarterly restore drill.
 - Watchdog alerts (email/WhatsApp digest): failed ZiniPay webhooks, payments

@@ -541,8 +541,9 @@ def main():
             eq = r.json.get("equal", {})
             check("schema diagnostics: v1 and v2 equal",
                   r.status == 200 and eq.get("orders") and eq.get("products") and eq.get("payments")
-                  and r.json.get("v2", {}).get("connected") is True,
-                  f"status={r.status} equal={eq} v2={r.json.get('v2')} body={r.raw[:250]}")
+                  and r.json.get("v2", {}).get("connected") is True
+                  and r.json.get("ops", {}).get("integrity_v2") == "ok",
+                  f"status={r.status} equal={eq} v2={r.json.get('v2')} ops={r.json.get('ops')} body={r.raw[:250]}")
 
         if CUTOVER_MODE:
             r = admin("GET", "/api/admin/schema-diagnostics")
@@ -555,6 +556,28 @@ def main():
         leaked = [s for s in (WEBHOOK_SECRET, BOOTSTRAP_PASS, ADMIN_PASS, "bcrypt_sha256$") if s in r.raw]
         check("backup contains no secrets/hashes", r.status == 200 and not leaked and '"orders"' in r.raw,
               f"leaked={leaked} status={r.status}")
+
+        # ---- email failure is persisted to outbox (Phase 8) ----
+        r = admin("POST", "/api/email-settings", {
+            "enabled": True, "send_on_order": True, "admin_notify_on_order": False,
+            "smtp_host": "127.0.0.1", "smtp_port": 9, "smtp_secure": "none",
+            "smtp_user": "phase2test", "smtp_password": "testpass12345",
+            "from_email": "test@poricroma.store", "from_name": "Phase2 Test"})
+        check("email settings saved (failing SMTP)", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = c.request(STORE_HOST, "POST", "/api/orders", order_payload("01377777777", 1),
+                      extra={"Idempotency-Key": "phase2-emailfail-1"})
+        email_order_id = r.json.get("order", {}).get("id", "")
+        receipt = r.json.get("receiptEmail", {}) or {}
+        check("SMTP failure reported on order, order still created",
+              r.status == 200 and bool(email_order_id) and receipt.get("sent") is False,
+              f"status={r.status} receipt={receipt} body={r.raw[:250]}")
+        r = admin("GET", "/api/reminders")
+        failed = [x for x in (r.json.get("records") or r.json.get("reminders") or r.json.get("outbox") or [])
+                  if x.get("channel") == "email" and x.get("status") == "failed"
+                  and x.get("dedupe_key") == f"receipt:{email_order_id}"]
+        check("email failure recorded in outbox", r.status == 200 and len(failed) == 1,
+              f"status={r.status} body={r.raw[:300]}")
 
     finally:
         proc.terminate()

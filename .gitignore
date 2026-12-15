@@ -47,3 +47,4 @@ Thumbs.db
 # Python test cache
 __pycache__/
 *.pyc
+.last-restore-drill

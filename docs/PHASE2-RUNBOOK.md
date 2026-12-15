@@ -39,7 +39,10 @@ Expect PASS + orders count matches manifest. Delete `~/restore-test` after.
 One-time install, then backups run themselves daily at 03:17 server time:
 1. File Manager: upload `scripts/preflight.php`, `scripts/backup-site.php`,
    `scripts/restore-check.php`, `scripts/server/backup-cron.sh`,
-   `scripts/server/install-automation.sh` into a new folder `~/poricroma-tools/`.
+   `scripts/server/install-automation.sh`, `scripts/server/watchdog.php`,
+   `scripts/server/restore-drill.sh` into a new folder `~/poricroma-tools/`
+   (watchdog/drill cron lines are installed automatically when present — see
+   `docs/OPERATIONS.md`).
 2. Terminal: `bash ~/poricroma-tools/install-automation.sh`
    — creates `backup.env`, installs the daily cron job, runs a test backup.
 3. Optional off-server copy: install/configure rclone once

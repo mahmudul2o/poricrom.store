@@ -1679,6 +1679,13 @@
                     <div class="ops-card-body">
                         <div class="ops-stat-grid" id="system_health_stats"><p class="ops-empty">Loading health check…</p></div>
                         <p class="ops-note" id="system_health_note"></p>
+                        <div style="margin-top:14px;border-top:1px solid #e5e9f0;padding-top:12px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <strong style="font-size:14px;">Operational Diagnostics (schema v2 + watchdog)</strong>
+                                <button type="button" class="btn-mini" id="btn_ops_diagnostics">Refresh ops status</button>
+                            </div>
+                            <div id="ops_diagnostics_body" class="ops-empty" style="margin-top:8px;">Not loaded — click “Refresh ops status”.</div>
+                        </div>
                     </div>
                 </div>
 
@@ -6449,6 +6456,36 @@
                     summaryEl.textContent = 'Media report failed: ' + err.message;
                 }
             }
+            async function loadOpsDiagnostics() {
+                const el = document.getElementById('ops_diagnostics_body');
+                if (!el) return;
+                try {
+                    const res = await fetch('/api/admin/schema-diagnostics', { cache: 'no-store' });
+                    const data = await readLiveResponse(res, 'Could not load operational diagnostics.');
+                    const ops = data.ops || {};
+                    const eq = data.equal || {};
+                    const line = function (label, value) {
+                        return '<div class="diag-item"><span>' + escapeHtml(label) + ':</span><strong>' + escapeHtml(String(value == null ? '—' : value)) + '</strong></div>';
+                    };
+                    const stale = (ops.stale_pending_payments || []).length;
+                    el.innerHTML =
+                        line('Schema v2 equal (orders/products/payments)', [eq.orders, eq.products, eq.payments].map(function (v) { return v ? 'yes' : 'NO'; }).join(' / ')) +
+                        line('Cutover mode', data.flags && data.flags.cutover ? 'ON' : 'off') +
+                        line('DB integrity v1 / v2', (ops.integrity_v1 || '—') + ' / ' + (ops.integrity_v2 || '—')) +
+                        line('DB files', Object.keys(ops.db_files || {}).map(function (k) { return k + ' ' + formatMediaBytes(ops.db_files[k].bytes); }).join(' · ') || '—') +
+                        line('Media (files / missing / orphans)', ops.media ? (ops.media.files + ' / ' + ops.media.missing + ' / ' + ops.media.orphans) : '—') +
+                        line('Security events 24h (webhook fails / auth fails)', ops.security_24h ? (ops.security_24h.total + ' (' + ops.security_24h.webhook_failures + ' / ' + ops.security_24h.auth_failures + ')') : '—') +
+                        line('Outbox (queued stale / email failed 7d)', ops.outbox ? (ops.outbox.queued_stale_24h + ' / ' + ops.outbox.email_failed_7d) : '—') +
+                        line('Stale pending payments (>12h)', stale) +
+                        line('Last backup', ops.last_backup ? (ops.last_backup.path + ' (' + ops.last_backup.age_hours + 'h old)') : 'none found') +
+                        line('Disk free', ops.disk && ops.disk.free_pct != null ? (ops.disk.free_pct + '%') : '—');
+                } catch (err) {
+                    el.textContent = 'Ops diagnostics failed: ' + err.message;
+                }
+            }
+            const btnOpsDiagnostics = document.getElementById('btn_ops_diagnostics');
+            if (btnOpsDiagnostics) btnOpsDiagnostics.addEventListener('click', loadOpsDiagnostics);
+
             const btnMediaReport = document.getElementById('btn_media_report');
             if (btnMediaReport) btnMediaReport.addEventListener('click', loadMediaReport);
             const mediaOrphansEl = document.getElementById('media_report_orphans');

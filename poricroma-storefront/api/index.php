@@ -5126,18 +5126,25 @@ function pcSendOrderReceiptEmail($order, $pdo, $dataDir, $baseUrl = '', $force =
         } catch (Exception $e) {}
     } catch (Exception $e) {
         $result['reason'] = 'Email delivery failed.';
+        try {
+            pcMarkEmailDelivery($order, 'receipt_email', $receiptDedupe, [
+                'orderId' => $oid, 'ref' => pcEmailValue($order, ['ref'], $oid), 'kind' => 'receipt'
+            ], $pdo, $dataDir, 'failed', $e->getMessage());
+        } catch (Exception $ignored) {}
     }
     return $result;
 }
 
 function pcEmailDeliverySent($dedupe, $pdo, $dataDir) {
     foreach (pcLoadReminders($pdo, $dataDir) as $record) {
-        if (($record['dedupe_key'] ?? '') === $dedupe) return true;
+        if (($record['dedupe_key'] ?? '') !== $dedupe) continue;
+        $status = strtolower(trim((string)($record['status'] ?? 'sent')));
+        if ($status === 'sent' || $status === '') return true;
     }
     return false;
 }
 
-function pcMarkEmailDelivery($order, $template, $dedupe, $context, $pdo, $dataDir) {
+function pcMarkEmailDelivery($order, $template, $dedupe, $context, $pdo, $dataDir, $status = 'sent', $error = '') {
     $records = pcLoadReminders($pdo, $dataDir);
     $now = gmdate('c');
     $record = [
@@ -5148,10 +5155,10 @@ function pcMarkEmailDelivery($order, $template, $dedupe, $context, $pdo, $dataDi
         'context' => $context,
         'context_json' => json_encode($context),
         'dedupe_key' => $dedupe,
-        'status' => 'sent',
+        'status' => $status,
         'created_at' => $now,
-        'sent_at' => $now,
-        'error' => ''
+        'sent_at' => $status === 'sent' ? $now : '',
+        'error' => substr((string)$error, 0, 300)
     ];
     $found = false;
     foreach ($records as &$existing) {
@@ -5293,6 +5300,12 @@ function pcSendOrderStatusEmail($order, $status, $note = '', $step = null, $pdo 
         } catch (Exception $e) {}
     } catch (Exception $e) {
         $result['reason'] = 'Email delivery failed.';
+        try {
+            pcMarkEmailDelivery($order, 'order_status_email', $dedupe, [
+                'orderId' => $oid, 'ref' => pcEmailValue($order, ['ref'], $oid),
+                'status' => $statusKey, 'step' => $stepValue,
+            ], $pdo, $dataDir, 'failed', $e->getMessage());
+        } catch (Exception $ignored) {}
     }
     return $result;
 }
@@ -5416,6 +5429,11 @@ function pcSendAdminNewOrderEmail($order, $pdo, $dataDir, $baseUrl = '', $force 
         } catch (Exception $e) {}
     } else {
         $result['reason'] = 'Email delivery failed.';
+        try {
+            pcMarkEmailDelivery($order, 'admin_order_email', $dedupe, [
+                'orderId' => $oid, 'ref' => pcEmailValue($order, ['ref'], $oid), 'recipients' => []
+            ], $pdo, $dataDir, 'failed', 'All admin recipients failed.');
+        } catch (Exception $ignored) {}
     }
     return $result;
 }
@@ -11223,6 +11241,86 @@ if ($path === '/api/admin/schema-diagnostics' && $method === 'GET') {
         'payments' => ['count' => $countRows($v1Payments), 'amount_sum' => $sumField($v1Payments, 'amount')],
     ];
     $eq = function ($a, $b) { return abs((float)$a - (float)$b) < 0.01; };
+    // Phase 8 ops summary: integrity, sizes, media, outbox, stale payments, backup freshness, disk
+    $ops = ['integrity_v1' => null, 'integrity_v2' => null, 'db_files' => [], 'table_counts_v1' => []];
+    if ($pdo) {
+        try { $ops['integrity_v1'] = $pdo->query('PRAGMA integrity_check')->fetchColumn(); } catch (Throwable $e) {}
+        foreach (['orders', 'watches', 'payments', 'admin_users', 'admin_audit'] as $t) {
+            try { $ops['table_counts_v1'][$t] = (int)$pdo->query("SELECT COUNT(*) FROM $t")->fetchColumn(); } catch (Throwable $e) {}
+        }
+    }
+    foreach (['orders.db', 'poricroma.db'] as $dbn) {
+        $p = $dataDir . '/' . $dbn;
+        if (is_file($p)) $ops['db_files'][$dbn] = ['bytes' => filesize($p), 'modified_at' => gmdate('c', filemtime($p))];
+    }
+    $db2ops = pcV2Db($dataDir);
+    if ($db2ops) {
+        try { $ops['integrity_v2'] = $db2ops->query('PRAGMA integrity_check')->fetchColumn(); } catch (Throwable $e) {}
+    }
+    $mediaRootOps = pcMediaRoot();
+    $referencedOps = pcMediaCollectReferencedKeys($pdo, $dataDir);
+    $mediaFiles = [];
+    if (is_dir($mediaRootOps)) {
+        $itOps = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($mediaRootOps, FilesystemIterator::SKIP_DOTS));
+        foreach ($itOps as $f) {
+            if (!$f->isFile()) continue;
+            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen(rtrim($mediaRootOps, '/')) + 1));
+            if ($rel === '.htaccess' || $rel === '.gitkeep') continue;
+            $mediaFiles[$rel] = true;
+        }
+    }
+    $missingOps = 0;
+    foreach ($referencedOps as $k => $unused) if (!isset($mediaFiles[$k])) $missingOps++;
+    $orphanOps = 0;
+    foreach ($mediaFiles as $rel => $unused) {
+        if (strpos($rel, '/thumbs/') === false && !isset($referencedOps[$rel])) $orphanOps++;
+    }
+    $ops['media'] = ['files' => count($mediaFiles), 'referenced' => count($referencedOps), 'missing' => $missingOps, 'orphans' => $orphanOps];
+    $secOps = jsonRead($dataDir . '/security_events.json', []);
+    $nowTs = time(); $sec24 = 0; $webhook24 = 0; $auth24 = 0;
+    foreach ((array)$secOps as $ev) {
+        if (!is_array($ev)) continue;
+        $ts = strtotime((string)($ev['timestamp'] ?? ($ev['created_at'] ?? '')));
+        if ($ts === false || $ts < $nowTs - 86400) continue;
+        $sec24++;
+        if (in_array($ev['action'] ?? '', ['webhook_rejected', 'webhook_binding_failed', 'webhook_unknown_ref'], true)) $webhook24++;
+        if (($ev['action'] ?? '') === 'admin_auth_failed') $auth24++;
+    }
+    $ops['security_24h'] = ['total' => $sec24, 'webhook_failures' => $webhook24, 'auth_failures' => $auth24];
+    $outboxOps = pcLoadReminders($pdo, $dataDir);
+    $queuedStale = 0; $emailFailed7d = 0;
+    foreach ((array)$outboxOps as $rec) {
+        if (!is_array($rec)) continue;
+        $ts = strtotime((string)($rec['created_at'] ?? ''));
+        $ageH = $ts === false ? 9999 : ($nowTs - $ts) / 3600;
+        if (($rec['status'] ?? '') === 'queued' && $ageH > 24) $queuedStale++;
+        if (($rec['channel'] ?? '') === 'email' && ($rec['status'] ?? '') === 'failed' && $ageH <= 24 * 7) $emailFailed7d++;
+    }
+    $ops['outbox'] = ['total' => count((array)$outboxOps), 'queued_stale_24h' => $queuedStale, 'email_failed_7d' => $emailFailed7d];
+    $pendingStale = [];
+    foreach (pcPayLoad($pdo, $dataDir . '/payments.json', 'payments') as $pay) {
+        if (!is_array($pay) || !in_array($pay['status'] ?? '', ['pending_verification', 'pending', 'awaiting_details', 'awaiting_payment', 'amount_mismatch'], true)) continue;
+        $ts = strtotime((string)($pay['created_at'] ?? ''));
+        $ageH = $ts === false ? 9999 : ($nowTs - $ts) / 3600;
+        if ($ageH > 12) $pendingStale[] = ['id' => $pay['id'] ?? '', 'status' => $pay['status'], 'age_hours' => round($ageH, 1)];
+    }
+    $ops['stale_pending_payments'] = array_slice($pendingStale, 0, 10);
+    $backupDirs = array_filter([
+        pcPrivateRoot() !== '' ? pcPrivateRoot() . '/backups' : null,
+        dirname($baseDir) . '/poricroma-backups',
+        $baseDir . '/backups',
+    ]);
+    $latestBackup = null; $latestBackupTs = 0;
+    foreach ($backupDirs as $bd) {
+        if (!is_dir($bd)) continue;
+        foreach (glob($bd . '/20*') ?: [] as $cand) {
+            if (is_dir($cand) && filemtime($cand) > $latestBackupTs) { $latestBackupTs = filemtime($cand); $latestBackup = $cand; }
+        }
+    }
+    $ops['last_backup'] = $latestBackup ? ['path' => basename($latestBackup), 'age_hours' => round(($nowTs - $latestBackupTs) / 3600, 1)] : null;
+    $freeBytes = @disk_free_space($dataDir); $totalBytes = @disk_total_space($dataDir);
+    $ops['disk'] = ['free_bytes' => $freeBytes ?: null, 'total_bytes' => $totalBytes ?: null,
+        'free_pct' => ($freeBytes && $totalBytes) ? round($freeBytes * 100 / $totalBytes, 1) : null];
     echo json_encode([
         'success' => true,
         'flags' => ['settings' => pcV2Enabled('settings'), 'catalog' => pcV2Enabled('catalog'),
@@ -11231,6 +11329,7 @@ if ($path === '/api/admin/schema-diagnostics' && $method === 'GET') {
             'db_mode' => $GLOBALS['dbMode'] ?? 'json'],
         'v1' => $v1,
         'v2' => $v2,
+        'ops' => $ops,
         'equal' => [
             'orders' => isset($v2['orders']) && $v2['orders']['count'] === $v1['orders']['count'] && $eq($v2['orders']['total_sum'], $v1['orders']['total_sum']),
             'products' => isset($v2['products']) && $v2['products']['count'] === $v1['products']['count'],
