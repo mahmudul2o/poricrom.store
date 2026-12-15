@@ -270,24 +270,91 @@ def main():
 
         # ---- upload lands in (private) media and is publicly served ----
         with open(os.path.join(ROOT, "poricroma-storefront", "watches", "images", "watch-classic.jpg"), "rb") as fh:
-            png = fh.read()  # real JPEG fixture (bytes variable kept generic)
-        boundary = "----phase2boundary1234"
-        multipart = (
-            f"--{boundary}\r\n"
-            'Content-Disposition: form-data; name="file"; filename="phase2-test.jpg"\r\n'
-            "Content-Type: image/jpeg\r\n\r\n"
-        ).encode() + png + f"\r\n--{boundary}--\r\n".encode()
-        r = c.request(ADMIN_HOST, "POST", "/api/upload", raw_bytes=multipart,
-                      cookie=cookie, csrf=csrf,
-                      extra={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-        up_path = r.json.get("path", "")
+            jpg_bytes = fh.read()
+
+        def do_upload(fields, filename="phase2-test.jpg"):
+            boundary = "----phase2boundary1234"
+            parts = []
+            for k, v in fields.items():
+                parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+            header = (
+                f"--{boundary}\r\n"
+                f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+                "Content-Type: image/jpeg\r\n\r\n"
+            ).encode()
+            parts.append(header + jpg_bytes + f"\r\n--{boundary}--\r\n".encode())
+            return c.request(ADMIN_HOST, "POST", "/api/upload", raw_bytes=b"".join(parts),
+                             cookie=cookie, csrf=csrf,
+                             extra={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+
         media_dir = os.path.join(private_root, "media") if PRIVATE_MODE else os.path.join(site, "uploads")
-        stored = os.path.join(media_dir, os.path.basename(up_path)) if up_path else ""
-        check("admin upload saved to media root", r.status == 200 and bool(up_path)
-              and os.path.isfile(stored), f"status={r.status} path={up_path} body={r.raw[:200]}")
+
+        def media_file(url):
+            return os.path.join(media_dir, url[len("/uploads/"):]) if url.startswith("/uploads/") else ""
+
+        r = do_upload({})
+        up_path = r.json.get("path", "")
+        up_key = r.json.get("key", "")
+        thumbs = (r.json.get("files") or [{}])[0].get("thumbs", {}) if r.json.get("files") else {}
+        if isinstance(thumbs, list):
+            thumbs = {}
+        check("admin upload routed to products/pending + key returned",
+              r.status == 200 and up_path.startswith("/uploads/products/pending/")
+              and up_key.startswith("products/pending/") and os.path.isfile(media_file(up_path)),
+              f"status={r.status} path={up_path} key={up_key} body={r.raw[:200]}")
+        has_gd = subprocess.run(["php", "-m"], capture_output=True, text=True).stdout.lower().count("gd") > 0 \
+            and "gd\n" in subprocess.run(["php", "-m"], capture_output=True, text=True).stdout.lower()
+        if has_gd:
+            check("upload thumbnails generated (400px)", "400" in thumbs
+                  and os.path.isfile(media_file(thumbs.get("400", ""))),
+                  f"thumbs={thumbs}")
+        else:
+            check("upload without GD still succeeds (thumbs skipped)", r.status == 200 and not thumbs,
+                  f"thumbs={thumbs}")
         r = c.request(STORE_HOST, "GET", up_path) if up_path else None
-        check("uploaded image served publicly", bool(r) and r.status == 200 and len(r.raw) > 0,
+        check("uploaded image served publicly", bool(r) and r.status == 200 and len(r.raw) > 1000,
               f"status={r.status if r else 'n/a'}")
+        r_thumb = c.request(STORE_HOST, "GET", thumbs.get("400", "")) if thumbs.get("400") else None
+        check("thumbnail served publicly", (bool(r_thumb) and r_thumb.status == 200) if thumbs.get("400") else not has_gd,
+              f"status={r_thumb.status if r_thumb else 'n/a'}")
+
+        r = do_upload({"kind": "avatars"})
+        avatar_path = r.json.get("path", "")
+        check("kind=avatars routed to avatars/", r.status == 200
+              and avatar_path.startswith("/uploads/avatars/") and os.path.isfile(media_file(avatar_path)),
+              f"status={r.status} path={avatar_path} body={r.raw[:200]}")
+        r = do_upload({"kind": "branding"})
+        check("kind=branding routed to branding/", r.status == 200
+              and r.json.get("path", "").startswith("/uploads/branding/"), f"status={r.status} body={r.raw[:200]}")
+        r = do_upload({"kind": "products", "product_id": "test-watch-1"})
+        check("kind=products with product_id routed per-product", r.status == 200
+              and r.json.get("path", "").startswith("/uploads/products/test-watch-1/"),
+              f"status={r.status} body={r.raw[:200]}")
+        r = do_upload({"kind": "bogus"})
+        check("unknown upload kind rejected (400)", r.status == 400, f"status={r.status}")
+
+        # ---- Phase 4 media report + safe delete ----
+        r = admin("PATCH", "/api/catalog/test-watch-1", {"gallery": [up_path]})
+        check("patch catalog gallery to uploaded file", r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = admin("GET", "/api/admin/media-report")
+        rep = r.json
+        orphan_paths = [o.get("path") for o in rep.get("orphans", [])]
+        avatar_key = avatar_path[len("/uploads/"):] if avatar_path.startswith("/uploads/") else ""
+        check("media report: uploaded+referenced file not missing/orphan",
+              r.status == 200 and rep.get("success") is True
+              and up_key not in rep.get("missing", []) and up_key not in orphan_paths
+              and avatar_key in orphan_paths,
+              f"status={r.status} missing={rep.get('missing')} orphans={orphan_paths} body={r.raw[:250]}")
+        r = admin("POST", "/api/admin/media-delete", {"path": up_path})
+        check("delete referenced media blocked (409)", r.status == 409 and
+              r.json.get("error_code") == "MEDIA_REFERENCED", f"status={r.status} body={r.raw[:200]}")
+        r = admin("POST", "/api/admin/media-delete", {"path": avatar_key})
+        check("delete orphan media succeeds + file gone", r.status == 200
+              and r.json.get("success") is True and not os.path.exists(media_file(avatar_path)),
+              f"status={r.status} body={r.raw[:200]}")
+        r = admin("POST", "/api/admin/media-delete", {"path": "../secret.jpg"})
+        check("delete path-traversal rejected (400)", r.status == 400, f"status={r.status}")
         if PRIVATE_MODE:
             r = c.request(STORE_HOST, "GET", "/api/addresses")
             check("addresses served from private database dir", r.status == 200

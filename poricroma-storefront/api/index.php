@@ -239,6 +239,98 @@ function pcDataRoot() {
     return $privateRoot !== '' ? $privateRoot . '/database' : pcStorefrontRoot() . '/data';
 }
 
+// Phase 4 media organisation: uploads are routed by kind into subfolders of
+// the media root and referenced by relative storage keys (no leading slash),
+// e.g. "products/<id>/<file>.jpg". Public URL stays "/uploads/<key>" via the
+// uploads symlink (private mode) or the real uploads folder (legacy mode).
+function pcMediaSlug($value) {
+    $slug = strtolower(trim((string)$value));
+    $slug = preg_replace('/[^a-z0-9-_]+/', '-', $slug);
+    $slug = trim((string)$slug, '-_');
+    return $slug !== '' ? substr($slug, 0, 64) : 'pending';
+}
+function pcMediaKindDir($kind, $productId = '') {
+    $kind = strtolower(trim((string)$kind));
+    if ($kind === '' ) return 'products/pending';
+    if ($kind === 'avatars') return 'avatars';
+    if ($kind === 'branding') return 'branding';
+    if ($kind === 'products' || $kind === 'product') return 'products/' . pcMediaSlug($productId);
+    return null; // unknown kind
+}
+function pcMediaUrlToKey($value) {
+    $text = trim((string)$value);
+    if (strpos($text, '/uploads/') === 0) return substr($text, strlen('/uploads/'));
+    if (preg_match('#^(products|branding|avatars)/[A-Za-z0-9._/-]+$#', $text)) return $text;
+    return null;
+}
+function pcMediaKeyIsSafe($key) {
+    $key = trim((string)$key);
+    if ($key === '' || $key[0] === '/' || strpos($key, '\\') !== false || strpos($key, "\0") !== false) return false;
+    foreach (explode('/', $key) as $part) {
+        if ($part === '' || $part === '.' || $part === '..') return false;
+    }
+    return (bool)preg_match('#\.(jpe?g|png|webp|gif)$#i', $key);
+}
+function pcMediaCollectReferencedKeys($pdo, $dataDir) {
+    $found = [];
+    $walk = function ($v) use (&$walk, &$found) {
+        if (is_string($v)) {
+            $key = pcMediaUrlToKey($v);
+            if ($key !== null && pcMediaKeyIsSafe($key)) $found[$key] = true;
+        } elseif (is_array($v)) {
+            foreach ($v as $item) $walk($item);
+        }
+    };
+    $walk(pcLoadCatalogWatches($pdo, $dataDir));
+    $walk(pcLoadSiteContent($pdo, $dataDir));
+    $walk(pcStoreSettings($pdo, $dataDir));
+    foreach (pcAdminUsersRead($pdo, $dataDir) as $user) {
+        if (!empty($user['avatar_url'])) $walk($user['avatar_url']);
+    }
+    return $found;
+}
+function pcMediaMakeThumbs($cleanBytes, $ext, $destDir, $baseName) {
+    $thumbs = []; // width => absolute path
+    if (!function_exists('imagecreatefromstring') || !function_exists('imagecreatetruecolor')) return $thumbs;
+    $extLower = strtolower((string)$ext);
+    if ($extLower === 'gif') return $thumbs; // keep animation; no thumbs
+    $src = @imagecreatefromstring($cleanBytes);
+    if (!$src) return $thumbs;
+    $origW = imagesx($src); $origH = imagesy($src);
+    $thumbDir = rtrim($destDir, '/') . '/thumbs';
+    foreach ([400, 800] as $targetW) {
+        if ($origW <= $targetW) continue;
+        $newH = max(1, (int)round($origH * $targetW / $origW));
+        $canvas = @imagecreatetruecolor($targetW, $newH);
+        if (!$canvas) continue;
+        if ($extLower === 'jpg' || $extLower === 'jpeg') {
+            $white = imagecolorallocate($canvas, 255, 255, 255);
+            imagefill($canvas, $white);
+        } else {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+            imagefill($canvas, $transparent);
+            imagealphablending($canvas, true);
+        }
+        if (!@imagecopyresampled($canvas, $src, 0, 0, 0, 0, $targetW, $newH, $origW, $origH)) {
+            imagedestroy($canvas);
+            continue;
+        }
+        if (!is_dir($thumbDir)) @mkdir($thumbDir, 0750, true);
+        $useWebp = function_exists('imagewebp');
+        $thumbPath = $thumbDir . '/' . $baseName . '-' . $targetW . ($useWebp ? '.webp' : '.jpg');
+        $ok = $useWebp ? @imagewebp($canvas, $thumbPath, 82) : @imagejpeg($canvas, $thumbPath, 82);
+        imagedestroy($canvas);
+        if ($ok && is_file($thumbPath)) {
+            @chmod($thumbPath, 0644);
+            $thumbs[$targetW] = $thumbPath;
+        }
+    }
+    imagedestroy($src);
+    return $thumbs;
+}
+
 function pcAdminHostName() {
     $raw = strtolower(trim((string)(getenv('PORICROMA_ADMIN_HOST') ?: '')));
     $raw = preg_replace('#^https?://#', '', $raw);
@@ -4031,7 +4123,7 @@ function pcResolveUploadFile($baseDir, $relUrl) {
     $text = trim((string)$relUrl);
     if (strpos($text, '/uploads/') !== 0) return '';
     $name = substr($text, strlen('/uploads/'));
-    if ($name === '' || strpos($name, '/') !== false || strpos($name, '\\') !== false || strpos($name, '..') !== false) return '';
+    if (!pcMediaKeyIsSafe($name)) return '';
     $path = rtrim(pcMediaRoot(), '/') . '/' . $name;
     return is_file($path) ? $path : '';
 }
@@ -10275,7 +10367,19 @@ if ($path === '/api/upload' && $method === 'POST') {
         exit;
     }
 
+    // Phase 4: route by kind into products/<id>/, branding/ or avatars/.
+    // No kind (legacy clients) defaults to products/pending — never flat root.
+    $mediaKindDir = pcMediaKindDir($_POST['kind'] ?? '', $_POST['product_id'] ?? ($_POST['productId'] ?? ''));
+    if ($mediaKindDir === null) {
+        pcSendApiError('INVALID_MEDIA_KIND', 'Unknown upload kind.', 400);
+        exit;
+    }
+    $kindDestDir = rtrim($uploadDir, '/') . '/' . $mediaKindDir;
+    if (!is_dir($kindDestDir)) @mkdir($kindDestDir, 0750, true);
+
     $savedUrls = [];
+    $savedKeys = [];
+    $savedFiles = [];
     $savedDestinations = [];
     $totalBytes = 0;
     $cleanupSaved = static function () use (&$savedDestinations): void {
@@ -10327,8 +10431,8 @@ if ($path === '/api/upload' && $method === 'POST') {
             exit;
         }
         $fileName = bin2hex(random_bytes(14)) . '_' . time() . '.' . $realExt;
-        $destination = $uploadDir . '/' . $fileName;
-        $staging = $uploadDir . '/.pc-' . bin2hex(random_bytes(12)) . '.tmp';
+        $destination = $kindDestDir . '/' . $fileName;
+        $staging = $kindDestDir . '/.pc-' . bin2hex(random_bytes(12)) . '.tmp';
         if (@file_put_contents($staging, $cleanBytes, LOCK_EX) === false) {
             $cleanupSaved();
             pcSendApiError('UPLOAD_FAILED', 'Failed to save uploaded file', 500);
@@ -10342,7 +10446,24 @@ if ($path === '/api/upload' && $method === 'POST') {
             exit;
         }
         $savedDestinations[] = $destination;
-        $savedUrls[] = '/uploads/' . $fileName;
+        $savedUrls[] = '/uploads/' . $mediaKindDir . '/' . $fileName;
+        $savedKeys[] = $mediaKindDir . '/' . $fileName;
+        // Phase 4 thumbnails (400/800 WebP when GD is available)
+        $thumbByWidth = pcMediaMakeThumbs($cleanBytes, $realExt, $kindDestDir, pathinfo($fileName, PATHINFO_FILENAME));
+        $thumbUrls = [];
+        foreach ($thumbByWidth as $tw => $tpath) {
+            $savedDestinations[] = $tpath;
+            $thumbUrls[(string)$tw] = '/uploads/' . $mediaKindDir . '/thumbs/' . basename($tpath);
+        }
+        $srcImg = function_exists('imagecreatefromstring') ? @imagecreatefromstring($cleanBytes) : false;
+        $savedFiles[] = [
+            'url' => $savedUrls[count($savedUrls) - 1],
+            'key' => $savedKeys[count($savedKeys) - 1],
+            'width' => $srcImg ? imagesx($srcImg) : null,
+            'height' => $srcImg ? imagesy($srcImg) : null,
+            'thumbs' => $thumbUrls,
+        ];
+        if ($srcImg) imagedestroy($srcImg);
     }
 
     echo json_encode([
@@ -10350,8 +10471,105 @@ if ($path === '/api/upload' && $method === 'POST') {
         'path' => $savedUrls[0],
         'url' => $savedUrls[0],
         'urls' => $savedUrls,
+        'key' => $savedKeys[0],
+        'keys' => $savedKeys,
+        'kind' => $mediaKindDir,
+        'files' => $savedFiles,
+        'thumbs' => array_values($savedFiles[0]['thumbs'] ?? []),
         'count' => count($savedUrls)
     ]);
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4: media report + safe orphan deletion (admin only)
+// ---------------------------------------------------------------------------
+if ($path === '/api/admin/media-report' && $method === 'GET') {
+    requireAdmin($baseDir);
+    $mediaRoot = pcMediaRoot();
+    $referenced = pcMediaCollectReferencedKeys($pdo, $dataDir);
+    $byFolder = []; $totalFiles = 0; $totalSize = 0; $thumbFiles = 0;
+    $files = [];
+    if (is_dir($mediaRoot)) {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($mediaRoot, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            if (!$file->isFile()) continue;
+            $rel = str_replace('\\', '/', substr($file->getPathname(), strlen(rtrim($mediaRoot, '/')) + 1));
+            if ($rel === '.htaccess' || $rel === '.gitkeep') continue;
+            $isThumb = strpos($rel, '/thumbs/') !== false;
+            $folder = $isThumb ? 'thumbs' : (strpos($rel, '/') === false ? '(root legacy)' : explode('/', $rel)[0]);
+            if (!isset($byFolder[$folder])) $byFolder[$folder] = ['files' => 0, 'bytes' => 0];
+            $byFolder[$folder]['files']++;
+            $byFolder[$folder]['bytes'] += (int)$file->getSize();
+            $totalFiles++; $totalSize += (int)$file->getSize();
+            if ($isThumb) $thumbFiles++;
+            $files[$rel] = ['path' => $rel, 'size' => (int)$file->getSize(),
+                'modified_at' => gmdate('c', (int)$file->getMTime()), 'folder' => $folder, 'thumb' => $isThumb];
+        }
+    }
+    $missing = [];
+    foreach ($referenced as $key => $unused) {
+        if (!isset($files[$key])) $missing[] = $key;
+    }
+    sort($missing);
+    $orphans = [];
+    foreach ($files as $rel => $meta) {
+        if ($meta['thumb'] || isset($referenced[$rel])) continue;
+        $orphans[] = $meta;
+    }
+    usort($orphans, function ($a, $b) { return strcmp($a['path'], $b['path']); });
+    echo json_encode([
+        'success' => true,
+        'media_mode' => pcPrivateRoot() !== '' ? 'private' : 'legacy',
+        'total_files' => $totalFiles,
+        'total_bytes' => $totalSize,
+        'thumb_files' => $thumbFiles,
+        'referenced_files' => count($referenced),
+        'by_folder' => $byFolder,
+        'missing' => array_slice($missing, 0, 500),
+        'missing_truncated' => count($missing) > 500,
+        'orphans' => array_slice($orphans, 0, 500),
+        'orphans_truncated' => count($orphans) > 500,
+    ]);
+    exit;
+}
+
+if ($path === '/api/admin/media-delete' && $method === 'POST') {
+    requireAdmin($baseDir);
+    [$payload, $perr] = readLimitedJsonBody(16384);
+    if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+    $key = trim((string)($payload['path'] ?? ($payload['key'] ?? '')));
+    $key = preg_replace('#^/uploads/#', '', $key);
+    if (!pcMediaKeyIsSafe($key) || strpos($key, '/thumbs/') !== false) {
+        pcSendApiError('INVALID_MEDIA_PATH', 'Invalid media path.', 400);
+        exit;
+    }
+    $referenced = pcMediaCollectReferencedKeys($pdo, $dataDir);
+    if (isset($referenced[$key])) {
+        pcSendApiError('MEDIA_REFERENCED', 'This file is still used by a product, branding asset or avatar. Unlink it first.', 409);
+        exit;
+    }
+    $mediaReal = realpath(pcMediaRoot());
+    $target = pcMediaRoot() . '/' . $key;
+    $targetReal = realpath($target);
+    if (!$mediaReal || !$targetReal || strpos($targetReal, $mediaReal) !== 0 || !is_file($targetReal)) {
+        pcSendApiError('NOT_FOUND', 'Media file not found.', 404);
+        exit;
+    }
+    if (!@unlink($targetReal)) {
+        pcSendApiError('DELETE_FAILED', 'Could not delete the media file.', 500, true);
+        exit;
+    }
+    $thumbsRemoved = 0;
+    $thumbDir = dirname($targetReal) . '/thumbs';
+    $baseNoExt = pathinfo($targetReal, PATHINFO_FILENAME);
+    if (is_dir($thumbDir)) {
+        foreach (glob($thumbDir . '/' . $baseNoExt . '-*.*') ?: [] as $thumbFile) {
+            if (@unlink($thumbFile)) $thumbsRemoved++;
+        }
+    }
+    pcLogAdminAction($pdo, $dataDir, 'media.delete', 'media', $key, ['thumbs_removed' => $thumbsRemoved]);
+    echo json_encode(['success' => true, 'deleted' => $key, 'thumbs_removed' => $thumbsRemoved]);
     exit;
 }
 

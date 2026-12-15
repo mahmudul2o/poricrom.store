@@ -494,6 +494,27 @@
                 </table>
             </div>
 
+            <section class="backup-card ops-card" id="media_report_card">
+                <div class="ops-card-head">
+                    <div>
+                        <h3 class="ops-card-title">Media Files</h3>
+                        <p class="ops-card-subtitle">All uploaded images live in the media folder (products / branding / avatars). Orphans are files no product, logo or avatar references — safe to delete here.</p>
+                    </div>
+                    <span class="ops-pill info" id="media_report_updated">Not loaded</span>
+                    <button type="button" class="btn-secondary" id="btn_media_report">Refresh report</button>
+                </div>
+                <div class="ops-card-body">
+                    <div id="media_report_summary" class="ops-empty">Click “Refresh report” to scan media files.</div>
+                    <div id="media_report_missing"></div>
+                    <div class="ops-table-wrap catalog-table-wrap" style="margin-top:12px;">
+                        <table class="ops-table catalog-table">
+                            <thead><tr><th>Orphan file</th><th>Size</th><th>Modified</th><th>Action</th></tr></thead>
+                            <tbody id="media_report_orphans"><tr><td colspan="4" class="ops-empty">—</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <section class="backup-card ops-card" id="inventory_workbench">
                 <div class="ops-card-head">
                     <div>
@@ -4344,6 +4365,7 @@
             async function uploadAdminAvatarFile(file) {
                 if (!file) return '';
                 const formData = new FormData();
+                formData.append('kind', 'avatars');
                 formData.append('file', file);
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await readLiveResponse(res, 'Could not upload user photo.');
@@ -6374,6 +6396,9 @@
             // Image Upload Helper
             async function uploadImageFile(file) {
                 const formData = new FormData();
+                formData.append('kind', 'products');
+                const pidEl = document.getElementById('watch_form_id');
+                if (pidEl && pidEl.value.trim()) formData.append('product_id', pidEl.value.trim());
                 formData.append('file', file);
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await readLiveResponse(res, 'Image upload failed.');
@@ -6381,6 +6406,70 @@
                 if (!url) throw new Error('Upload succeeded without an image URL.');
                 return url;
             }
+
+            // Phase 4: media report + safe orphan deletion
+            function formatMediaBytes(n) {
+                const v = Number(n) || 0;
+                if (v < 1024) return v + ' B';
+                if (v < 1024 * 1024) return (v / 1024).toFixed(1) + ' KB';
+                return (v / (1024 * 1024)).toFixed(1) + ' MB';
+            }
+            async function loadMediaReport() {
+                const summaryEl = document.getElementById('media_report_summary');
+                const missingEl = document.getElementById('media_report_missing');
+                const orphansEl = document.getElementById('media_report_orphans');
+                const updatedEl = document.getElementById('media_report_updated');
+                if (!summaryEl || !orphansEl) return;
+                try {
+                    const res = await fetch('/api/admin/media-report', { cache: 'no-store' });
+                    const data = await readLiveResponse(res, 'Could not load media report.');
+                    const byFolder = Object.keys(data.by_folder || {}).map(function (k) {
+                        return escapeHtml(k) + ': ' + (data.by_folder[k].files || 0);
+                    }).join(' · ');
+                    summaryEl.innerHTML = '<strong>' + (data.total_files || 0) + ' files</strong> · ' +
+                        formatMediaBytes(data.total_bytes) + ' · referenced: ' + (data.referenced_files || 0) +
+                        ' · missing: ' + ((data.missing || []).length) + ' · orphans: ' + ((data.orphans || []).length) +
+                        '<br><span class="ops-card-subtitle">' + escapeHtml(byFolder) + ' · mode: ' + escapeHtml(data.media_mode || '') + '</span>';
+                    if (missingEl) {
+                        missingEl.innerHTML = (data.missing || []).length
+                            ? '<p class="ops-card-subtitle" style="color:#b42318;margin-top:8px;">Missing referenced files: ' + data.missing.map(escapeHtml).join(', ') + '</p>'
+                            : '';
+                    }
+                    if (!data.orphans || !data.orphans.length) {
+                        orphansEl.innerHTML = '<tr><td colspan="4" class="ops-empty">No orphan files — media is clean.</td></tr>';
+                    } else {
+                        orphansEl.innerHTML = data.orphans.map(function (o) {
+                            return '<tr><td>' + escapeHtml(o.path) + '</td><td>' + formatMediaBytes(o.size) + '</td><td>' +
+                                escapeHtml(o.modified_at || '') + '</td><td><button type="button" class="btn-mini" data-media-delete="' +
+                                escapeHtml(o.path) + '">Delete</button></td></tr>';
+                        }).join('');
+                    }
+                    if (updatedEl) updatedEl.textContent = 'Updated ' + new Date().toLocaleTimeString();
+                } catch (err) {
+                    summaryEl.textContent = 'Media report failed: ' + err.message;
+                }
+            }
+            const btnMediaReport = document.getElementById('btn_media_report');
+            if (btnMediaReport) btnMediaReport.addEventListener('click', loadMediaReport);
+            const mediaOrphansEl = document.getElementById('media_report_orphans');
+            if (mediaOrphansEl) mediaOrphansEl.addEventListener('click', async function (e) {
+                const btn = e.target.closest('[data-media-delete]');
+                if (!btn) return;
+                const path = btn.getAttribute('data-media-delete');
+                if (!confirm('Delete orphan media file?\n' + path)) return;
+                try {
+                    const res = await fetch('/api/admin/media-delete', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ path: path })
+                    });
+                    await readLiveResponse(res, 'Could not delete media file.');
+                    showToast('Deleted ' + path);
+                    loadMediaReport();
+                } catch (err) {
+                    alert('Delete failed: ' + err.message);
+                }
+            });
 
             // Primary Watch Image Handlers
             const watchFileInput = document.getElementById('watch_file_input');
@@ -6685,6 +6774,9 @@
                         showToast(`Uploading ${files.length} gallery photo(s)...`);
                         try {
                             const formData = new FormData();
+                            formData.append('kind', 'products');
+                            const galleryPidEl = document.getElementById('watch_form_id');
+                            if (galleryPidEl && galleryPidEl.value.trim()) formData.append('product_id', galleryPidEl.value.trim());
                             for (let i = 0; i < files.length; i++) {
                                 formData.append('file[]', files[i]);
                             }
@@ -8704,6 +8796,7 @@
 
             async function uploadStrictPngOrBlob(fileOrBlob, filename) {
                 const formData = new FormData();
+                formData.append('kind', 'branding');
                 formData.append('file', fileOrBlob, filename || (fileOrBlob && fileOrBlob.name) || 'brand.png');
                 const res = await fetch('/api/upload', { method: 'POST', body: formData });
                 const data = await readLiveResponse(res, 'Image upload failed.');

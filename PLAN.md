@@ -112,6 +112,16 @@ performance and growth features added on top.
 
 ## Phase 4 — Media organisation (relocation Phase 2 + Priority 7 images)
 *Effort: 2 days. Depends on: Phase 3.*
+- Status: repo side DONE — uploads routed by `kind` (`products/<id>/`,
+  `branding/`, `avatars/`, legacy no-kind → `products/pending`, never flat),
+  storage keys returned (`key`/`keys`/`files[]`), GD thumbnails 400/800 WebP
+  when available (guarded when absent — this dev machine has no GD, nightly
+  CI/server exercise that path), nested-path resolver, admin media-report +
+  safe-delete API (referenced=409, traversal=400, thumbs cleaned) with a
+  Catalog-tab UI card, admin upload sites send kind/product_id;
+  `scripts/seed-media.php` drilled (77 files copied, idempotent rerun).
+  Suite green both layouts (47/47 + 48/48). Server deploy + seed run per
+  `docs/PHASE4-RUNBOOK.md`; old flat refs keep resolving (Phase 5 remaps).
 - Uploads routed by `kind`: `media/products/<product-id>/…`, `branding/`,
   `avatars/`; DB stores relative storage keys only, never absolute paths.
 - Generate thumbnails (400/800px, WebP) at upload; strip metadata already done.

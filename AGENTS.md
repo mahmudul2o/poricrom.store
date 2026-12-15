@@ -87,8 +87,13 @@
   drilled PASS; suite green in both layouts (36/36 + 37/37); Phase 2 scripts
   honor private root. Production flip pending owner (`docs/PHASE3-RUNBOOK.md`:
   backup → copy → symlink uploads → env line → UAT, 48h soak).
-- ▶️ Next: **Phase 4** — media organisation (`media/products|branding|avatars`,
-  thumbnails, orphan report), after Phase 3 production flip/UAT.
+- ✅ Phase 4 (repo side) — kind-routed uploads (`products/<id>|pending`,
+  `branding/`, `avatars/`), storage keys in responses, GD thumbnails 400/800
+  when available, nested media resolver, admin media-report + safe-delete
+  (API + Catalog-tab UI), `seed-media.php` drilled (77 files). Suite green
+  both layouts (47/47 + 48/48; thumbs path needs GD — absent locally).
+  Server deploy/seed/UAT pending owner (`docs/PHASE4-RUNBOOK.md`).
+- ▶️ Next: **Phase 5** — simplified single-database schema design.
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +
