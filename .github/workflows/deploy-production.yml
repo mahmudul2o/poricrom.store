@@ -1,0 +1,52 @@
+name: Deploy to production (poricroma.store)
+
+# Deploys built packages to the REAL production storefront (public_html) and
+# admin (admin_site) via SSH. Requires these GitHub repo secrets:
+#   PROD_SSH_HOST     e.g. server.bdixhost.top
+#   PROD_SSH_PORT     e.g. 2424
+#   PROD_SSH_USER     e.g. poricro1
+#   PROD_SSH_KEY      (contents of ~/.ssh/id_ed25519, no passphrase)
+#   PROD_STORE_HOST   e.g. poricroma.store  (for Host header / smoke test)
+#
+# Safety: zips exclude .env, data/*, uploads/* so live DB/media/secrets are
+# never touched. A timestamped backup is made before every deploy.
+# Set SKIP_PROD_DEPLOY=1 secret to skip (e.g. during maintenance).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    if: github.event.repository.full_name == 'tylerdurden-git/poricroma.store'
+    env:
+      PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+      PROD_SSH_PORT: ${{ secrets.PROD_SSH_PORT }}
+      PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
+      PROD_STORE_HOST: ${{ secrets.PROD_STORE_HOST }}
+      SKIP_PROD_DEPLOY: ${{ secrets.SKIP_PROD_DEPLOY }}
+    steps:
+      - name: Skip when production SSH secrets are not configured
+        if: env.PROD_SSH_USER == '' || env.SKIP_PROD_DEPLOY == '1'
+        run: echo "::warning::PROD_SSH_* secrets not set (or SKIP_PROD_DEPLOY=1) — skipping production deploy."
+
+      - uses: actions/checkout@v4
+        if: env.PROD_SSH_USER != '' && env.SKIP_PROD_DEPLOY != '1'
+
+      - name: Build packages (sync + lint gates)
+        if: env.PROD_SSH_USER != '' && env.SKIP_PROD_DEPLOY != '1'
+        run: bash scripts/build-packages.sh
+
+      - name: Deploy via SSH (backup → upload → extract → lint/sync → cron → smoke test)
+        if: env.PROD_SSH_USER != '' && env.SKIP_PROD_DEPLOY != '1'
+        env:
+          PROD_SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s' "$PROD_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          chmod +x scripts/server/deploy.sh
+          bash scripts/server/deploy.sh "$PROD_SSH_HOST" "$PROD_SSH_PORT" "$PROD_SSH_USER" ~/.ssh/id_ed25519 ~/public_html ~/admin_site
