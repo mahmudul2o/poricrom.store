@@ -23,6 +23,15 @@ With `--send` (cron uses it) alerts are also emailed via PHP `mail()` when
 `WATCHDOG_ALERT_EMAIL` is set; cPanel cron output mail also applies.
 Manual: `php watchdog.php ~/public_html [--json] [--send]`
 
+## Outbox dispatch (new in Phase 9)
+`scripts/server/outbox-dispatch.php` runs every **10 minutes** via cron
+(installed by `install-automation.sh` when the file is present): it boots the
+storefront API in CLI mode and calls `outbox-dispatch`, which processes queued
+notification reminders (WhatsApp / SMS / email per settings), retries failed
+records within backoff, and dead-letters records at `max_attempts`. Log:
+`~/poricroma-backups/logs/outbox-dispatch.log`.
+Manual: `php outbox-dispatch.php ~/public_html [--limit=50] [--force] [--id=NTF-...]`
+
 ## Quarterly restore drill
 `scripts/server/restore-drill.sh` runs monthly via cron (installed by the
 installer): restores the latest backup into a temp dir, runs `restore-check.php`

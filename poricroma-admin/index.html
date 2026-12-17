@@ -241,6 +241,24 @@
                 </svg>
                 <span>Email &amp; Senders</span>
             </button>
+            <button type="button" class="main-tab-btn" data-tab="notifications">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h14s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>Notifications</span>
+                <span class="tab-badge" id="tab_badge_notifications">0</span>
+            </button>
+            <button type="button" class="main-tab-btn" data-tab="courier">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></path>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span>Courier &amp; Fulfilment</span>
+                <span class="tab-badge" id="tab_badge_courier">0</span>
+            </button>
             <button type="button" class="main-tab-btn" data-tab="users">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="12" cy="8" r="4"></circle>
@@ -1608,6 +1626,226 @@
         </div>
 
         <!-- =====================================================================
+             SECTION 6C: CUSTOMER NOTIFICATIONS (OUTBOX)
+             ===================================================================== -->
+        <div class="tab-pane" id="pane_notifications" style="display: none;">
+            <div class="section-header-row">
+                <div>
+                    <p class="section-kicker">Customer Notifications</p>
+                    <h2 class="section-title">Notification Settings &amp; Outbox</h2>
+                    <p class="section-sub">Configure WhatsApp/SMS/email notification channels and dispatch queued order reminders to opted-in customers.</p>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <div class="settings-card" id="notification_card_settings">
+                    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Notification Settings</h3>
+                    <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">Channels default to mock/test mode. Enter real credentials to send live messages.</p>
+                    <form id="form_notification_settings">
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="notification_enabled" style="width: 18px; height: 18px;">
+                                <span>Enable notifications globally</span>
+                            </label>
+                        </div>
+                        <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label class="form-label">Default language</label>
+                                <select id="notification_default_lang" class="form-input">
+                                    <option value="en">English</option>
+                                    <option value="bn">বাংলা</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Max delivery attempts</label>
+                                <input type="number" id="notification_max_attempts" class="form-input" value="5" min="1" max="20">
+                            </div>
+                        </div>
+                        <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label class="form-label">Retry backoff (minutes)</label>
+                                <input type="number" id="notification_retry_backoff_minutes" class="form-input" value="5" min="0" max="1440">
+                            </div>
+                            <div>
+                                <label class="form-label">Abandoned checkout reminder (minutes)</label>
+                                <input type="number" id="notification_abandoned_minutes" class="form-input" value="60" min="0" max="10080">
+                            </div>
+                        </div>
+                        <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:10px;">
+                            <h4 style="font-size:13px; margin-bottom:8px;">WhatsApp</h4>
+                            <div class="form-group">
+                                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                    <input type="checkbox" id="notification_whatsapp_enabled" style="width: 18px; height: 18px;">
+                                    <span>Enabled</span>
+                                </label>
+                            </div>
+                            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div>
+                                    <label class="form-label">Provider</label>
+                                    <select id="notification_whatsapp_provider" class="form-input">
+                                        <option value="mock">Mock (test)</option>
+                                        <option value="meta">Meta WhatsApp Cloud API</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Phone number ID</label>
+                                    <input type="text" id="notification_whatsapp_phone_number_id" class="form-input" placeholder="...">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Access token</label>
+                                <input type="password" id="notification_whatsapp_access_token" class="form-input" autocomplete="new-password" placeholder="Leave blank to keep">
+                            </div>
+                        </div>
+                        <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:10px;">
+                            <h4 style="font-size:13px; margin-bottom:8px;">SMS</h4>
+                            <div class="form-group">
+                                <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                    <input type="checkbox" id="notification_sms_enabled" style="width: 18px; height: 18px;">
+                                    <span>Enabled</span>
+                                </label>
+                            </div>
+                            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div>
+                                    <label class="form-label">Provider</label>
+                                    <select id="notification_sms_provider" class="form-input">
+                                        <option value="mock">Mock (test)</option>
+                                        <option value="http">HTTP endpoint</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label">Fallback from WhatsApp</label>
+                                    <select id="notification_sms_fallback" class="form-input">
+                                        <option value="true">Yes</option>
+                                        <option value="false">No</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div>
+                                    <label class="form-label">Endpoint</label>
+                                    <input type="text" id="notification_sms_endpoint" class="form-input" placeholder="https://sms.example.com/send">
+                                </div>
+                                <div>
+                                    <label class="form-label">Sender ID</label>
+                                    <input type="text" id="notification_sms_sender_id" class="form-input" value="Poricroma">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">API key</label>
+                                <input type="password" id="notification_sms_api_key" class="form-input" autocomplete="new-password" placeholder="Leave blank to keep">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-add-primary">Save Notification Settings</button>
+                    </form>
+                    <div id="notification_settings_status" style="margin-top:10px; font-size:13px; color: var(--muted);"></div>
+                </div>
+
+                <div class="settings-card" id="notification_card_outbox">
+                    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Outbox Dispatch</h3>
+                    <p style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">Queued reminders (order updates, abandoned checkout, back-in-stock) are dispatched to consented customers only.</p>
+                    <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+                        <button type="button" class="btn-add-primary" id="btn_notification_dispatch">Dispatch Now (queued/failed)</button>
+                        <button type="button" class="btn-secondary" id="btn_notification_dispatch_force">Force Retry Failed</button>
+                        <span id="notification_dispatch_badge" style="font-size:12px; color:var(--muted); background:#f1f5f9; padding:4px 10px; border-radius:6px;">—</span>
+                    </div>
+                    <div id="notification_outbox_list" style="display:grid; gap:8px;"></div>
+                    <div id="notification_empty" style="font-size:13px; color:var(--muted); padding:12px; display:none;">No outbox records.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
+             SECTION 6D: COURIER & FULFILMENT
+             ===================================================================== -->
+        <div class="tab-pane" id="pane_courier" style="display: none;">
+            <div class="section-header-row">
+                <div>
+                    <p class="section-kicker">Courier &amp; Fulfilment</p>
+                    <h2 class="section-title">Courier Settings &amp; SLA Board</h2>
+                    <p class="section-sub">Book consignments, track courier webhook events, and view SLA boards (unconfirmed, ready-to-dispatch, NDR follow-up, overdue COD).</p>
+                </div>
+            </div>
+
+            <div class="settings-grid">
+                <div class="settings-card" id="courier_card_settings">
+                    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Courier Settings</h3>
+                    <p style="font-size: 13px; color: var(--muted); margin-bottom: 16px;">All providers default to mock mode. Enter real API credentials for live consignment booking.</p>
+                    <form id="form_courier_settings">
+                        <div class="form-group">
+                            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                                <input type="checkbox" id="courier_enabled" style="width: 18px; height: 18px;">
+                                <span>Enable courier integration</span>
+                            </label>
+                        </div>
+                        <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                            <div>
+                                <label class="form-label">Default provider</label>
+                                <select id="courier_default_provider" class="form-input">
+                                    <option value="steadfast">Steadfast Courier</option>
+                                    <option value="pathao">Pathao Courier</option>
+                                    <option value="redx">RedX Logistics</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label">Webhook secret</label>
+                                <input type="password" id="courier_webhook_secret" class="form-input" autocomplete="new-password" placeholder="Leave blank to keep">
+                            </div>
+                        </div>
+                        <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:10px;">
+                            <h4 style="font-size:13px; margin-bottom:8px;">SLA thresholds</h4>
+                            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px;">
+                                <div>
+                                    <label class="form-label">Unconfirmed after (hours)</label>
+                                    <input type="number" id="courier_sla_unconfirmed" class="form-input" value="2" min="0">
+                                </div>
+                                <div>
+                                    <label class="form-label">Ready-to-dispatch after (hours)</label>
+                                    <input type="number" id="courier_sla_ready" class="form-input" value="12" min="0">
+                                </div>
+                                <div>
+                                    <label class="form-label">Overdue COD after (days)</label>
+                                    <input type="number" id="courier_sla_cod" class="form-input" value="7" min="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="courier_providers_list" style="margin-top:14px; display:grid; gap:10px;"></div>
+                        <button type="submit" class="btn-add-primary">Save Courier Settings</button>
+                    </form>
+                    <div id="courier_settings_status" style="margin-top:10px; font-size:13px; color: var(--muted);"></div>
+                </div>
+
+                <div class="settings-card" id="courier_card_board">
+                    <h3 style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">SLA Board</h3>
+                    <p style="font-size: 13px; color: var(--muted); margin-bottom: 10px;">Orders needing attention. NDR = non-delivery report; RTO risk groups repeat return/cancel customers by phone.</p>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px;">
+                        <div class="stat-box" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px;">
+                            <div style="font-size:12px; color:var(--muted);">Unconfirmed</div>
+                            <div id="courier_board_unconfirmed" style="font-size:20px; font-weight:700;">0</div>
+                        </div>
+                        <div class="stat-box" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px;">
+                            <div style="font-size:12px; color:var(--muted);">Ready to Dispatch</div>
+                            <div id="courier_board_ready" style="font-size:20px; font-weight:700;">0</div>
+                        </div>
+                        <div class="stat-box" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px;">
+                            <div style="font-size:12px; color:var(--muted);">NDR Follow-up</div>
+                            <div id="courier_board_ndr" style="font-size:20px; font-weight:700;">0</div>
+                        </div>
+                        <div class="stat-box" style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px;">
+                            <div style="font-size:12px; color:var(--muted);">Overdue COD</div>
+                            <div id="courier_board_overdue" style="font-size:20px; font-weight:700;">0</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                        <button type="button" class="btn-add-primary" id="btn_courier_board_refresh">Refresh Board</button>
+                    </div>
+                    <div id="courier_board_list" style="display:grid; gap:8px;"></div>
+                    <div id="courier_board_empty" style="font-size:13px; color:var(--muted); padding:12px; display:none;">No orders on the board.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================================
              SECTION 7: BACKUP & DATABASE MANAGEMENT
              ===================================================================== -->
         <div class="tab-pane" id="pane_backup" style="display: none;">
@@ -2964,7 +3202,7 @@
                 document.querySelectorAll('#main_nav_tabs .main-tab-btn[data-tab]').forEach(function (button) {
                     const key = button.getAttribute('data-tab');
                     const allowed = Boolean(isAdmin || (permissions.has(key) &&
-                        !['users', 'content', 'categories', 'filters', 'coupons', 'delivery', 'email', 'backup'].includes(key)));
+                        !['users', 'content', 'categories', 'filters', 'coupons', 'delivery', 'email', 'backup', 'notifications', 'courier'].includes(key)));
                     button.hidden = !allowed;
                     if (allowed) allowedTabs.add(key);
                     const pane = document.getElementById('pane_' + key);
@@ -4316,6 +4554,8 @@
                 if (tabKey === 'filters') loadFilters();
                 if (tabKey === 'coupons' || tabKey === 'delivery') { loadSettings(); }
                 if (tabKey === 'email') loadEmailSettings();
+                if (tabKey === 'notifications') { loadNotificationSettings(); loadNotificationOutbox(); }
+                if (tabKey === 'courier') { loadCourierSettings(); loadCourierBoard(); }
                 if (tabKey === 'backup') { loadSystemHealth(); loadAdminAudit(); loadSecurityEvents(); }
                 if (tabKey === 'payments') { loadPayments(); loadPaymentSettings(); }
                 if (tabKey === 'customers') loadCustomersData();
@@ -4323,7 +4563,7 @@
             });
 
             const DEFAULT_MANAGER_SECTIONS = ['orders', 'catalog', 'warranty', 'analytics', 'customers', 'payments'];
-            const ADMIN_ONLY_SECTIONS = ['users', 'content', 'categories', 'filters', 'coupons', 'delivery', 'email', 'backup'];
+            const ADMIN_ONLY_SECTIONS = ['users', 'content', 'categories', 'filters', 'coupons', 'delivery', 'email', 'backup', 'notifications', 'courier'];
 
             function adminSectionOptions() {
                 return Array.from(navTabs.querySelectorAll('.main-tab-btn[data-tab]')).map(function (button) {
@@ -9848,6 +10088,307 @@
                 } catch (error) {
                     showToast(error.message);
                 }
+            }
+
+            // ================= Phase 9: Notifications =================
+            async function loadNotificationSettings() {
+                try {
+                    const res = await fetch('/api/notification-settings', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await readJsonSafe(res);
+                    const s = data.settings || {};
+                    document.getElementById('notification_enabled').checked = s.enabled !== false;
+                    document.getElementById('notification_default_lang').value = s.default_lang || 'en';
+                    document.getElementById('notification_max_attempts').value = s.max_attempts ?? 5;
+                    document.getElementById('notification_retry_backoff_minutes').value = s.retry_backoff_minutes ?? 5;
+                    document.getElementById('notification_abandoned_minutes').value = s.abandoned_minutes ?? 60;
+                    const wa = s.whatsapp || {};
+                    document.getElementById('notification_whatsapp_enabled').checked = wa.enabled !== false;
+                    document.getElementById('notification_whatsapp_provider').value = wa.provider || 'mock';
+                    document.getElementById('notification_whatsapp_phone_number_id').value = wa.phone_number_id || '';
+                    const tokenInput = document.getElementById('notification_whatsapp_access_token');
+                    tokenInput.value = '';
+                    const waMasked = String(wa.access_token || '');
+                    tokenInput.placeholder = waMasked.startsWith('••••')
+                        ? 'Stored ' + waMasked + ' · leave blank to keep'
+                        : 'Leave blank to keep existing token';
+                    const sms = s.sms || {};
+                    document.getElementById('notification_sms_enabled').checked = sms.enabled !== false;
+                    document.getElementById('notification_sms_provider').value = sms.provider || 'mock';
+                    document.getElementById('notification_sms_fallback').value = String(sms.fallback_from_whatsapp !== false);
+                    document.getElementById('notification_sms_endpoint').value = sms.endpoint || '';
+                    document.getElementById('notification_sms_sender_id').value = sms.sender_id || 'Poricroma';
+                    const smsKeyInput = document.getElementById('notification_sms_api_key');
+                    smsKeyInput.value = '';
+                    const smsMasked = String(sms.api_key || '');
+                    smsKeyInput.placeholder = smsMasked.startsWith('••••')
+                        ? 'Stored ' + smsMasked + ' · leave blank to keep'
+                        : 'Leave blank to keep existing key';
+                    const cfg = s.configured || {};
+                    document.getElementById('notification_settings_status').textContent =
+                        'Configured: WhatsApp ' + (cfg.whatsapp ? 'yes' : 'no') + ' · SMS ' + (cfg.sms ? 'yes' : 'no');
+                } catch (error) {
+                    console.warn('Notification settings load failed:', error);
+                }
+            }
+
+            async function saveNotificationSettings() {
+                try {
+                    const waProvider = document.getElementById('notification_whatsapp_provider').value;
+                    const waToken = document.getElementById('notification_whatsapp_access_token').value.trim();
+                    const smsProvider = document.getElementById('notification_sms_provider').value;
+                    const smsKey = document.getElementById('notification_sms_api_key').value.trim();
+                    const payload = {
+                        enabled: document.getElementById('notification_enabled').checked,
+                        default_lang: document.getElementById('notification_default_lang').value,
+                        max_attempts: parseInt(document.getElementById('notification_max_attempts').value, 10) || 5,
+                        retry_backoff_minutes: parseInt(document.getElementById('notification_retry_backoff_minutes').value, 10) || 5,
+                        abandoned_minutes: parseInt(document.getElementById('notification_abandoned_minutes').value, 10) || 60,
+                        whatsapp: {
+                            enabled: document.getElementById('notification_whatsapp_enabled').checked,
+                            provider: waProvider,
+                            phone_number_id: document.getElementById('notification_whatsapp_phone_number_id').value.trim(),
+                            access_token: waToken && !waToken.startsWith('••••') ? waToken : (waToken.startsWith('••••') ? '' : '')
+                        },
+                        sms: {
+                            enabled: document.getElementById('notification_sms_enabled').checked,
+                            provider: smsProvider,
+                            fallback_from_whatsapp: document.getElementById('notification_sms_fallback').value === 'true',
+                            endpoint: document.getElementById('notification_sms_endpoint').value.trim(),
+                            sender_id: document.getElementById('notification_sms_sender_id').value.trim() || 'Poricroma',
+                            api_key: smsKey && !smsKey.startsWith('••••') ? smsKey : ''
+                        }
+                    };
+                    const res = await fetch('/api/notification-settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    await readLiveResponse(res, 'Could not save notification settings.');
+                    showToast('Notification settings saved.');
+                    loadNotificationSettings();
+                } catch (error) {
+                    showToast(error.message);
+                }
+            }
+
+            async function loadNotificationOutbox() {
+                try {
+                    const res = await fetch('/api/reminders', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await readJsonSafe(res);
+                    const records = Array.isArray(data.reminders) ? data.reminders : [];
+                    const list = document.getElementById('notification_outbox_list');
+                    const empty = document.getElementById('notification_empty');
+                    if (!list) return;
+                    list.innerHTML = '';
+                    if (records.length === 0) { empty.style.display = 'block'; return; }
+                    empty.style.display = 'none';
+                    records.slice().reverse().forEach(function (r) {
+                        const row = document.createElement('div');
+                        row.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px;';
+                        const badgeMap = { queued: '#e2e8f0', sent: '#dcfce7', failed: '#fecaca', dead: '#f1f5f9', suppressed: '#e2e8f0' };
+                        const badgeColor = badgeMap[r.status] || '#e2e8f0';
+                        row.innerHTML =
+                            '<div style="flex:1; min-width:0;">' +
+                            '<div style="font-weight:700;">' + escapeHtml(r.template || '') + '</div>' +
+                            '<div style="font-size:12px; color:var(--muted);">' + escapeHtml(r.channel || '') + ' · ' + escapeHtml(r.status || '') + ' · attempts ' + (r.attempts || 0) + '</div>' +
+                            (r.error ? '<div style="font-size:12px; color:#b91c1c; margin-top:4px;">' + escapeHtml(r.error) + '</div>' : '') +
+                            '</div>' +
+                            '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+                            (r.status === 'failed' || r.status === 'dead'
+                                ? '<button type="button" class="btn-secondary" style="padding:4px 10px; font-size:12px;" onclick="retryNotification(\'' + escapeHtmlAttr(r.id) + '\')">Retry</button>'
+                                : '') +
+                            '</div>';
+                        list.appendChild(row);
+                    });
+                } catch (error) {
+                    console.warn('Notification outbox load failed:', error);
+                }
+            }
+
+            function escapeHtmlAttr(value) {
+                return String(value).replace(/"/g, '&quot;');
+            }
+
+            async function retryNotification(id) {
+                try {
+                    const res = await fetch('/api/admin/outbox/' + encodeURIComponent(id) + '/retry', { method: 'POST' });
+                    await readLiveResponse(res, 'Retry failed.');
+                    showToast('Outbox record reset to queued.');
+                    loadNotificationOutbox();
+                } catch (error) {
+                    showToast(error.message);
+                }
+            }
+
+            async function dispatchNotificationOutbox(force) {
+                try {
+                    const res = await fetch('/api/admin/outbox/dispatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ force: force === true, limit: 100 })
+                    });
+                    const data = await readJsonSafe(res);
+                    const badge = document.getElementById('notification_dispatch_badge');
+                    if (badge && data) badge.textContent = 'processed ' + data.processed + ' · sent ' + data.sent + ' · failed ' + data.failed + ' · dead ' + data.dead;
+                    showToast('Dispatch complete: ' + data.sent + ' sent, ' + data.failed + ' failed.');
+                    loadNotificationOutbox();
+                } catch (error) {
+                    showToast(error.message);
+                }
+            }
+
+            const notificationSettingsForm = document.getElementById('form_notification_settings');
+            if (notificationSettingsForm) {
+                notificationSettingsForm.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    saveNotificationSettings();
+                });
+            }
+            const btnNotificationDispatch = document.getElementById('btn_notification_dispatch');
+            if (btnNotificationDispatch) {
+                btnNotificationDispatch.addEventListener('click', function () { dispatchNotificationOutbox(false); });
+            }
+            const btnNotificationDispatchForce = document.getElementById('btn_notification_dispatch_force');
+            if (btnNotificationDispatchForce) {
+                btnNotificationDispatchForce.addEventListener('click', function () { dispatchNotificationOutbox(true); });
+            }
+
+            // ================= Phase 9: Courier =================
+            async function loadCourierSettings() {
+                try {
+                    const res = await fetch('/api/courier-settings', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await readJsonSafe(res);
+                    const s = data.settings || {};
+                    document.getElementById('courier_enabled').checked = s.enabled !== false;
+                    document.getElementById('courier_default_provider').value = s.default_provider || 'steadfast';
+                    const secretInput = document.getElementById('courier_webhook_secret');
+                    secretInput.value = '';
+                    const masked = String(s.webhook_secret || '');
+                    secretInput.placeholder = masked.startsWith('••••')
+                        ? 'Stored ' + masked + ' · leave blank to keep'
+                        : 'Leave blank to keep existing secret';
+                    const sla = s.sla || {};
+                    document.getElementById('courier_sla_unconfirmed').value = sla.unconfirmed_hours ?? 2;
+                    document.getElementById('courier_sla_ready').value = sla.ready_dispatch_hours ?? 12;
+                    document.getElementById('courier_sla_cod').value = sla.overdue_cod_days ?? 7;
+                    renderCourierProviders(s.providers || {});
+                    document.getElementById('courier_settings_status').textContent = '';
+                } catch (error) {
+                    console.warn('Courier settings load failed:', error);
+                }
+            }
+
+            function renderCourierProviders(providers) {
+                const container = document.getElementById('courier_providers_list');
+                if (!container) return;
+                container.innerHTML = '';
+                Object.keys(providers || {}).forEach(function (key) {
+                    const p = providers[key] || {};
+                    const configured = Boolean(p.configured);
+                    const card = document.createElement('div');
+                    card.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:12px; display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center; font-size:13px;';
+                    card.innerHTML =
+                        '<div>' +
+                        '<div style="font-weight:700;">' + escapeHtml((p.label || key)) + '</div>' +
+                        '<div style="font-size:12px; color:var(--muted);">provider: ' + escapeHtml(key) + ' · ' + (configured ? 'configured (live)' : 'mock mode') + '</div>' +
+                        '</div>' +
+                        '<div style="display:flex; gap:8px;">' +
+                        '<label style="display:flex; align-items:center; gap:6px; font-size:12px; margin:0; cursor:pointer;">' +
+                        '<input type="checkbox" id="courier_prov_enabled_' + escapeHtmlAttr(key) + '" style="width:16px; height:16px;" ' + (p.enabled !== false ? 'checked' : '') + '> Enabled' +
+                        '</label>' +
+                        '<label style="display:flex; align-items:center; gap:6px; font-size:12px; margin:0; cursor:pointer;">' +
+                        '<input type="checkbox" id="courier_prov_mock_' + escapeHtmlAttr(key) + '" style="width:16px; height:16px;" ' + (p.mock !== false ? 'checked' : '') + '> Mock' +
+                        '</label>' +
+                        '</div>';
+                    container.appendChild(card);
+                });
+            }
+
+            async function saveCourierSettings() {
+                try {
+                    const providers = {};
+                    document.querySelectorAll('[id^="courier_prov_enabled_"]').forEach(function (cb) {
+                        const key = cb.id.replace('courier_prov_enabled_', '');
+                        providers[key] = providers[key] || {};
+                        providers[key].enabled = cb.checked;
+                    });
+                    document.querySelectorAll('[id^="courier_prov_mock_"]').forEach(function (cb) {
+                        const key = cb.id.replace('courier_prov_mock_', '');
+                        providers[key] = providers[key] || {};
+                        providers[key].mock = cb.checked;
+                    });
+                    const secret = document.getElementById('courier_webhook_secret').value.trim();
+                    const payload = {
+                        enabled: document.getElementById('courier_enabled').checked,
+                        default_provider: document.getElementById('courier_default_provider').value,
+                        webhook_secret: secret && !secret.startsWith('••••') ? secret : '',
+                        sla: {
+                            unconfirmed_hours: parseInt(document.getElementById('courier_sla_unconfirmed').value, 10) || 2,
+                            ready_dispatch_hours: parseInt(document.getElementById('courier_sla_ready').value, 10) || 12,
+                            overdue_cod_days: parseInt(document.getElementById('courier_sla_cod').value, 10) || 7
+                        },
+                        providers: providers
+                    };
+                    const res = await fetch('/api/courier-settings', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    await readLiveResponse(res, 'Could not save courier settings.');
+                    showToast('Courier settings saved.');
+                    loadCourierSettings();
+                } catch (error) {
+                    showToast(error.message);
+                }
+            }
+
+            async function loadCourierBoard() {
+                try {
+                    const res = await fetch('/api/admin/courier/board', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await readJsonSafe(res);
+                    const b = data.board || {};
+                    document.getElementById('courier_board_unconfirmed').textContent = data.counts ? data.counts.unconfirmed : 0;
+                    document.getElementById('courier_board_ready').textContent = data.counts ? data.counts.ready_to_dispatch : 0;
+                    document.getElementById('courier_board_ndr').textContent = data.counts ? data.counts.ndr_followup : 0;
+                    document.getElementById('courier_board_overdue').textContent = data.counts ? data.counts.overdue_cod : 0;
+                    const list = document.getElementById('courier_board_list');
+                    const empty = document.getElementById('courier_board_empty');
+                    if (!list) return;
+                    list.innerHTML = '';
+                    const all = [].concat(b.unconfirmed || [], b.ready_to_dispatch || [], b.ndr_followup || [], b.overdue_cod || []);
+                    if (all.length === 0) { empty.style.display = 'block'; return; }
+                    empty.style.display = 'none';
+                    all.forEach(function (o) {
+                        const row = document.createElement('div');
+                        row.style.cssText = 'border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px;';
+                        row.innerHTML =
+                            '<div style="flex:1; min-width:0;">' +
+                            '<div style="font-weight:700;">' + escapeHtml(o.ref || o.id) + '</div>' +
+                            '<div style="font-size:12px; color:var(--muted);">' + escapeHtml(o.customer || '') + ' · ' + escapeHtml(o.phone || '') + ' · ' + escapeHtml(o.status || '') + '</div>' +
+                            '<div style="font-size:12px; color:var(--muted);">age ' + (o.age_hours || 0) + 'h · ' + (o.rto_risk && o.rto_risk.level ? o.rto_risk.level : 'low') + ' RTO risk</div>' +
+                            '</div>' +
+                            '<div style="font-size:12px; font-weight:700; flex-shrink:0;">' + (o.awb ? escapeHtml(o.awb) : '—') + '</div>';
+                        list.appendChild(row);
+                    });
+                } catch (error) {
+                    console.warn('Courier board load failed:', error);
+                }
+            }
+
+            const courierSettingsForm = document.getElementById('form_courier_settings');
+            if (courierSettingsForm) {
+                courierSettingsForm.addEventListener('submit', function (event) {
+                    event.preventDefault();
+                    saveCourierSettings();
+                });
+            }
+            const btnCourierBoardRefresh = document.getElementById('btn_courier_board_refresh');
+            if (btnCourierBoardRefresh) {
+                btnCourierBoardRefresh.addEventListener('click', function () { loadCourierBoard(); });
             }
 
             const emailSettingsForm = document.getElementById('form_email_settings');

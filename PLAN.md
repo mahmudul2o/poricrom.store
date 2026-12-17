@@ -236,6 +236,12 @@ events, idempotency, inventory ledger.
   (draft → initiated → submitted → verified).
 - **Exit:** staff no longer copy CSVs/portals or chase payments manually.
 
+**Status:** ✅ repo side done — outbox dispatch/retry + receipts, courier adapters
+(Steadfast/Pathao/RedX + mock) + webhook/board/RTO risk, notification +
+courier settings, checkout funnel + abandoned-checkout reminders, CLI dispatch
+cron, admin panels, tests, runbook. Local suite: legacy 73/73, private 74/74.
+(v2/cutover need `pdo_sqlite` — unavailable on dev machine, present on prod.)
+
 ## Phase 10 — Performance & scalability (Priority 7)
 *Effort: 3–5 days. Depends on: Phases 4 (thumbnails) & 6 (SQL aggregation).*
 - Responsive WebP/AVIF images, lazy-loading, explicit dimensions (CLS).

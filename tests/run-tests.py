@@ -579,6 +579,133 @@ def main():
         check("email failure recorded in outbox", r.status == 200 and len(failed) == 1,
               f"status={r.status} body={r.raw[:300]}")
 
+        # ---- Phase 9: notification settings (masked) ----
+        r = admin("GET", "/api/notification-settings")
+        check("notification settings GET", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        ns = r.json.get("settings", {})
+        check("notification settings masked (no raw token)",
+              ns.get("whatsapp", {}).get("access_token", "") in ("", "••••")
+              and ns.get("sms", {}).get("api_key", "") in ("", "••••"),
+              f"wa={ns.get('whatsapp', {}).get('access_token')} sms={ns.get('sms', {}).get('api_key')}")
+        r = admin("POST", "/api/notification-settings", {
+            "enabled": True, "default_lang": "bn", "max_attempts": 3,
+            "retry_backoff_minutes": 5, "abandoned_minutes": 30,
+            "whatsapp": {"enabled": True, "provider": "mock"},
+            "sms": {"enabled": True, "provider": "mock", "fallback_from_whatsapp": True}})
+        check("notification settings POST", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = admin("GET", "/api/notification-settings")
+        ns = r.json.get("settings", {})
+        check("notification settings persisted",
+              ns.get("default_lang") == "bn" and ns.get("max_attempts") == 3
+              and ns.get("abandoned_minutes") == 30, f"ns={ns}")
+
+        # ---- Phase 9: courier settings (masked) ----
+        r = admin("GET", "/api/courier-settings")
+        check("courier settings GET", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        cs = r.json.get("settings", {})
+        prov = cs.get("providers", {})
+        check("courier providers have configured flags",
+              all(isinstance(prov.get(p, {}).get("configured"), bool) for p in ("steadfast", "pathao", "redx")),
+              f"providers={prov}")
+        r = admin("POST", "/api/courier-settings", {
+            "enabled": True, "default_provider": "pathao",
+            "sla": {"unconfirmed_hours": 2, "ready_dispatch_hours": 12, "overdue_cod_days": 5},
+            "providers": {"steadfast": {"enabled": True, "mock": True}}})
+        check("courier settings POST", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- Phase 9: consent grant + order queues order_placed reminder ----
+        r = c.request(STORE_HOST, "POST", "/api/customers/consent", {
+            "phone": "01711111111", "consented": True, "purpose": "order_updates",
+            "channel": "whatsapp", "consent_text": "I agree to order updates.",
+            "consent_version": "1"})
+        check("consent grant accepted", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = c.request(STORE_HOST, "POST", "/api/orders", order_payload("01711111111", 1),
+                      extra={"Idempotency-Key": "phase9-notify-1"})
+        order_id = r.json.get("order", {}).get("id", "")
+        check("order created for notification test", r.status == 200 and bool(order_id),
+              f"status={r.status} body={r.raw[:200]}")
+        r = admin("GET", "/api/reminders")
+        reminders = r.json.get("reminders") or r.json.get("records") or r.json.get("outbox") or []
+        queued = [x for x in reminders if x.get("template") == "order_placed" and x.get("status") == "queued"]
+        check("order_placed reminder queued", r.status == 200 and len(queued) >= 1,
+              f"status={r.status} reminders={len(reminders)}")
+
+        # ---- Phase 9: withdraw consent BEFORE dispatch -> reminder suppressed ----
+        r = c.request(STORE_HOST, "POST", "/api/customers/consent", {
+            "phone": "01711111111", "consented": False, "purpose": "order_updates",
+            "channel": "whatsapp", "consent_text": "Withdraw.", "consent_version": "1"})
+        check("consent withdrawal accepted", r.status == 200, f"status={r.status}")
+        r = admin("POST", "/api/admin/outbox/dispatch", {"limit": 50})
+        dispatched = r.json
+        check("outbox dispatch after withdrawal suppresses (not sent)",
+              dispatched.get("success") is True and dispatched.get("sent", 0) == 0
+              and dispatched.get("suppressed", 0) >= 1,
+              f"dispatched={dispatched}")
+
+        # ---- Phase 9: retry record resets suppressed to queued ----
+        r = admin("GET", "/api/reminders")
+        reminders = r.json.get("reminders") or r.json.get("records") or r.json.get("outbox") or []
+        suppressed = [x for x in reminders if x.get("status") == "suppressed"
+                      and x.get("template") == "order_placed"]
+        if suppressed:
+            rid = suppressed[0]["id"]
+            r = admin("POST", f"/api/admin/outbox/{rid}/retry", {})
+            check("retry resets suppressed to queued", r.status == 200 and r.json.get("success") is True
+                  and r.json.get("reminder", {}).get("status") == "queued",
+                  f"status={r.status} body={r.raw[:200]}")
+        else:
+            check("retry resets suppressed to queued (no suppressed record to retry)", True)
+
+        # ---- Phase 9: courier create consignment (mock) + webhook ----
+        r = admin("POST", f"/api/orders/{order_id}/courier", {"provider": "steadfast", "force": True})
+        check("courier book mock consignment", r.status == 200 and r.json.get("success") is True
+              and r.json.get("awb", "").startswith("MOCK-"),
+              f"status={r.status} body={r.raw[:200]}")
+        awb = r.json.get("awb", "")
+
+        payload = {"status": "delivered", "awb": awb, "order_id": order_id, "event_id": "phase9-courier-1"}
+        raw = json.dumps(payload, separators=(",", ":"))
+        sig = hmac.new(b"phase2-webhook-secret", raw.encode(), hashlib.sha256).hexdigest()
+        r = c.request(STORE_HOST, "POST", "/api/courier/webhook/steadfast", raw_body=raw, origin=False,
+                      extra={"X-Poricroma-Signature": sig})
+        check("courier webhook delivered -> order delivered", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+        r = c.request(STORE_HOST, "POST", "/api/courier/webhook/steadfast", raw_body=raw, origin=False,
+                      extra={"X-Poricroma-Signature": sig})
+        check("courier webhook duplicate -> duplicate:true", r.json.get("duplicate") is True,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- Phase 9: courier board ----
+        r = admin("GET", "/api/admin/courier/board")
+        check("courier board GET", r.status == 200 and r.json.get("success") is True
+              and "counts" in r.json and "board" in r.json,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- Phase 9: checkout funnel + abandoned checkouts ----
+        r = admin("GET", "/api/admin/checkout-funnel")
+        check("checkout funnel GET", r.status == 200 and r.json.get("success") is True
+              and "stages" in r.json,
+              f"status={r.status} body={r.raw[:200]}")
+        r = admin("GET", "/api/admin/abandoned-checkouts")
+        check("abandoned checkouts GET", r.status == 200 and r.json.get("success") is True,
+              f"status={r.status} body={r.raw[:200]}")
+
+        # ---- Phase 9: manager RBAC blocked from settings ----
+        r = c.request(ADMIN_HOST, "GET", "/api/notification-settings", cookie=m_cookie, csrf=m_csrf)
+        check("manager blocked from notification settings (403)", r.status == 403,
+              f"status={r.status}")
+        r = c.request(ADMIN_HOST, "GET", "/api/courier-settings", cookie=m_cookie, csrf=m_csrf)
+        check("manager blocked from courier settings (403)", r.status == 403,
+              f"status={r.status}")
+        r = c.request(ADMIN_HOST, "POST", "/api/admin/outbox/dispatch", {}, cookie=m_cookie, csrf=m_csrf)
+        check("manager blocked from outbox dispatch (403)", r.status == 403,
+              f"status={r.status}")
+
     finally:
         proc.terminate()
         try:

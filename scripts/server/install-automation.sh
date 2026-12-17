@@ -46,6 +46,11 @@ if [ -f "$TOOLS_DIR/watchdog.php" ]; then
 else
   echo "watchdog.php not present — skipping watchdog cron"
 fi
+if [ -f "$TOOLS_DIR/outbox-dispatch.php" ]; then
+  CRON_LINES+=("*/10 * * * * php $TOOLS_DIR/outbox-dispatch.php $SITE_ROOT >> $HOME/poricroma-backups/logs/outbox-dispatch.log 2>&1 # poricroma-outbox-dispatch")
+else
+  echo "outbox-dispatch.php not present — skipping outbox dispatch cron"
+fi
 if [ -f "$TOOLS_DIR/restore-drill.sh" ]; then
   chmod +x "$TOOLS_DIR/restore-drill.sh" 2>/dev/null || true
   CRON_LINES+=("17 4 1 * * bash $TOOLS_DIR/restore-drill.sh >> $HOME/poricroma-backups/logs/drill.log 2>&1 # poricroma-restore-drill")

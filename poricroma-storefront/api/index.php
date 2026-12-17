@@ -25,42 +25,45 @@ if (is_readable($envPath)) {
     }
 }
 
-// JSON + security headers (no wildcard CORS)
-$cspNonce = bin2hex(random_bytes(16));
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store, no-cache, must-revalidate');
-header('Content-Security-Policy: ' . pcCspPolicy($cspNonce));
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: same-origin');
-header('X-Frame-Options: SAMEORIGIN');
-header('Vary: Origin');
-if (pcRequestIsSecure($_SERVER, $_SERVER['REMOTE_ADDR'] ?? '')) {
-    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
-}
+// Phase 9: CLI mode (outbox-dispatch) runs from cron without HTTP headers/host checks.
+if (PHP_SAPI !== 'cli') {
+    // JSON + security headers (no wildcard CORS)
+    $cspNonce = bin2hex(random_bytes(16));
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate');
+    header('Content-Security-Policy: ' . pcCspPolicy($cspNonce));
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Vary: Origin');
+    if (pcRequestIsSecure($_SERVER, $_SERVER['REMOTE_ADDR'] ?? '')) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
 
-$requestHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
-$requestHostInfo = pcParseHostAuthority($requestHost);
-$requestHostName = $requestHostInfo ? $requestHostInfo['name'] : '';
-if (!$requestHostInfo || !pcHostAllowed($requestHostName)) {
-    http_response_code(403);
-    echo json_encode(['success' => false, 'error_code' => 'HOST_NOT_ALLOWED', 'error' => 'Host is not allowed.']);
-    exit;
-}
+    $requestHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+    $requestHostInfo = pcParseHostAuthority($requestHost);
+    $requestHostName = $requestHostInfo ? $requestHostInfo['name'] : '';
+    if (!$requestHostInfo || !pcHostAllowed($requestHostName)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error_code' => 'HOST_NOT_ALLOWED', 'error' => 'Host is not allowed.']);
+        exit;
+    }
 
-$origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
-if ($origin !== '' && pcOriginExactlyMatchesRequest($origin, $_SERVER, $_SERVER['REMOTE_ADDR'] ?? '')) {
-    $originParts = parse_url($origin);
-    $originHost = strtolower(rtrim((string)($originParts['host'] ?? ''), '.'));
-    header('Access-Control-Allow-Origin: ' . $origin);
-    header('Access-Control-Allow-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Poricroma-Payment-Token, X-Poricroma-Draft-Token, X-Poricroma-Tracking-Token');
-    if (!filter_var($originHost, FILTER_VALIDATE_IP)) header('Access-Control-Allow-Credentials: true');
-}
+    $origin = trim((string)($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '' && pcOriginExactlyMatchesRequest($origin, $_SERVER, $_SERVER['REMOTE_ADDR'] ?? '')) {
+        $originParts = parse_url($origin);
+        $originHost = strtolower(rtrim((string)($originParts['host'] ?? ''), '.'));
+        header('Access-Control-Allow-Origin: ' . $origin);
+        header('Access-Control-Allow-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token, X-Poricroma-Payment-Token, X-Poricroma-Draft-Token, X-Poricroma-Tracking-Token');
+        if (!filter_var($originHost, FILTER_VALIDATE_IP)) header('Access-Control-Allow-Credentials: true');
+    }
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
-    http_response_code(204);
-    exit;
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
 }
 
 // Disable error display in output to prevent JSON corruption
@@ -114,7 +117,10 @@ if (class_exists('PDO') && in_array('sqlite', PDO::getAvailableDrivers())) {
         $pdo->exec("CREATE TABLE IF NOT EXISTS stock_alerts (id TEXT PRIMARY KEY, customer_key TEXT NOT NULL, watch_id TEXT NOT NULL, variant_id TEXT NOT NULL DEFAULT '', channel TEXT NOT NULL DEFAULT 'whatsapp', status TEXT NOT NULL DEFAULT 'active', created_at TEXT DEFAULT CURRENT_TIMESTAMP, fulfilled_at TEXT DEFAULT '', metadata_json TEXT DEFAULT '{}', UNIQUE(customer_key, watch_id, variant_id));");
         $pdo->exec("CREATE TABLE IF NOT EXISTS payment_drafts (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL, data_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'active', created_at TEXT DEFAULT CURRENT_TIMESTAMP, expires_at TEXT NOT NULL DEFAULT '', consumed_at TEXT DEFAULT '', payment_id TEXT DEFAULT '');");
         $pdo->exec("CREATE INDEX IF NOT EXISTS idx_payment_drafts_status ON payment_drafts (status, expires_at);");
-        $pdo->exec("CREATE TABLE IF NOT EXISTS notification_outbox (id TEXT PRIMARY KEY, customer_key TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'whatsapp', template TEXT NOT NULL, context_json TEXT DEFAULT '{}', dedupe_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'queued', created_at TEXT DEFAULT CURRENT_TIMESTAMP, sent_at TEXT DEFAULT '', error TEXT DEFAULT '');");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS notification_outbox (id TEXT PRIMARY KEY, customer_key TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'whatsapp', template TEXT NOT NULL, context_json TEXT DEFAULT '{}', dedupe_key TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'queued', created_at TEXT DEFAULT CURRENT_TIMESTAMP, sent_at TEXT DEFAULT '', error TEXT DEFAULT '', attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at TEXT DEFAULT '', delivered_at TEXT DEFAULT '', delivery_status TEXT DEFAULT '', provider_message_id TEXT DEFAULT '', provider TEXT DEFAULT '', lang TEXT DEFAULT '');");
+        foreach (['attempts' => 'INTEGER NOT NULL DEFAULT 0', 'last_attempt_at' => "TEXT DEFAULT ''", 'delivered_at' => "TEXT DEFAULT ''", 'delivery_status' => "TEXT DEFAULT ''", 'provider_message_id' => "TEXT DEFAULT ''", 'provider' => "TEXT DEFAULT ''", 'lang' => "TEXT DEFAULT ''"] as $col => $definition) {
+            try { $pdo->exec("ALTER TABLE notification_outbox ADD COLUMN $col $definition"); } catch (Exception $e) {}
+        }
         $pdo->exec("CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, timestamp TEXT NOT NULL, action TEXT NOT NULL, entity TEXT NOT NULL, entity_id TEXT NOT NULL DEFAULT '', detail_json TEXT NOT NULL DEFAULT '{}', actor TEXT NOT NULL DEFAULT 'admin');");
         try {
             $pdo->exec("ALTER TABLE admin_audit ADD COLUMN actor TEXT NOT NULL DEFAULT 'admin'");
@@ -182,6 +188,8 @@ function pcV2MirrorSuppressed($file) {
         'filter_config.json' => 'settings',
         'categories_config.json' => 'settings',
         'email_settings.json' => 'settings',
+        'notification_settings.json' => 'settings',
+        'courier_settings.json' => 'settings',
     ];
     $base = basename((string)$file);
     return isset($domains[$base]) && pcV2Enabled($domains[$base]);
@@ -1592,8 +1600,11 @@ function pcAdminPermissionForRequest($path, $method = 'GET') {
     if (strpos($path, '/api/admin/consents') === 0 || strpos($path, '/api/admin/stock-alerts') === 0
         || strpos($path, '/api/admin/outbox') === 0 || strpos($path, '/api/consents') === 0
         || strpos($path, '/api/stock-alerts') === 0 || strpos($path, '/api/reminders') === 0
+        || strpos($path, '/api/admin/abandoned-checkouts') === 0
         || strpos($path, '/api/customers') === 0 || strpos($path, '/api/export/customers') === 0) return 'customers';
     if (strpos($path, '/api/warranty') === 0) return 'warranty';
+    if (strpos($path, '/api/admin/checkout-funnel') === 0) return 'analytics';
+    if (strpos($path, '/api/admin/courier') === 0) return 'orders';
     if (strpos($path, '/api/analytics') === 0 || in_array($path, [
         '/api/admin/search-insights', '/api/admin/order-heatmap', '/api/admin/coupons/report',
         '/api/export/sales.csv', '/api/export/analytics.csv', '/api/stats'
@@ -1604,7 +1615,8 @@ function pcAdminPermissionForRequest($path, $method = 'GET') {
         return strtoupper((string)$method) === 'DELETE' ? 'admin' : 'orders';
     }
     if (in_array($path, ['/api/site-content', '/api/categories', '/api/admin/categories', '/api/filters',
-        '/api/settings', '/api/payment-settings', '/api/email-settings'], true)) return 'admin';
+        '/api/settings', '/api/payment-settings', '/api/email-settings',
+        '/api/notification-settings', '/api/courier-settings'], true)) return 'admin';
     return 'admin';
 }
 
@@ -2597,7 +2609,7 @@ function pcNormalizeConsent($record) {
     if (!is_array($record)) $record = [];
     $record['consented'] = !empty($record['consented']);
     $channel = strtolower(trim((string)($record['channel'] ?? 'whatsapp')));
-    $record['channel'] = in_array($channel, ['whatsapp', 'email'], true) ? $channel : 'whatsapp';
+    $record['channel'] = in_array($channel, ['whatsapp', 'email', 'sms'], true) ? $channel : 'whatsapp';
     $record['purpose'] = $record['purpose'] ?? 'order_updates';
     $record['consent_text'] = (string)($record['consent_text'] ?? ($record['consentText'] ?? ''));
     $record['consent_version'] = (string)($record['consent_version'] ?? ($record['consentVersion'] ?? ''));
@@ -2622,11 +2634,19 @@ function pcNormalizeAlert($record) {
 
 function pcNormalizeReminder($record) {
     if (!is_array($record)) $record = [];
-    $record['channel'] = $record['channel'] ?? 'whatsapp';
+    $channel = strtolower(trim((string)($record['channel'] ?? 'whatsapp')));
+    $record['channel'] = in_array($channel, ['whatsapp', 'email', 'sms'], true) ? $channel : 'whatsapp';
     $record['status'] = $record['status'] ?? 'queued';
     $record['created_at'] = $record['created_at'] ?? gmdate('c');
     $record['sent_at'] = $record['sent_at'] ?? '';
     $record['error'] = $record['error'] ?? '';
+    $record['attempts'] = max(0, (int)($record['attempts'] ?? 0));
+    $record['last_attempt_at'] = (string)($record['last_attempt_at'] ?? '');
+    $record['delivered_at'] = (string)($record['delivered_at'] ?? '');
+    $record['delivery_status'] = (string)($record['delivery_status'] ?? '');
+    $record['provider_message_id'] = (string)($record['provider_message_id'] ?? '');
+    $record['provider'] = (string)($record['provider'] ?? '');
+    $record['lang'] = (string)($record['lang'] ?? '');
     $context = $record['context'] ?? (json_decode($record['context_json'] ?? '{}', true) ?: []);
     $record['context'] = is_array($context) ? $context : [];
     return $record;
@@ -2709,14 +2729,18 @@ function pcSaveReminders($pdo, $dataDir, $records) {
     if (!$pdo) return;
     try {
         $pdo->exec('DELETE FROM notification_outbox');
-        $stmt = $pdo->prepare("INSERT INTO notification_outbox (id, customer_key, channel, template, context_json, dedupe_key, status, created_at, sent_at, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt = $pdo->prepare("INSERT INTO notification_outbox (id, customer_key, channel, template, context_json, dedupe_key, status, created_at, sent_at, error, attempts, last_attempt_at, delivered_at, delivery_status, provider_message_id, provider, lang) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
         foreach ($records as $record) {
             $stmt->execute([
                 $record['id'] ?? '', $record['customer_key'] ?? '', $record['channel'] ?? 'whatsapp',
                 $record['template'] ?? 'order_status',
                 json_encode(is_array($record['context'] ?? null) ? $record['context'] : []),
                 $record['dedupe_key'] ?? ($record['id'] ?? ''), $record['status'] ?? 'queued',
-                $record['created_at'] ?? gmdate('c'), $record['sent_at'] ?? '', $record['error'] ?? ''
+                $record['created_at'] ?? gmdate('c'), $record['sent_at'] ?? '', $record['error'] ?? '',
+                max(0, (int)($record['attempts'] ?? 0)), (string)($record['last_attempt_at'] ?? ''),
+                (string)($record['delivered_at'] ?? ''), (string)($record['delivery_status'] ?? ''),
+                (string)($record['provider_message_id'] ?? ''), (string)($record['provider'] ?? ''),
+                (string)($record['lang'] ?? '')
             ]);
         }
     } catch (Exception $e) {}
@@ -2728,7 +2752,7 @@ function pcConsentChannel($consents, $key, $purpose) {
         if (($record['customer_key'] ?? '') !== $key || ($record['purpose'] ?? '') !== $purpose) continue;
         $matched[] = $record;
     }
-    foreach (['email', 'whatsapp'] as $channel) {
+    foreach (['email', 'whatsapp', 'sms'] as $channel) {
         foreach ($matched as $record) {
             if (($record['channel'] ?? 'whatsapp') === $channel && !empty($record['consented'])) return $channel;
         }
@@ -2738,6 +2762,16 @@ function pcConsentChannel($consents, $key, $purpose) {
 
 function pcHasConsent($consents, $key, $purpose) {
     return pcConsentChannel($consents, $key, $purpose) !== '';
+}
+
+function pcConsentActiveForChannel($consents, $key, $purpose, $channel) {
+    foreach ($consents as $record) {
+        if (($record['customer_key'] ?? '') !== $key) continue;
+        if (($record['purpose'] ?? '') !== $purpose) continue;
+        if (($record['channel'] ?? 'whatsapp') !== $channel) continue;
+        if (!empty($record['consented'])) return true;
+    }
+    return false;
 }
 
 function pcConsentFlags($consents, $key) {
@@ -2752,7 +2786,7 @@ function pcConsentFlags($consents, $key) {
 
 function pcQueueNotification(&$reminders, $key, $template, $context, $dedupe, $dataDir, $pdo, $channel = 'whatsapp') {
     if ($key === '' || $dedupe === '') return false;
-    if (!in_array($channel, ['whatsapp', 'email'], true)) $channel = 'whatsapp';
+    if (!in_array($channel, ['whatsapp', 'email', 'sms'], true)) $channel = 'whatsapp';
     foreach ($reminders as $record) {
         if (($record['dedupe_key'] ?? '') === $dedupe) return false;
     }
@@ -7736,6 +7770,1326 @@ function pcSendPaymentDecisionError($error) {
         (int)($error['status'] ?? 409));
 }
 
+// =========================================================================
+// Phase 9: fulfilment & customer communication
+// WhatsApp/SMS outbox dispatch (templates, consent suppression, retry /
+// dead-letter, receipts), courier adapters (Steadfast/Pathao/RedX + mock)
+// with webhook sync, SLA boards + RTO risk, checkout funnel + abandoned
+// checkout reminders.
+// =========================================================================
+function pcPhase9PublicBase() {
+    $configured = trim((string)(getenv('PORICROMA_PUBLIC_BASE_URL') ?: ''));
+    return rtrim($configured !== '' ? $configured : 'https://poricroma.store', '/');
+}
+
+function pcNotificationDefaultTemplates() {
+    return [
+        'order_placed' => [
+            'en' => 'Hi {customer}, thanks for your order {ref} at {store_name}. Total {total} BDT. We will update you when it ships.',
+            'bn' => 'হ্যালো {customer}, {store_name}-এ আপনার অর্ডার {ref} গ্রহণ করা হয়েছে। মোট {total} টাকা। শিপমেন্টের সময় জানানো হবে।'
+        ],
+        'order_status' => [
+            'en' => 'Order {ref} status: {status}. Track: {tracking_link}',
+            'bn' => 'অর্ডার {ref}-এর অবস্থা: {status}। ট্র্যাক করুন: {tracking_link}'
+        ],
+        'payment_confirmed' => [
+            'en' => 'Payment received for order {ref} ({total} BDT). Thank you!',
+            'bn' => 'অর্ডার {ref}-এর পেমেন্ট ({total} টাকা) গৃহীত হয়েছে। ধন্যবাদ!'
+        ],
+        'back_in_stock' => [
+            'en' => '{watch_name} is back in stock at {store_name}. Shop now: {product_link}',
+            'bn' => '{watch_name} আবার স্টকে আছে — {store_name}। কিনুন: {product_link}'
+        ],
+        'abandoned_checkout' => [
+            'en' => 'Hi {customer}, your order {ref} ({total} BDT) is waiting. Complete payment securely: {payment_link}',
+            'bn' => 'হ্যালো {customer}, আপনার অর্ডার {ref} ({total} টাকা) অপেক্ষা করছে। নিরাপদে পেমেন্ট সম্পন্ন করুন: {payment_link}'
+        ],
+        'payment_reminder' => [
+            'en' => 'Reminder: payment for order {ref} ({total} BDT) is still pending. Pay securely: {payment_link}',
+            'bn' => 'মনে করিয়ে দিচ্ছি: অর্ডার {ref}-এর পেমেন্ট ({total} টাকা) এখনো বাকি। নিরাপদে পেমেন্ট করুন: {payment_link}'
+        ]
+    ];
+}
+
+function pcNotificationDefaults() {
+    return [
+        'enabled' => true,
+        'default_lang' => 'en',
+        'max_attempts' => 5,
+        'retry_backoff_minutes' => 5,
+        'abandoned_minutes' => 60,
+        'webhook_secret' => '',
+        'whatsapp' => [
+            'enabled' => true,
+            'provider' => 'mock',
+            'api_version' => 'v21.0',
+            'phone_number_id' => '',
+            'access_token' => '',
+            'api_url' => 'https://graph.facebook.com'
+        ],
+        'sms' => [
+            'enabled' => true,
+            'provider' => 'mock',
+            'endpoint' => '',
+            'api_key' => '',
+            'sender_id' => 'Poricroma',
+            'fallback_from_whatsapp' => true
+        ],
+        'templates' => pcNotificationDefaultTemplates()
+    ];
+}
+
+function pcNotificationSettings($pdo, $dataDir) {
+    $cfg = pcNotificationDefaults();
+    $raw = null;
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("SELECT value_json FROM store_settings WHERE key = 'notification_settings'");
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) $raw = $row['value_json'];
+        } catch (Exception $e) {}
+    }
+    if (!$raw && file_exists($dataDir . '/notification_settings.json')) $raw = @file_get_contents($dataDir . '/notification_settings.json');
+    $saved = $raw ? json_decode($raw, true) : null;
+    if (pcV2Enabled('settings')) {
+        $v2Notifications = pcV2Setting($dataDir, 'notification_settings');
+        if (is_array($v2Notifications)) $saved = $v2Notifications;
+    }
+    if (is_array($saved)) {
+        foreach ($saved as $key => $value) {
+            if (is_array($value) && isset($cfg[$key]) && is_array($cfg[$key])) {
+                if ($key === 'templates') {
+                    foreach ($value as $tpl => $langs) {
+                        if (!is_array($langs)) continue;
+                        foreach ($langs as $lang => $text) {
+                            if (is_string($text) && $text !== '') $cfg['templates'][$tpl][$lang] = $text;
+                        }
+                    }
+                } else {
+                    $cfg[$key] = array_merge($cfg[$key], $value);
+                }
+            } else {
+                $cfg[$key] = $value;
+            }
+        }
+    }
+    foreach (['max_attempts'] as $numKey) $cfg[$numKey] = max(1, min(20, (int)($cfg[$numKey] ?? 5)));
+    foreach (['retry_backoff_minutes', 'abandoned_minutes'] as $numKey) $cfg[$numKey] = max(0, (int)($cfg[$numKey] ?? 0));
+    if (!in_array($cfg['default_lang'] ?? 'en', ['en', 'bn'], true)) $cfg['default_lang'] = 'en';
+    if (!in_array($cfg['whatsapp']['provider'] ?? 'mock', ['mock', 'meta'], true)) $cfg['whatsapp']['provider'] = 'mock';
+    if (!in_array($cfg['sms']['provider'] ?? 'mock', ['mock', 'http'], true)) $cfg['sms']['provider'] = 'mock';
+    return $cfg;
+}
+
+function pcNotificationSaveSettings($pdo, $dataDir, $cfg) {
+    jsonWrite($dataDir . '/notification_settings.json', $cfg);
+    pcV2SyncSetting($dataDir, 'notification_settings', $cfg);
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('notification_settings', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
+            $stmt->execute([json_encode($cfg, JSON_UNESCAPED_UNICODE)]);
+        } catch (Exception $e) {}
+    }
+}
+
+function pcNotificationMaskSecret($value) {
+    $text = (string)($value ?? '');
+    return $text === '' ? '' : '••••' . substr($text, -4);
+}
+
+function pcNotificationChannelConfigured($cfg, $channel) {
+    if ($channel === 'whatsapp') {
+        $w = is_array($cfg['whatsapp'] ?? null) ? $cfg['whatsapp'] : [];
+        if (empty($w['enabled'])) return false;
+        if (($w['provider'] ?? 'mock') === 'mock') return true;
+        return trim((string)($w['phone_number_id'] ?? '')) !== '' && trim((string)($w['access_token'] ?? '')) !== '';
+    }
+    if ($channel === 'sms') {
+        $s = is_array($cfg['sms'] ?? null) ? $cfg['sms'] : [];
+        if (empty($s['enabled'])) return false;
+        if (($s['provider'] ?? 'mock') === 'mock') return true;
+        return trim((string)($s['endpoint'] ?? '')) !== '';
+    }
+    return false;
+}
+
+function pcNotificationMask($cfg) {
+    $safe = $cfg;
+    $wa = is_array($safe['whatsapp'] ?? null) ? $safe['whatsapp'] : [];
+    $wa['access_token'] = pcNotificationMaskSecret($wa['access_token'] ?? '');
+    $safe['whatsapp'] = $wa;
+    $sms = is_array($safe['sms'] ?? null) ? $safe['sms'] : [];
+    $sms['api_key'] = pcNotificationMaskSecret($sms['api_key'] ?? '');
+    $safe['sms'] = $sms;
+    $safe['webhook_secret'] = pcNotificationMaskSecret($safe['webhook_secret'] ?? '');
+    $safe['configured'] = [
+        'whatsapp' => pcNotificationChannelConfigured($cfg, 'whatsapp'),
+        'sms' => pcNotificationChannelConfigured($cfg, 'sms')
+    ];
+    return $safe;
+}
+
+function pcNotificationMerge($cfg, $payload) {
+    if (!is_array($payload)) return $cfg;
+    if (array_key_exists('enabled', $payload)) $cfg['enabled'] = pcPayBool($payload['enabled']);
+    if (array_key_exists('default_lang', $payload)) {
+        $lang = strtolower(trim((string)$payload['default_lang']));
+        if (in_array($lang, ['en', 'bn'], true)) $cfg['default_lang'] = $lang;
+    }
+    foreach (['max_attempts', 'retry_backoff_minutes', 'abandoned_minutes'] as $numKey) {
+        if (array_key_exists($numKey, $payload)) $cfg[$numKey] = max(0, (int)$payload[$numKey]);
+    }
+    $webhookSecret = trim((string)($payload['webhook_secret'] ?? ''));
+    if ($webhookSecret !== '' && strpos($webhookSecret, '••••') !== 0) $cfg['webhook_secret'] = pcPaySubstr($webhookSecret, 0, 300);
+
+    $wa = is_array($payload['whatsapp'] ?? null) ? $payload['whatsapp'] : [];
+    foreach (['enabled'] as $boolKey) if (array_key_exists($boolKey, $wa)) $cfg['whatsapp'][$boolKey] = pcPayBool($wa[$boolKey]);
+    if (isset($wa['provider']) && in_array(strtolower((string)$wa['provider']), ['mock', 'meta'], true)) $cfg['whatsapp']['provider'] = strtolower((string)$wa['provider']);
+    foreach (['api_version', 'phone_number_id', 'api_url'] as $textKey) {
+        if (array_key_exists($textKey, $wa)) $cfg['whatsapp'][$textKey] = pcPaySubstr(trim((string)$wa[$textKey]), 0, 300);
+    }
+    $token = trim((string)($wa['access_token'] ?? ''));
+    if ($token !== '' && strpos($token, '••••') !== 0) $cfg['whatsapp']['access_token'] = pcPaySubstr($token, 0, 600);
+
+    $sms = is_array($payload['sms'] ?? null) ? $payload['sms'] : [];
+    foreach (['enabled', 'fallback_from_whatsapp'] as $boolKey) if (array_key_exists($boolKey, $sms)) $cfg['sms'][$boolKey] = pcPayBool($sms[$boolKey]);
+    if (isset($sms['provider']) && in_array(strtolower((string)$sms['provider']), ['mock', 'http'], true)) $cfg['sms']['provider'] = strtolower((string)$sms['provider']);
+    foreach (['endpoint', 'sender_id'] as $textKey) {
+        if (array_key_exists($textKey, $sms)) $cfg['sms'][$textKey] = pcPaySubstr(trim((string)$sms[$textKey]), 0, 300);
+    }
+    $smsKey = trim((string)($sms['api_key'] ?? ''));
+    if ($smsKey !== '' && strpos($smsKey, '••••') !== 0) $cfg['sms']['api_key'] = pcPaySubstr($smsKey, 0, 600);
+
+    $templates = is_array($payload['templates'] ?? null) ? $payload['templates'] : [];
+    foreach ($templates as $tpl => $langs) {
+        if (!is_array($langs)) continue;
+        $tplKey = preg_replace('/[^a-z0-9_]/', '', strtolower((string)$tpl));
+        if ($tplKey === '') continue;
+        foreach (['en', 'bn'] as $lang) {
+            if (isset($langs[$lang]) && trim((string)$langs[$lang]) !== '') {
+                $cfg['templates'][$tplKey][$lang] = pcPaySubstr(trim((string)$langs[$lang]), 0, 800);
+            }
+        }
+    }
+    $cfg['max_attempts'] = max(1, min(20, (int)($cfg['max_attempts'] ?? 5)));
+    $cfg['retry_backoff_minutes'] = max(0, (int)($cfg['retry_backoff_minutes'] ?? 0));
+    $cfg['abandoned_minutes'] = max(0, (int)($cfg['abandoned_minutes'] ?? 0));
+    return $cfg;
+}
+
+function pcCourierLabels() {
+    return ['steadfast' => 'Steadfast Courier', 'pathao' => 'Pathao Courier', 'redx' => 'RedX Logistics'];
+}
+
+function pcCourierProviderKey($value) {
+    $key = strtolower(trim((string)$value));
+    $key = preg_replace('/[^a-z]/', '', $key);
+    if (strpos($key, 'steadfast') === 0) return 'steadfast';
+    if (strpos($key, 'pathao') === 0) return 'pathao';
+    if (strpos($key, 'redx') === 0) return 'redx';
+    return '';
+}
+
+function pcCourierDefaults() {
+    return [
+        'enabled' => true,
+        'default_provider' => 'steadfast',
+        'webhook_secret' => '',
+        'sla' => ['unconfirmed_hours' => 2, 'ready_dispatch_hours' => 12, 'overdue_cod_days' => 7],
+        'providers' => [
+            'steadfast' => [
+                'enabled' => true, 'label' => 'Steadfast Courier', 'mock' => true,
+                'base_url' => 'https://portal.steadfast.com.bd', 'api_key' => '', 'secret_key' => '',
+                'tracking_url' => 'https://steadfast.com.bd/t/{awb}'
+            ],
+            'pathao' => [
+                'enabled' => true, 'label' => 'Pathao Courier', 'mock' => true,
+                'base_url' => 'https://courier-api.poricroma.store', 'client_id' => '', 'client_secret' => '',
+                'access_token' => '', 'store_id' => '',
+                'tracking_url' => 'https://merchant.pathao.com/tracking?consignment_id={awb}'
+            ],
+            'redx' => [
+                'enabled' => true, 'label' => 'RedX Logistics', 'mock' => true,
+                'base_url' => 'https://openapi.redx.com.bd', 'api_key' => '',
+                'tracking_url' => 'https://redx.com.bd/t/{awb}'
+            ]
+        ]
+    ];
+}
+
+function pcCourierSettings($pdo, $dataDir) {
+    $cfg = pcCourierDefaults();
+    $raw = null;
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("SELECT value_json FROM store_settings WHERE key = 'courier_settings'");
+            $stmt->execute();
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) $raw = $row['value_json'];
+        } catch (Exception $e) {}
+    }
+    if (!$raw && file_exists($dataDir . '/courier_settings.json')) $raw = @file_get_contents($dataDir . '/courier_settings.json');
+    $saved = $raw ? json_decode($raw, true) : null;
+    if (pcV2Enabled('settings')) {
+        $v2Courier = pcV2Setting($dataDir, 'courier_settings');
+        if (is_array($v2Courier)) $saved = $v2Courier;
+    }
+    if (is_array($saved)) {
+        foreach ($saved as $key => $value) {
+            if (is_array($value) && isset($cfg[$key]) && is_array($cfg[$key])) {
+                if ($key === 'providers') {
+                    foreach ($value as $provKey => $provCfg) {
+                        if (is_array($provCfg) && isset($cfg['providers'][$provKey])) {
+                            $cfg['providers'][$provKey] = array_merge($cfg['providers'][$provKey], $provCfg);
+                        }
+                    }
+                } else {
+                    $cfg[$key] = array_merge($cfg[$key], $value);
+                }
+            } else {
+                $cfg[$key] = $value;
+            }
+        }
+    }
+    if (!isset($cfg['providers'][pcCourierProviderKey($cfg['default_provider'] ?? '')])) $cfg['default_provider'] = 'steadfast';
+    foreach (['unconfirmed_hours', 'ready_dispatch_hours', 'overdue_cod_days'] as $k) {
+        $cfg['sla'][$k] = max(0, (int)($cfg['sla'][$k] ?? ($k === 'overdue_cod_days' ? 7 : 2)));
+    }
+    return $cfg;
+}
+
+function pcCourierSaveSettings($pdo, $dataDir, $cfg) {
+    jsonWrite($dataDir . '/courier_settings.json', $cfg);
+    pcV2SyncSetting($dataDir, 'courier_settings', $cfg);
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("INSERT INTO store_settings (key, value_json, updated_at) VALUES ('courier_settings', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = CURRENT_TIMESTAMP");
+            $stmt->execute([json_encode($cfg, JSON_UNESCAPED_UNICODE)]);
+        } catch (Exception $e) {}
+    }
+}
+
+function pcCourierProviderSecretFields() {
+    return [
+        'steadfast' => ['api_key', 'secret_key'],
+        'pathao' => ['client_secret', 'access_token'],
+        'redx' => ['api_key']
+    ];
+}
+
+function pcCourierProviderConfigured($cfg, $key) {
+    $p = is_array($cfg['providers'][$key] ?? null) ? $cfg['providers'][$key] : [];
+    if (empty($p['enabled'])) return false;
+    if (!empty($p['mock'])) return false;
+    $fields = pcCourierProviderSecretFields()[$key] ?? [];
+    foreach ($fields as $field) {
+        if (trim((string)($p[$field] ?? '')) !== '') return true;
+    }
+    return false;
+}
+
+function pcCourierMask($cfg) {
+    $safe = $cfg;
+    $secretFields = pcCourierProviderSecretFields();
+    foreach (($safe['providers'] ?? []) as $key => $provider) {
+        if (!is_array($provider)) continue;
+        foreach (($secretFields[$key] ?? []) as $field) {
+            $safe['providers'][$key][$field] = pcNotificationMaskSecret($provider[$field] ?? '');
+        }
+        $safe['providers'][$key]['configured'] = pcCourierProviderConfigured($cfg, $key);
+        $safe['providers'][$key]['mock'] = !pcCourierProviderConfigured($cfg, $key);
+    }
+    $safe['webhook_secret'] = pcNotificationMaskSecret($safe['webhook_secret'] ?? '');
+    return $safe;
+}
+
+function pcCourierMerge($cfg, $payload) {
+    if (!is_array($payload)) return $cfg;
+    if (array_key_exists('enabled', $payload)) $cfg['enabled'] = pcPayBool($payload['enabled']);
+    if (array_key_exists('default_provider', $payload)) {
+        $key = pcCourierProviderKey($payload['default_provider']);
+        if ($key !== '') $cfg['default_provider'] = $key;
+    }
+    $secret = trim((string)($payload['webhook_secret'] ?? ''));
+    if ($secret !== '' && strpos($secret, '••••') !== 0) $cfg['webhook_secret'] = pcPaySubstr($secret, 0, 300);
+    $sla = is_array($payload['sla'] ?? null) ? $payload['sla'] : [];
+    foreach (['unconfirmed_hours', 'ready_dispatch_hours', 'overdue_cod_days'] as $k) {
+        if (array_key_exists($k, $sla)) $cfg['sla'][$k] = max(0, (int)$sla[$k]);
+    }
+    $secretFields = pcCourierProviderSecretFields();
+    $providers = is_array($payload['providers'] ?? null) ? $payload['providers'] : [];
+    foreach ($providers as $rawKey => $incoming) {
+        $key = pcCourierProviderKey($rawKey);
+        if ($key === '' || !is_array($incoming) || !isset($cfg['providers'][$key])) continue;
+        if (array_key_exists('enabled', $incoming)) $cfg['providers'][$key]['enabled'] = pcPayBool($incoming['enabled']);
+        if (array_key_exists('mock', $incoming)) $cfg['providers'][$key]['mock'] = pcPayBool($incoming['mock']);
+        foreach (['label', 'base_url', 'tracking_url', 'store_id', 'client_id'] as $textField) {
+            if (array_key_exists($textField, $incoming)) {
+                $cfg['providers'][$key][$textField] = pcPaySubstr(trim((string)$incoming[$textField]), 0, 300);
+            }
+        }
+        foreach (($secretFields[$key] ?? []) as $field) {
+            if (!array_key_exists($field, $incoming)) continue;
+            $value = trim((string)$incoming[$field]);
+            if ($value !== '' && strpos($value, '••••') === 0) continue;
+            $cfg['providers'][$key][$field] = pcPaySubstr($value, 0, 600);
+        }
+    }
+    return $cfg;
+}
+
+function pcOutboxKnownTemplate($template, $settings) {
+    return isset($settings['templates'][$template]) && is_array($settings['templates'][$template]);
+}
+
+function pcOutboxPurposeFor($template) {
+    return $template === 'back_in_stock' ? 'stock_alerts' : 'order_updates';
+}
+
+function pcOutboxTemplateText($template, $context, $lang, $settings) {
+    $templates = is_array($settings['templates'] ?? null) ? $settings['templates'] : [];
+    $defaults = pcNotificationDefaultTemplates();
+    $lang = $lang === 'bn' ? 'bn' : 'en';
+    $text = $templates[$template][$lang] ?? ($defaults[$template][$lang] ?? '');
+    if ($text === '') $text = $templates[$template]['en'] ?? ($defaults[$template]['en'] ?? '');
+    $vars = [];
+    foreach ((array)$context as $key => $value) {
+        if (is_scalar($value)) $vars[(string)$key] = (string)$value;
+    }
+    $aliases = ['payment_link' => 'paymentLink', 'tracking_link' => 'trackingLink', 'order_id' => 'orderId', 'watch_name' => 'watchName', 'product_link' => 'productLink'];
+    foreach ($aliases as $snake => $camel) {
+        if (!isset($vars[$snake]) && isset($vars[$camel])) $vars[$snake] = $vars[$camel];
+    }
+    foreach ($vars as $key => $value) {
+        $text = str_replace('{' . $key . '}', $value, $text);
+    }
+    return trim($text);
+}
+
+function pcOutboxResolveContext($record, $recipient, $order, $draft, $settings, $storeSettings) {
+    $context = is_array($record['context'] ?? null) ? $record['context'] : [];
+    $draftData = is_array($draft['data'] ?? null) ? $draft['data'] : [];
+    $order = is_array($order) ? $order : [];
+    $name = trim((string)($order['customer'] ?? ($order['customer_name'] ?? ($recipient['name'] ?? ''))));
+    if ($name === '') $name = 'Customer';
+    $ref = (string)($context['ref'] ?? ($context['orderId'] ?? ($order['ref'] ?? ($order['id'] ?? ($draftData['ref'] ?? ($draftData['id'] ?? ''))))));
+    $total = $context['total'] ?? ($order['total'] ?? ($draftData['total'] ?? ($draftData['amount'] ?? '')));
+    if (is_numeric($total)) $total = (float)$total == floor((float)$total) ? (string)(int)(float)$total : number_format((float)$total, 2, '.', '');
+    $rawStatus = strtolower(trim((string)($context['status'] ?? ($order['status'] ?? ''))));
+    $statusLabel = $rawStatus !== '' ? pcOrderStatusTitle($rawStatus) : '';
+    $trackingLink = trim((string)($context['trackingLink'] ?? ($context['tracking_link'] ?? '')));
+    if ($trackingLink === '' && !empty($order)) {
+        $codMeta = is_array($order['codMeta'] ?? null) ? $order['codMeta'] : [];
+        if (!empty($codMeta['trackingLink'])) $trackingLink = (string)$codMeta['trackingLink'];
+        else $trackingLink = pcOrderTrackingUrl($order);
+    }
+    $paymentLink = trim((string)($context['paymentLink'] ?? ($context['payment_link'] ?? '')));
+    if ($paymentLink === '' && !empty($draft['id'])) $paymentLink = pcPhase9PublicBase() . '/order/';
+    $productLink = trim((string)($context['productLink'] ?? ($context['product_link'] ?? '')));
+    if ($productLink === '') $productLink = pcPhase9PublicBase() . '/watches/';
+    $merged = array_merge($context, [
+        'customer' => $name,
+        'ref' => $ref,
+        'order_id' => $ref,
+        'total' => (string)$total,
+        'status' => $statusLabel !== '' ? $statusLabel : $rawStatus,
+        'tracking_link' => $trackingLink,
+        'payment_link' => $paymentLink,
+        'product_link' => $productLink,
+        'store_name' => (string)($storeSettings['store_name'] ?? 'Poricroma Horology'),
+        'watch_name' => (string)($context['watchName'] ?? ($context['watch_name'] ?? 'Your saved timepiece'))
+    ]);
+    return $merged;
+}
+
+function pcOutboxRecipient($record, &$cache, $pdo, $dataDir) {
+    $context = is_array($record['context'] ?? null) ? $record['context'] : [];
+    $orderId = strtoupper(trim((string)($context['orderId'] ?? ($context['order_id'] ?? ($context['ref'] ?? '')))));
+    $order = null;
+    if ($orderId !== '') {
+        if (!isset($cache['orders_by_ref'])) {
+            $cache['orders_by_ref'] = [];
+            foreach (($cache['orders'] ?? []) as $cand) {
+                if (!is_array($cand)) continue;
+                $cache['orders_by_ref'][strtoupper((string)($cand['id'] ?? ''))] = $cand;
+                $cache['orders_by_ref'][strtoupper((string)($cand['ref'] ?? ''))] = $cand;
+            }
+        }
+        $order = $cache['orders_by_ref'][$orderId] ?? null;
+    }
+    $draft = null;
+    $draftId = strtoupper(trim((string)($context['draftId'] ?? ($context['draft_id'] ?? ''))));
+    if ($draftId !== '') {
+        if (!isset($cache['drafts_by_id'])) {
+            $cache['drafts_by_id'] = [];
+            foreach (($cache['drafts'] ?? []) as $cand) {
+                if (is_array($cand) && !empty($cand['id'])) $cache['drafts_by_id'][strtoupper((string)$cand['id'])] = $cand;
+            }
+        }
+        $draft = $cache['drafts_by_id'][$draftId] ?? null;
+    }
+    $phone = '';
+    $email = '';
+    $name = '';
+    if (is_array($order)) {
+        $phone = pcNormalizePhone($order['phone'] ?? ($order['customer_phone'] ?? ''));
+        $email = trim((string)($order['email'] ?? ''));
+        $name = trim((string)($order['customer'] ?? ($order['customer_name'] ?? '')));
+    }
+    if (is_array($draft)) {
+        $data = is_array($draft['data'] ?? null) ? $draft['data'] : [];
+        if ($phone === '') $phone = pcNormalizePhone($data['phone'] ?? ($data['customer_phone'] ?? ''));
+        if ($email === '') $email = trim((string)($data['email'] ?? ''));
+        if ($name === '') $name = trim((string)($data['customer'] ?? ($data['name'] ?? ($data['customer_name'] ?? ''))));
+    }
+    if (($phone === '' || $email === '' || $name === '') && !empty($record['customer_key'])) {
+        if (!isset($cache['customers'])) $cache['customers'] = pcDeriveCustomers($cache['orders'] ?? [], $dataDir);
+        $customer = $cache['customers'][(string)$record['customer_key']] ?? null;
+        if (is_array($customer)) {
+            if ($phone === '') $phone = pcNormalizePhone($customer['phone'] ?? '');
+            if ($email === '') $email = trim((string)($customer['email'] ?? ''));
+            if ($name === '') $name = trim((string)($customer['name'] ?? ''));
+        }
+    }
+    if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $email = '';
+    return ['phone' => pcIsValidBdPhone($phone) ? $phone : '', 'email' => $email, 'name' => $name, 'order' => $order, 'draft' => $draft];
+}
+
+function pcOutboxHttpJson($url, $headers, $body, $timeout = 8) {
+    if (function_exists('curl_init')) {
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_HTTPHEADER => array_merge(['Content-Type: application/json'], $headers),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
+            CURLOPT_TIMEOUT => $timeout
+        ]);
+        $response = curl_exec($curl);
+        $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $error = curl_error($curl);
+        curl_close($curl);
+        if ($response === false) return [false, 0, '', $error !== '' ? $error : 'HTTP request failed'];
+        return [$status >= 200 && $status < 300, $status, (string)$response, $status >= 200 && $status < 300 ? '' : 'HTTP ' . $status];
+    }
+    $context = stream_context_create(['http' => [
+        'method' => 'POST',
+        'header' => "Content-Type: application/json\r\n" . implode("\r\n", $headers) . "\r\n",
+        'content' => $body,
+        'timeout' => $timeout,
+        'ignore_errors' => true
+    ]]);
+    $response = @file_get_contents($url, false, $context);
+    $status = 0;
+    foreach ($http_response_header ?? [] as $header) {
+        if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $match)) $status = (int)$match[1];
+    }
+    if ($response === false) return [false, $status, '', 'HTTP request failed'];
+    return [$status >= 200 && $status < 300, $status, (string)$response, $status >= 200 && $status < 300 ? '' : 'HTTP ' . $status];
+}
+
+function pcOutboxSendWhatsApp($cfg, $phone, $text) {
+    $wa = is_array($cfg['whatsapp'] ?? null) ? $cfg['whatsapp'] : [];
+    if (empty($wa['enabled'])) return ['ok' => false, 'error' => 'WhatsApp is disabled'];
+    $provider = strtolower((string)($wa['provider'] ?? 'mock'));
+    if ($provider === 'mock') {
+        return ['ok' => true, 'provider' => 'whatsapp:mock', 'message_id' => 'mock-wa-' . bin2hex(random_bytes(5))];
+    }
+    $phoneId = trim((string)($wa['phone_number_id'] ?? ''));
+    $token = trim((string)($wa['access_token'] ?? ''));
+    if ($phoneId === '' || $token === '') return ['ok' => false, 'error' => 'WhatsApp Cloud API credentials missing'];
+    $apiVersion = preg_replace('/[^a-zA-Z0-9.]/', '', (string)($wa['api_version'] ?? 'v21.0')) ?: 'v21.0';
+    $base = rtrim(trim((string)($wa['api_url'] ?? 'https://graph.facebook.com')) ?: 'https://graph.facebook.com', '/');
+    $to = strpos($phone, '0') === 0 ? '88' . substr($phone, 1) : $phone;
+    $payload = json_encode([
+        'messaging_product' => 'whatsapp', 'to' => $to, 'type' => 'text',
+        'text' => ['preview_url' => false, 'body' => $text]
+    ], JSON_UNESCAPED_UNICODE);
+    [$ok, $status, $response, $error] = pcOutboxHttpJson($base . '/' . $apiVersion . '/' . rawurlencode($phoneId) . '/messages',
+        ['Authorization: Bearer ' . $token], $payload);
+    if (!$ok) return ['ok' => false, 'error' => $error !== '' ? $error : 'WhatsApp send failed'];
+    $decoded = json_decode($response, true);
+    $messageId = is_array($decoded) ? (string)($decoded['messages'][0]['id'] ?? '') : '';
+    return ['ok' => true, 'provider' => 'whatsapp:meta', 'message_id' => $messageId];
+}
+
+function pcOutboxSendSms($cfg, $phone, $text) {
+    $sms = is_array($cfg['sms'] ?? null) ? $cfg['sms'] : [];
+    if (empty($sms['enabled'])) return ['ok' => false, 'error' => 'SMS is disabled'];
+    $provider = strtolower((string)($sms['provider'] ?? 'mock'));
+    if ($provider === 'mock') {
+        return ['ok' => true, 'provider' => 'sms:mock', 'message_id' => 'mock-sms-' . bin2hex(random_bytes(5))];
+    }
+    $endpoint = trim((string)($sms['endpoint'] ?? ''));
+    if ($endpoint === '') return ['ok' => false, 'error' => 'SMS endpoint is not configured'];
+    $headers = [];
+    $apiKey = trim((string)($sms['api_key'] ?? ''));
+    if ($apiKey !== '') $headers[] = 'Authorization: Bearer ' . $apiKey;
+    $payload = json_encode([
+        'to' => $phone,
+        'from' => (string)($sms['sender_id'] ?? 'Poricroma'),
+        'message' => $text
+    ], JSON_UNESCAPED_UNICODE);
+    [$ok, $status, $response, $error] = pcOutboxHttpJson($endpoint, $headers, $payload);
+    if (!$ok) return ['ok' => false, 'error' => $error !== '' ? $error : 'SMS send failed'];
+    $decoded = json_decode($response, true);
+    $messageId = is_array($decoded) ? (string)($decoded['id'] ?? ($decoded['message_id'] ?? ($decoded['request_id'] ?? ''))) : '';
+    return ['ok' => true, 'provider' => 'sms:http', 'message_id' => $messageId];
+}
+
+function pcOutboxSendEmail($emailCfg, $to, $subject, $text) {
+    $cfg = pcEmailCfgForRole($emailCfg, 'customer_status');
+    if (empty($cfg['enabled'])) return ['ok' => false, 'error' => 'Email delivery is disabled'];
+    $host = trim((string)($cfg['smtp_host'] ?? ''));
+    $from = trim((string)($cfg['from_email'] ?? ''));
+    $user = trim((string)($cfg['smtp_user'] ?? ''));
+    if ($host === '' || $from === '' || ($user !== '' && (string)($cfg['smtp_password'] ?? '') === '')) {
+        return ['ok' => false, 'error' => 'Email SMTP configuration is incomplete'];
+    }
+    $headers = 'From: ' . pcEmailHeaderSafe((string)($cfg['from_name'] ?? 'Poricroma')) . ' <' . pcEmailHeaderSafe($from) . ">\r\n"
+        . 'To: ' . pcEmailHeaderSafe($to) . "\r\n"
+        . 'Subject: ' . pcEmailHeaderSafe($subject) . "\r\n"
+        . 'Reply-To: ' . pcEmailHeaderSafe((string)($cfg['reply_to'] ?? '')) . "\r\n"
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n";
+    try {
+        pcSmtpSendMessage($cfg, $to, $headers, $text);
+        return ['ok' => true, 'provider' => 'email:smtp', 'message_id' => 'smtp-' . bin2hex(random_bytes(5))];
+    } catch (Exception $e) {
+        return ['ok' => false, 'error' => 'SMTP delivery failed: ' . substr($e->getMessage(), 0, 180)];
+    }
+}
+
+function pcOutboxAttempt($record, $settings, $consents, $emailSettings, $storeSettings, &$cache, $pdo, $dataDir) {
+    if (empty($settings['enabled'])) {
+        $record['error'] = 'Notifications are disabled globally';
+        return $record;
+    }
+    $template = (string)($record['template'] ?? '');
+    $purpose = pcOutboxPurposeFor($template);
+    $recordChannel = strtolower((string)($record['channel'] ?? 'whatsapp'));
+    $consented = pcConsentActiveForChannel($consents, (string)($record['customer_key'] ?? ''), $purpose, $recordChannel)
+        || ($recordChannel === 'whatsapp' && !empty($settings['sms']['fallback_from_whatsapp'])
+            && pcConsentActiveForChannel($consents, (string)($record['customer_key'] ?? ''), $purpose, 'sms'));
+    $record['attempts'] = (int)($record['attempts'] ?? 0) + 1;
+    $record['last_attempt_at'] = gmdate('c');
+    $maxAttempts = max(1, (int)($settings['max_attempts'] ?? 5));
+    if (!$consented) {
+        $record['status'] = 'suppressed';
+        $record['error'] = 'No active consent for ' . $purpose;
+        return $record;
+    }
+    if (!isset($cache['orders'])) $cache['orders'] = pcLoadAllOrders($pdo, $dataDir);
+    if (!isset($cache['drafts'])) $cache['drafts'] = pcLoadPaymentDrafts($pdo, $dataDir);
+    $recipient = pcOutboxRecipient($record, $cache, $pdo, $dataDir);
+    $order = $recipient['order'];
+    $draft = $recipient['draft'];
+    $context = pcOutboxResolveContext($record, $recipient, $order, $draft, $settings, $storeSettings);
+    $lang = (string)($record['lang'] ?? '');
+    if (!in_array($lang, ['en', 'bn'], true)) $lang = (string)($settings['default_lang'] ?? 'en');
+    $text = pcOutboxTemplateText($template, $context, $lang, $settings);
+    if ($text === '') {
+        $record['status'] = 'skipped';
+        $record['error'] = 'Template text is empty';
+        return $record;
+    }
+    $channel = strtolower((string)($record['channel'] ?? 'whatsapp'));
+    $result = ['ok' => false, 'error' => 'Unsupported channel'];
+    $attemptedErrors = [];
+    if ($channel === 'whatsapp') {
+        if ($recipient['phone'] === '') {
+            $attemptedErrors[] = 'No valid customer phone';
+        } elseif (pcNotificationChannelConfigured($settings, 'whatsapp')) {
+            $result = pcOutboxSendWhatsApp($settings, $recipient['phone'], $text);
+            if (!$result['ok']) $attemptedErrors[] = (string)($result['error'] ?? 'WhatsApp failed');
+        } else {
+            $attemptedErrors[] = 'WhatsApp not configured';
+        }
+        if (!$result['ok'] && !empty($settings['sms']['fallback_from_whatsapp']) && pcNotificationChannelConfigured($settings, 'sms') && $recipient['phone'] !== '') {
+            $fallback = pcOutboxSendSms($settings, $recipient['phone'], $text);
+            if ($fallback['ok']) $result = $fallback;
+            else $attemptedErrors[] = (string)($fallback['error'] ?? 'SMS fallback failed');
+        }
+    } elseif ($channel === 'sms') {
+        if ($recipient['phone'] === '') {
+            $result = ['ok' => false, 'error' => 'No valid customer phone'];
+        } else {
+            $result = pcOutboxSendSms($settings, $recipient['phone'], $text);
+        }
+    } elseif ($channel === 'email') {
+        if ($recipient['email'] === '') {
+            $result = ['ok' => false, 'error' => 'No valid customer email'];
+        } else {
+            $subject = (string)($context['ref'] ?? 'Poricroma') . ' · ' . ucwords(str_replace('_', ' ', $template));
+            $result = pcOutboxSendEmail($emailSettings, $recipient['email'], $subject, $text);
+        }
+    }
+    if ($result['ok']) {
+        $record['status'] = 'sent';
+        $record['sent_at'] = gmdate('c');
+        $record['error'] = '';
+        $record['provider'] = (string)($result['provider'] ?? '');
+        $record['provider_message_id'] = (string)($result['message_id'] ?? '');
+        $record['delivery_status'] = 'sent';
+        $record['delivered_at'] = '';
+    } else {
+        $message = (string)($result['error'] ?? 'Delivery failed');
+        if ($attemptedErrors) $message = implode('; ', array_unique(array_merge($attemptedErrors, [$message])));
+        $record['error'] = substr($message, 0, 300);
+        $record['status'] = $record['attempts'] >= $maxAttempts ? 'dead' : 'failed';
+    }
+    return $record;
+}
+
+function pcOutboxDispatchBatch($pdo, $dataDir, $limit = 50, $onlyId = '', $force = false) {
+    $lock = @fopen($dataDir . '/.outbox-dispatch.lock', 'c+');
+    if ($lock) @flock($lock, LOCK_EX);
+    $settings = pcNotificationSettings($pdo, $dataDir);
+    $storeSettings = pcStoreSettings($pdo, $dataDir);
+    $consents = pcLoadConsents($pdo, $dataDir);
+    $emailSettings = pcEmailSettings($pdo, $dataDir);
+    $records = pcLoadReminders($pdo, $dataDir);
+    $cache = [];
+    $maxAttempts = max(1, (int)($settings['max_attempts'] ?? 5));
+    $backoff = max(0, (int)($settings['retry_backoff_minutes'] ?? 5)) * 60;
+    $limit = max(1, min(200, (int)$limit));
+    $summary = ['processed' => 0, 'sent' => 0, 'failed' => 0, 'dead' => 0, 'suppressed' => 0, 'skipped' => 0];
+    $results = [];
+    $changed = false;
+    $now = time();
+    foreach ($records as $index => $record) {
+        if ($summary['processed'] >= $limit) break;
+        if ($onlyId !== '' && strcasecmp((string)($record['id'] ?? ''), $onlyId) !== 0) continue;
+        $template = (string)($record['template'] ?? '');
+        if (!pcOutboxKnownTemplate($template, $settings)) { $summary['skipped']++; continue; }
+        $status = strtolower((string)($record['status'] ?? 'queued'));
+        $attempts = (int)($record['attempts'] ?? 0);
+        $eligible = $status === 'queued' || ($status === 'failed' && $attempts < $maxAttempts);
+        if (!$eligible) { $summary['skipped']++; continue; }
+        if ($status === 'failed' && !$force && $backoff > 0) {
+            $last = strtotime((string)($record['last_attempt_at'] ?? ''));
+            if ($last !== false && ($now - $last) < $backoff) { $summary['skipped']++; continue; }
+        }
+        $updated = pcOutboxAttempt($record, $settings, $consents, $emailSettings, $storeSettings, $cache, $pdo, $dataDir);
+        $records[$index] = pcNormalizeReminder($updated);
+        $changed = true;
+        $summary['processed']++;
+        $finalStatus = (string)$records[$index]['status'];
+        if ($finalStatus === 'sent') $summary['sent']++;
+        elseif ($finalStatus === 'dead') { $summary['dead']++; $summary['failed']++; }
+        elseif ($finalStatus === 'suppressed') $summary['suppressed']++;
+        else $summary['failed']++;
+        $results[] = [
+            'id' => $records[$index]['id'] ?? '',
+            'template' => $template,
+            'channel' => $records[$index]['channel'] ?? '',
+            'status' => $finalStatus,
+            'attempts' => (int)($records[$index]['attempts'] ?? 0),
+            'provider' => $records[$index]['provider'] ?? '',
+            'provider_message_id' => $records[$index]['provider_message_id'] ?? '',
+            'error' => $records[$index]['error'] ?? ''
+        ];
+    }
+    if ($changed) pcSaveReminders($pdo, $dataDir, $records);
+    if ($lock) { @flock($lock, LOCK_UN); @fclose($lock); }
+    return ['success' => true, 'processed' => $summary['processed'], 'sent' => $summary['sent'],
+        'failed' => $summary['failed'], 'dead' => $summary['dead'], 'suppressed' => $summary['suppressed'],
+        'skipped' => $summary['skipped'], 'results' => $results];
+}
+
+function pcOutboxRetryRecord($pdo, $dataDir, $id) {
+    $records = pcLoadReminders($pdo, $dataDir);
+    $saved = null;
+    foreach ($records as &$record) {
+        if (strcasecmp((string)($record['id'] ?? ''), (string)$id) !== 0) continue;
+        $record['status'] = 'queued';
+        $record['attempts'] = 0;
+        $record['error'] = '';
+        $record['last_attempt_at'] = '';
+        $record['sent_at'] = '';
+        $record['delivered_at'] = '';
+        $record['delivery_status'] = '';
+        $record['provider'] = '';
+        $record['provider_message_id'] = '';
+        $record = pcNormalizeReminder($record);
+        $saved = $record;
+        break;
+    }
+    unset($record);
+    if ($saved) pcSaveReminders($pdo, $dataDir, $records);
+    return $saved;
+}
+
+function pcOutboxApplyReceipt($pdo, $dataDir, $payload) {
+    $id = trim((string)($payload['id'] ?? ($payload['outbox_id'] ?? '')));
+    $messageId = trim((string)($payload['provider_message_id'] ?? ($payload['message_id'] ?? '')));
+    $status = strtolower(trim((string)($payload['status'] ?? ($payload['delivery_status'] ?? ''))));
+    $map = ['delivered' => 'delivered', 'read' => 'read', 'sent' => 'sent', 'failed' => 'failed',
+        'undelivered' => 'failed', 'bounced' => 'failed', 'rejected' => 'failed'];
+    $deliveryStatus = $map[$status] ?? '';
+    if ($deliveryStatus === '') return [null, 'UNSUPPORTED_RECEIPT_STATUS'];
+    $records = pcLoadReminders($pdo, $dataDir);
+    $saved = null;
+    foreach ($records as &$record) {
+        $match = ($id !== '' && strcasecmp((string)($record['id'] ?? ''), $id) === 0)
+            || ($messageId !== '' && (string)($record['provider_message_id'] ?? '') === $messageId);
+        if (!$match) continue;
+        $record['delivery_status'] = $deliveryStatus;
+        if (in_array($deliveryStatus, ['delivered', 'read'], true)) {
+            if (empty($record['delivered_at'])) $record['delivered_at'] = gmdate('c');
+            if (($record['status'] ?? '') !== 'sent') {
+                $record['status'] = 'sent';
+                if (empty($record['sent_at'])) $record['sent_at'] = gmdate('c');
+            }
+            $record['error'] = '';
+        } else {
+            $record['error'] = substr((string)($payload['error'] ?? ('Provider reported ' . $deliveryStatus)), 0, 300);
+            if ($deliveryStatus === 'failed') $record['status'] = 'failed';
+        }
+        $record = pcNormalizeReminder($record);
+        $saved = $record;
+        break;
+    }
+    unset($record);
+    if ($saved) pcSaveReminders($pdo, $dataDir, $records);
+    return [$saved, ''];
+}
+
+function pcCourierProviderConfig($cfg, $provider) {
+    $key = pcCourierProviderKey($provider);
+    if ($key === '') return [null, ''];
+    if (empty($cfg['enabled'])) return [null, 'Courier integration is disabled'];
+    $pcfg = is_array($cfg['providers'][$key] ?? null) ? $cfg['providers'][$key] : [];
+    if (empty($pcfg['enabled'])) return [null, 'Courier provider is disabled'];
+    return [$pcfg, ''];
+}
+
+function pcCourierTrackingLink($pcfg, $awb) {
+    $template = trim((string)($pcfg['tracking_url'] ?? ''));
+    if ($template === '') return '';
+    return str_replace('{awb}', rawurlencode((string)$awb), $template);
+}
+
+function pcCourierCreateConsignment($cfg, $provider, $order) {
+    $key = pcCourierProviderKey($provider);
+    [$pcfg, $err] = pcCourierProviderConfig($cfg, $key);
+    if (!$pcfg) return ['success' => false, 'error' => $err ?: 'Unsupported courier provider'];
+    $orderId = (string)($order['id'] ?? ($order['ref'] ?? ''));
+    $total = (float)($order['total'] ?? 0);
+    $paymentMethod = strtolower((string)($order['payment_method'] ?? ($order['paymentMethod'] ?? 'cod')));
+    $isCod = $paymentMethod === '' || strpos($paymentMethod, 'cod') !== false || strpos($paymentMethod, 'cash') !== false;
+    $codAmount = $isCod ? round($total, 2) : 0;
+    $isMock = !empty($pcfg['mock']) || !pcCourierProviderConfigured($cfg, $key);
+    if ($isMock) {
+        $prefix = strtoupper(substr($key, 0, 3));
+        $awb = 'MOCK-' . $prefix . '-' . strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $orderId), -8) ?: bin2hex(random_bytes(3)));
+        return ['success' => true, 'mocked' => true, 'provider' => $key, 'awb' => $awb,
+            'tracking_link' => pcCourierTrackingLink($pcfg, $awb), 'label' => (string)($pcfg['label'] ?? $key)];
+    }
+    $base = rtrim(trim((string)($pcfg['base_url'] ?? '')), '/');
+    if ($base === '') return ['success' => false, 'error' => 'Courier base URL is not configured'];
+    $customer = (string)($order['customer'] ?? ($order['customer_name'] ?? ''));
+    $phone = pcNormalizePhone($order['phone'] ?? '');
+    $address = (string)($order['address'] ?? '');
+    $destination = (string)($order['destination'] ?? '');
+    $headers = [];
+    if ($key === 'steadfast') {
+        $url = $base . '/api/v1/create_order';
+        $headers[] = 'Api-Key: ' . (string)($pcfg['api_key'] ?? '');
+        $headers[] = 'Secret-Key: ' . (string)($pcfg['secret_key'] ?? '');
+        $payload = ['invoice' => $orderId, 'recipient_name' => $customer, 'recipient_phone' => $phone,
+            'recipient_address' => trim($address . ($destination !== '' ? ', ' . $destination : '')),
+            'cod_amount' => $codAmount, 'note' => (string)($order['delivery_note'] ?? '')];
+    } elseif ($key === 'pathao') {
+        $token = trim((string)($pcfg['access_token'] ?? '')) ?: trim((string)($pcfg['client_secret'] ?? ''));
+        $url = $base . '/aladdin/api/v1/orders';
+        $headers[] = 'Authorization: Bearer ' . $token;
+        $itemCount = 0;
+        foreach ((array)($order['items'] ?? []) as $item) if (is_array($item)) $itemCount += max(1, (int)($item['quantity'] ?? 1));
+        $payload = ['store_id' => (string)($pcfg['store_id'] ?? ''), 'merchant_order_id' => $orderId,
+            'recipient_name' => $customer, 'recipient_phone' => $phone, 'recipient_address' => $address,
+            'item_quantity' => max(1, $itemCount), 'delivery_type' => 48, 'item_weight' => 0.5,
+            'amount_to_collect' => $codAmount];
+    } else {
+        $url = $base . '/v1.0.0-beta/parcel';
+        $headers[] = 'API-ACCESS-TOKEN: Bearer ' . (string)($pcfg['api_key'] ?? '');
+        $payload = ['customer_name' => $customer, 'customer_phone' => $phone,
+            'delivery_area' => $destination !== '' ? $destination : $address, 'customer_address' => $address,
+            'cash_collection_amount' => $codAmount, 'parcel_weight' => 0.5, 'value' => round($total, 2)];
+    }
+    $body = json_encode($payload, JSON_UNESCAPED_UNICODE);
+    [$ok, $status, $response, $error] = pcOutboxHttpJson($url, $headers, $body);
+    $decoded = json_decode($response, true);
+    if (is_array($decoded) && isset($decoded['status']) && (int)$decoded['status'] >= 400) {
+        $ok = false;
+        $error = (string)($decoded['message'] ?? $decoded['error'] ?? ('Courier API status ' . $decoded['status']));
+    }
+    if (!$ok) return ['success' => false, 'error' => $error !== '' ? $error : 'Courier API request failed'];
+    $awb = '';
+    if ($key === 'steadfast') {
+        $awb = (string)($decoded['consignment']['tracking_code'] ?? ($decoded['consignment']['consignment_id'] ?? ''));
+    } elseif ($key === 'pathao') {
+        $awb = (string)($decoded['data']['consignment_id'] ?? ($decoded['data']['tracking_code'] ?? ''));
+    } else {
+        $awb = (string)($decoded['tracking_id'] ?? ($decoded['awb'] ?? ''));
+    }
+    if ($awb === '') return ['success' => false, 'error' => 'Courier API did not return an AWB'];
+    return ['success' => true, 'mocked' => false, 'provider' => $key, 'awb' => $awb,
+        'tracking_link' => pcCourierTrackingLink($pcfg, $awb), 'label' => (string)($pcfg['label'] ?? $key)];
+}
+
+function pcCourierApplyTrackingUpdate($order, $provider, $payload, $eventKey = '') {
+    $labels = pcCourierLabels();
+    $key = pcCourierProviderKey($provider);
+    $cod = pcNormalizeCodMeta($order['codMeta'] ?? []);
+    if (!empty($labels[$key])) $cod['courier'] = $labels[$key];
+    $trackingCode = trim((string)($payload['awb'] ?? ($payload['tracking_code'] ?? ($payload['consignment_id'] ?? ''))));
+    if ($trackingCode !== '' && $cod['awb'] === '') $cod['awb'] = pcCodText($trackingCode, 80);
+    $rawStatus = strtolower(trim((string)($payload['status'] ?? ($payload['delivery_status'] ?? ($payload['event'] ?? '')))));
+    $rawStatus = str_replace([' ', '-'], '_', $rawStatus);
+    $currentStatus = pcNormalizeOrderStatus($order['status'] ?? 'processing');
+    $targetStatus = '';
+    $timelineTitle = '';
+    if (in_array($rawStatus, ['delivered', 'delivered_success', 'delivery_completed'], true)) {
+        $targetStatus = 'delivered';
+        $timelineTitle = 'Delivered by courier';
+    } elseif (in_array($rawStatus, ['in_transit', 'picked', 'picked_up', 'shipped', 'dispatched', 'out_for_delivery'], true)) {
+        $targetStatus = 'in_transit';
+        $timelineTitle = 'Courier pickup / in transit';
+    } elseif (in_array($rawStatus, ['ndr', 'attempt_failed', 'delivery_failed', 'hold', 'on_hold', 'failed_delivery'], true)) {
+        $timelineTitle = 'Delivery attempt failed (NDR)';
+        $cod['codStatus'] = 'exception';
+        $attemptsIn = isset($payload['attempts']) && is_numeric($payload['attempts']) ? (int)$payload['attempts'] : ((int)$cod['attempts'] + 1);
+        $cod['attempts'] = max((int)$cod['attempts'], $attemptsIn);
+        $reasonRaw = strtolower(trim((string)($payload['ndr_reason'] ?? ($payload['reason'] ?? ''))));
+        $reasonMap = ['customer_unreachable' => 'customer_unreachable', 'unreachable' => 'customer_unreachable',
+            'wrong_number' => 'wrong_number', 'address_incomplete' => 'address_incomplete', 'incomplete_address' => 'address_incomplete',
+            'customer_not_available' => 'customer_not_available', 'not_available' => 'customer_not_available',
+            'customer_refused' => 'customer_refused', 'refused' => 'customer_refused',
+            'product_concern' => 'product_concern', 'duplicate_order' => 'duplicate_order', 'duplicate' => 'duplicate_order'];
+        if ($key === 'steadfast' && strpos($reasonRaw, 'unreach') !== false) $reasonRaw = 'customer_unreachable';
+        $cod['ndrReason'] = $reasonMap[$reasonRaw] ?? ($reasonRaw !== '' ? 'other' : $cod['ndrReason']);
+        $note = trim((string)($payload['ndr_note'] ?? ($payload['note'] ?? '')));
+        if ($note !== '') $cod['ndrNote'] = pcCodText($note, 240);
+        if ($currentStatus === 'confirmed') $targetStatus = 'in_transit';
+    } elseif (in_array($rawStatus, ['returned', 'rto', 'return_to_origin', 'returned_to_origin', 'return'], true)) {
+        $targetStatus = 'returned';
+        $timelineTitle = 'Returned to origin (RTO)';
+        $cod['codStatus'] = 'exception';
+    } elseif (in_array($rawStatus, ['cancelled', 'canceled', 'cancel'], true)) {
+        $targetStatus = 'cancelled';
+        $timelineTitle = 'Cancelled by courier';
+    } elseif (in_array($rawStatus, ['collected', 'remitted', 'reconciled'], true)) {
+        $timelineTitle = 'COD ' . $rawStatus;
+    } elseif ($rawStatus !== '') {
+        $timelineTitle = 'Courier update: ' . $rawStatus;
+    }
+    $codStatusIn = strtolower(trim((string)($payload['cod_status'] ?? ($payload['codStatus'] ?? ''))));
+    if (in_array($codStatusIn, ['pending', 'with_courier', 'collected', 'remitted', 'reconciled', 'exception'], true)) {
+        $cod['codStatus'] = $codStatusIn;
+        if ($codStatusIn === 'reconciled' && $cod['reconciledAt'] === '') $cod['reconciledAt'] = gmdate('c');
+    }
+    if ($targetStatus === 'delivered' && in_array($cod['codStatus'], ['', 'pending', 'with_courier'], true)) $cod['codStatus'] = 'collected';
+    $note = trim((string)($payload['note'] ?? ''));
+    if ($note === '') {
+        $parts = [];
+        if (!empty($labels[$key])) $parts[] = $labels[$key];
+        if ($cod['awb'] !== '') $parts[] = 'AWB ' . $cod['awb'];
+        if ($cod['ndrReason'] !== '') $parts[] = 'NDR: ' . $cod['ndrReason'];
+        if ($cod['attempts'] > 0) $parts[] = 'Attempts: ' . $cod['attempts'];
+        if ($cod['codStatus'] !== '') $parts[] = 'COD: ' . $cod['codStatus'];
+        $note = implode(' · ', $parts);
+    }
+    $statusChanged = false;
+    if ($targetStatus !== '' && $targetStatus !== $currentStatus && pcOrderStatusTransitionAllowed($currentStatus, $targetStatus)) {
+        $order['status'] = $targetStatus;
+        $order['step'] = ['processing' => 0, 'confirmed' => 1, 'in_transit' => 2, 'delivered' => 3, 'cancelled' => 1, 'returned' => 3][$targetStatus] ?? 0;
+        $statusChanged = true;
+        if ($targetStatus === 'delivered') $order['delivered_at'] = gmdate('c');
+        if ($targetStatus === 'cancelled') $order['cancelled_at'] = gmdate('c');
+    }
+    $order['codMeta'] = pcNormalizeCodMeta($cod);
+    $timeline = is_array($order['timeline'] ?? null) ? $order['timeline'] : [];
+    $timeline[] = [
+        'status' => (string)($order['status'] ?? 'processing'),
+        'step' => (int)($order['step'] ?? 0),
+        'title' => $timelineTitle !== '' ? $timelineTitle : 'Courier update',
+        'time' => gmdate('c'),
+        'note' => substr($note, 0, 240),
+        'source' => 'courier:' . $key
+    ];
+    $order['timeline'] = $timeline;
+    $order['updated_at'] = gmdate('c');
+    return [$order, $statusChanged, $targetStatus];
+}
+
+function pcSaveOrderAfterCourier($pdo, $dataDir, $orders, $order) {
+    jsonWrite($dataDir . '/orders.json', $orders);
+    pcV2RebuildOrders($dataDir, $orders);
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("UPDATE orders SET status = ?, step = ?, cod_meta_json = ?, timeline_json = ?, updated_at = CURRENT_TIMESTAMP WHERE UPPER(id) = ?");
+            $stmt->execute([
+                (string)($order['status'] ?? 'processing'),
+                (int)($order['step'] ?? 0),
+                json_encode($order['codMeta'] ?? pcNormalizeCodMeta([])),
+                json_encode($order['timeline'] ?? []),
+                strtoupper((string)($order['id'] ?? ''))
+            ]);
+        } catch (Exception $e) {}
+    }
+}
+
+function pcCourierApplyEvent($pdo, $dataDir, $provider, $payload, $eventKey = '') {
+    $providerKey = pcCourierProviderKey($provider);
+    if ($providerKey === '') return ['success' => false, 'status' => 400, 'code' => 'UNSUPPORTED_PROVIDER', 'error' => 'Unsupported courier provider.'];
+    $orders = pcLoadAllOrders($pdo, $dataDir);
+    $matchId = strtoupper(trim((string)($payload['order_id'] ?? ($payload['invoice'] ?? ($payload['merchant_order_id'] ?? '')))));
+    $matchAwb = strtoupper(trim((string)($payload['awb'] ?? ($payload['tracking_code'] ?? ($payload['consignment_id'] ?? ($payload['tracking_id'] ?? ''))))));
+    $index = null;
+    foreach ($orders as $i => $candidate) {
+        if (!is_array($candidate)) continue;
+        $candId = strtoupper((string)($candidate['id'] ?? ''));
+        $candRef = strtoupper((string)($candidate['ref'] ?? ''));
+        $candAwb = strtoupper((string)($candidate['codMeta']['awb'] ?? ''));
+        if ($matchId !== '' && ($matchId === $candId || $matchId === $candRef)) { $index = $i; break; }
+        if ($matchAwb !== '' && $matchAwb === $candAwb) { $index = $i; break; }
+    }
+    if ($index === null) return ['success' => false, 'status' => 404, 'code' => 'ORDER_NOT_FOUND', 'error' => 'No order matches this courier event.'];
+    [$updated, $statusChanged, $targetStatus] = pcCourierApplyTrackingUpdate($orders[$index], $providerKey, $payload, $eventKey);
+    $orders[$index] = $updated;
+    if ($targetStatus === 'cancelled') {
+        try { pcOrderInventoryChange($pdo, $dataDir, (string)($updated['id'] ?? ''), [], true); } catch (Exception $e) {}
+    }
+    pcSaveOrderAfterCourier($pdo, $dataDir, $orders, $updated);
+    if ($statusChanged) {
+        $consents = pcLoadConsents($pdo, $dataDir);
+        $reminders = pcLoadReminders($pdo, $dataDir);
+        pcQueueOrderUpdate($consents, $reminders, $updated, 'order_status', (string)($updated['status'] ?? ''), (string)($updated['step'] ?? 0), $dataDir, $pdo);
+    }
+    return ['success' => true, 'status' => 200, 'order' => $updated, 'status_changed' => $statusChanged];
+}
+
+function pcCustomerRtoRiskMap($orders) {
+    $groups = [];
+    foreach ($orders as $order) {
+        if (!is_array($order)) continue;
+        $phone = pcNormalizePhone($order['phone'] ?? '');
+        if (!pcIsValidBdPhone($phone)) continue;
+        if (!isset($groups[$phone])) $groups[$phone] = ['orders' => 0, 'delivered' => 0, 'returned' => 0, 'cancelled' => 0, 'ndr' => 0];
+        $status = pcNormalizeOrderStatus($order['status'] ?? 'processing');
+        $cod = pcNormalizeCodMeta($order['codMeta'] ?? []);
+        $groups[$phone]['orders']++;
+        if ($status === 'delivered') $groups[$phone]['delivered']++;
+        if (in_array($status, ['returned', 'refused'], true)) $groups[$phone]['returned']++;
+        if ($status === 'cancelled') $groups[$phone]['cancelled']++;
+        if (!empty($cod['ndrReason']) || (int)($cod['attempts'] ?? 0) > 0 || $cod['codStatus'] === 'exception') $groups[$phone]['ndr']++;
+    }
+    $risk = [];
+    foreach ($groups as $phone => $g) {
+        $close = $g['returned'] + $g['cancelled'];
+        $returnRate = $g['orders'] > 0 ? $close / $g['orders'] : 0;
+        $reasons = [];
+        if ($g['returned'] > 0) $reasons[] = $g['returned'] . ' returned';
+        if ($g['cancelled'] > 0) $reasons[] = $g['cancelled'] . ' cancelled';
+        if ($g['ndr'] > 0) $reasons[] = $g['ndr'] . ' with NDR/attempts';
+        if ($g['delivered'] > 0) $reasons[] = $g['delivered'] . ' delivered';
+        $score = min(100, $g['returned'] * 35 + $g['cancelled'] * 15 + $g['ndr'] * 20 + ($returnRate >= 0.5 && $g['orders'] >= 2 ? 15 : 0));
+        $level = 'low';
+        if ($g['returned'] >= 2 || ($g['orders'] >= 2 && $returnRate >= 0.5) || $g['ndr'] >= 2) $level = 'high';
+        elseif ($g['returned'] >= 1 || $returnRate >= 0.25 || $g['ndr'] >= 1) $level = 'medium';
+        $risk[$phone] = ['level' => $level, 'score' => $score, 'reasons' => $reasons,
+            'orders' => $g['orders'], 'delivered' => $g['delivered'], 'returned' => $g['returned'],
+            'cancelled' => $g['cancelled'], 'ndr' => $g['ndr']];
+    }
+    return $risk;
+}
+
+function pcCourierBoard($pdo, $dataDir) {
+    $cfg = pcCourierSettings($pdo, $dataDir);
+    $orders = pcLoadAllOrders($pdo, $dataDir);
+    $now = time();
+    $risk = pcCustomerRtoRiskMap($orders);
+    $sla = $cfg['sla'] ?? [];
+    $unconfirmedHours = (int)($sla['unconfirmed_hours'] ?? 2);
+    $readyHours = (int)($sla['ready_dispatch_hours'] ?? 12);
+    $overdueCodDays = (int)($sla['overdue_cod_days'] ?? 7);
+    $board = ['unconfirmed' => [], 'ready_to_dispatch' => [], 'ndr_followup' => [], 'overdue_cod' => []];
+    $summarize = function ($order, $phone, $riskMap) use ($now) {
+        $status = pcNormalizeOrderStatus($order['status'] ?? 'processing');
+        $cod = pcNormalizeCodMeta($order['codMeta'] ?? []);
+        $ts = strtotime((string)($order['updated_at'] ?? ($order['placed_at'] ?? ($order['created_at'] ?? ''))));
+        $ageHours = $ts === false ? 0.0 : round(max(0, $now - $ts) / 3600, 1);
+        $paymentMethod = (string)($order['payment_method'] ?? ($order['paymentMethod'] ?? ''));
+        return [
+            'id' => (string)($order['id'] ?? ''), 'ref' => (string)($order['ref'] ?? ''),
+            'customer' => (string)($order['customer'] ?? ($order['customer_name'] ?? '')),
+            'phone' => $phone, 'status' => $status, 'step' => (int)($order['step'] ?? 0),
+            'total' => round((float)($order['total'] ?? 0), 2), 'payment_method' => $paymentMethod,
+            'age_hours' => $ageHours, 'age_days' => round($ageHours / 24, 1),
+            'placed_at' => (string)($order['placed_at'] ?? ($order['created_at'] ?? '')),
+            'courier' => $cod['courier'], 'awb' => $cod['awb'], 'tracking_link' => $cod['trackingLink'],
+            'cod_status' => $cod['codStatus'], 'ndr_reason' => $cod['ndrReason'], 'attempts' => (int)$cod['attempts'],
+            'rto_risk' => $riskMap[$phone] ?? ['level' => 'low', 'score' => 0, 'reasons' => [], 'orders' => 0,
+                'delivered' => 0, 'returned' => 0, 'cancelled' => 0, 'ndr' => 0]
+        ];
+    };
+    foreach ($orders as $order) {
+        if (!is_array($order)) continue;
+        $status = pcNormalizeOrderStatus($order['status'] ?? 'processing');
+        if (in_array($status, ['cancelled', 'canceled', 'returned'], true)) continue;
+        $phone = pcNormalizePhone($order['phone'] ?? '');
+        $cod = pcNormalizeCodMeta($order['codMeta'] ?? []);
+        $item = $summarize($order, $phone, $risk);
+        if ($status === 'processing' && $item['age_hours'] >= $unconfirmedHours) {
+            $board['unconfirmed'][] = $item;
+        }
+        if ($status === 'confirmed' && $cod['awb'] === '') {
+            $item['overdue'] = $item['age_hours'] >= $readyHours;
+            $board['ready_to_dispatch'][] = $item;
+        }
+        if (!in_array($status, ['delivered'], true) && (!empty($cod['ndrReason']) || $cod['codStatus'] === 'exception')) {
+            $board['ndr_followup'][] = $item;
+        }
+        $isCod = strpos(strtolower((string)($order['payment_method'] ?? ($order['paymentMethod'] ?? ''))), 'cod') !== false
+            || strpos(strtolower((string)($order['payment_method'] ?? ($order['paymentMethod'] ?? ''))), 'cash') !== false;
+        if ($status === 'delivered' && $isCod && !in_array($cod['codStatus'], ['remitted', 'reconciled'], true) && $item['age_days'] >= $overdueCodDays) {
+            $board['overdue_cod'][] = $item;
+        }
+    }
+    foreach ($board as $key => &$rows) {
+        usort($rows, function ($a, $b) { return $b['age_hours'] <=> $a['age_hours']; });
+    }
+    unset($rows);
+    return [
+        'generated_at' => gmdate('c'),
+        'thresholds' => ['unconfirmed_hours' => $unconfirmedHours, 'ready_dispatch_hours' => $readyHours, 'overdue_cod_days' => $overdueCodDays],
+        'counts' => [
+            'unconfirmed' => count($board['unconfirmed']),
+            'ready_to_dispatch' => count($board['ready_to_dispatch']),
+            'ndr_followup' => count($board['ndr_followup']),
+            'overdue_cod' => count($board['overdue_cod'])
+        ],
+        'board' => $board
+    ];
+}
+
+function pcReadPaymentDraftResume($pdo, $dataDir, $id, $token) {
+    $draft = pcFindPaymentDraft($pdo, $dataDir, $id);
+    if (!$draft) return null;
+    $token = trim((string)$token);
+    if ($token === '') return null;
+    $expected = (string)($draft['data']['resume_token_hash'] ?? '');
+    if ($expected === '' || !hash_equals($expected, hash('sha256', $token))) return null;
+    return pcPaymentDraftUsable($draft) ? $draft : null;
+}
+
+function pcPaymentDraftAdminSummary($draft, $paymentsByDraft, $remindersByDraft, $now) {
+    $data = is_array($draft['data'] ?? null) ? $draft['data'] : [];
+    $createdTs = strtotime((string)($draft['created_at'] ?? ''));
+    $expiresTs = strtotime((string)($draft['expires_at'] ?? ''));
+    $draftId = (string)($draft['id'] ?? '');
+    $phone = pcNormalizePhone($data['phone'] ?? ($data['customer_phone'] ?? ''));
+    $reminder = $remindersByDraft[strtoupper($draftId)] ?? null;
+    $orderRef = (string)($data['ref'] ?? ($data['id'] ?? ($data['orderId'] ?? ($data['order_id'] ?? ''))));
+    return [
+        'id' => $draftId,
+        'ref' => $orderRef !== '' ? $orderRef : $draftId,
+        'status' => (string)($draft['status'] ?? 'active'),
+        'created_at' => (string)($draft['created_at'] ?? ''),
+        'expires_at' => (string)($draft['expires_at'] ?? ''),
+        'age_minutes' => $createdTs === false ? 0 : max(0, (int)round(($now - $createdTs) / 60)),
+        'expired' => $expiresTs !== false && $expiresTs <= $now,
+        'customer' => (string)($data['customer'] ?? ($data['name'] ?? ($data['customer_name'] ?? ''))),
+        'phone' => pcIsValidBdPhone($phone) ? $phone : '',
+        'email' => filter_var((string)($data['email'] ?? ''), FILTER_VALIDATE_EMAIL) ? (string)$data['email'] : '',
+        'total' => round((float)($data['total'] ?? ($data['amount'] ?? 0)), 2),
+        'method' => (string)($data['paymentMethod'] ?? ($data['payment_method'] ?? ($data['method'] ?? ''))),
+        'item_count' => is_array($data['items'] ?? null) ? count($data['items']) : 0,
+        'has_payment' => isset($paymentsByDraft[strtoupper($draftId)]),
+        'reminder_status' => is_array($reminder) ? (string)($reminder['status'] ?? '') : '',
+        'reminder_id' => is_array($reminder) ? (string)($reminder['id'] ?? '') : ''
+    ];
+}
+
+function pcAbandonedDraftIndex($pdo, $dataDir) {
+    $payments = pcPayLoad($pdo, $dataDir . '/payments.json', 'payments');
+    $paymentsByDraft = [];
+    foreach ($payments as $payment) {
+        $draftId = strtoupper(trim((string)($payment['meta']['draft_id'] ?? '')));
+        if ($draftId !== '') $paymentsByDraft[$draftId] = true;
+    }
+    $remindersByDraft = [];
+    foreach (pcLoadReminders($pdo, $dataDir) as $reminder) {
+        $dedupe = (string)($reminder['dedupe_key'] ?? '');
+        if (strpos($dedupe, 'abandoned:') === 0) {
+            $remindersByDraft[strtoupper(substr($dedupe, strlen('abandoned:')))] = $reminder;
+        }
+    }
+    return [$paymentsByDraft, $remindersByDraft];
+}
+
+function pcAbandonedDraftsList($pdo, $dataDir, $minutes = null) {
+    $settings = pcNotificationSettings($pdo, $dataDir);
+    if ($minutes === null) $minutes = (int)($settings['abandoned_minutes'] ?? 60);
+    $minutes = max(0, (int)$minutes);
+    [$paymentsByDraft, $remindersByDraft] = pcAbandonedDraftIndex($pdo, $dataDir);
+    $now = time();
+    $list = [];
+    foreach (pcLoadPaymentDrafts($pdo, $dataDir) as $draft) {
+        if (!pcPaymentDraftUsable($draft)) continue;
+        $summary = pcPaymentDraftAdminSummary($draft, $paymentsByDraft, $remindersByDraft, $now);
+        if ($summary['has_payment']) continue;
+        if ($summary['age_minutes'] < $minutes) continue;
+        $list[] = $summary;
+    }
+    usort($list, function ($a, $b) { return $b['age_minutes'] <=> $a['age_minutes']; });
+    return ['minutes' => $minutes, 'count' => count($list), 'drafts' => $list];
+}
+
+function pcCreateAbandonedReminder($pdo, $dataDir, $draftId) {
+    $draftId = strtoupper(trim((string)$draftId));
+    $draft = pcFindPaymentDraft($pdo, $dataDir, $draftId);
+    if (!$draft || !pcPaymentDraftUsable($draft)) {
+        return ['ok' => false, 'status' => 404, 'code' => 'PAYMENT_DRAFT_INVALID', 'message' => 'The payment draft is missing or expired.'];
+    }
+    $data = is_array($draft['data'] ?? null) ? $draft['data'] : [];
+    $phone = pcNormalizePhone($data['phone'] ?? ($data['customer_phone'] ?? ''));
+    if (!pcIsValidBdPhone($phone)) {
+        return ['ok' => false, 'status' => 400, 'code' => 'INVALID_PHONE', 'message' => 'The draft does not have a valid customer phone.'];
+    }
+    $key = pcCustomerKey($phone, $dataDir);
+    $consents = pcLoadConsents($pdo, $dataDir);
+    $channel = pcConsentChannel($consents, $key, 'order_updates');
+    if ($channel === '') {
+        return ['ok' => false, 'status' => 409, 'code' => 'CONSENT_REQUIRED', 'message' => 'The customer has not consented to order updates.'];
+    }
+    $reminders = pcLoadReminders($pdo, $dataDir);
+    $dedupe = 'abandoned:' . $draftId;
+    foreach ($reminders as $existing) {
+        if (($existing['dedupe_key'] ?? '') !== $dedupe) continue;
+        return ['ok' => true, 'queued' => false, 'already_queued' => true, 'reminder' => $existing,
+            'channel' => $existing['channel'] ?? $channel, 'payment_link' => (string)($existing['context']['paymentLink'] ?? '')];
+    }
+    $token = pcB64UrlEncode(random_bytes(24));
+    $drafts = pcLoadPaymentDrafts($pdo, $dataDir);
+    foreach ($drafts as &$candidate) {
+        if (strtoupper((string)($candidate['id'] ?? '')) !== $draftId) continue;
+        $candidateData = is_array($candidate['data'] ?? null) ? $candidate['data'] : [];
+        $candidateData['resume_token_hash'] = hash('sha256', $token);
+        $candidate['data'] = $candidateData;
+        break;
+    }
+    unset($candidate);
+    pcSavePaymentDrafts($pdo, $dataDir, $drafts);
+    $ref = (string)($data['ref'] ?? ($data['id'] ?? ($data['orderId'] ?? ($data['order_id'] ?? $draftId))));
+    $total = is_numeric($data['total'] ?? ($data['amount'] ?? null)) ? round((float)($data['total'] ?? $data['amount']), 2) : 0.0;
+    $link = pcPhase9PublicBase() . '/order/?resume=' . rawurlencode($draftId) . '&rt=' . rawurlencode($token);
+    $context = [
+        'orderId' => $ref, 'ref' => $ref, 'total' => $total, 'draftId' => $draftId,
+        'paymentLink' => $link
+    ];
+    pcQueueNotification($reminders, $key, 'abandoned_checkout', $context, $dedupe, $dataDir, $pdo, $channel);
+    $saved = null;
+    foreach ($reminders as $reminder) {
+        if (($reminder['dedupe_key'] ?? '') === $dedupe) { $saved = $reminder; break; }
+    }
+    if (!$saved) {
+        return ['ok' => false, 'status' => 409, 'code' => 'REMINDER_NOT_QUEUED', 'message' => 'The abandoned checkout reminder could not be queued.'];
+    }
+    return ['ok' => true, 'queued' => true, 'reminder' => $saved, 'channel' => $channel, 'payment_link' => $link];
+}
+
+function pcCheckoutFunnelData($pdo, $dataDir, $days = 30) {
+    $days = max(1, min(365, (int)$days));
+    $cutoff = time() - $days * 86400;
+    $inRange = function ($value) use ($cutoff) {
+        $ts = strtotime((string)($value ?? ''));
+        return $ts !== false && $ts >= $cutoff;
+    };
+    $drafts = pcLoadPaymentDrafts($pdo, $dataDir);
+    $payments = pcPayLoad($pdo, $dataDir . '/payments.json', 'payments');
+    $draftCount = 0;
+    $expiredDrafts = 0;
+    foreach ($drafts as $draft) {
+        if ($inRange($draft['created_at'] ?? '')) $draftCount++;
+        if (($draft['status'] ?? 'active') === 'active' && !pcPaymentDraftUsable($draft)) $expiredDrafts++;
+    }
+    $initiated = 0; $submitted = 0; $verified = 0; $linkedDraftIds = [];
+    $methodStats = [];
+    foreach ($payments as $payment) {
+        if (!is_array($payment) || !$inRange($payment['created_at'] ?? '')) continue;
+        $initiated++;
+        $methodKey = (string)($payment['method'] ?? 'unknown');
+        if (!isset($methodStats[$methodKey])) $methodStats[$methodKey] = ['method' => $methodKey, 'initiated' => 0, 'submitted' => 0, 'verified' => 0];
+        $methodStats[$methodKey]['initiated']++;
+        $status = strtolower((string)($payment['status'] ?? ''));
+        $isSubmitted = !empty($payment['sender_number']) || !empty($payment['trx_id']) || in_array($status, ['pending_verification', 'amount_mismatch', 'paid'], true);
+        if ($isSubmitted) { $submitted++; $methodStats[$methodKey]['submitted']++; }
+        if ($status === 'paid') { $verified++; $methodStats[$methodKey]['verified']++; }
+        $linkedDraft = strtoupper(trim((string)($payment['meta']['draft_id'] ?? '')));
+        if ($linkedDraft !== '') $linkedDraftIds[$linkedDraft] = true;
+    }
+    $stages = [
+        ['key' => 'draft', 'label' => 'Checkout drafts', 'count' => $draftCount],
+        ['key' => 'initiated', 'label' => 'Payments initiated', 'count' => $initiated],
+        ['key' => 'submitted', 'label' => 'Payment details submitted', 'count' => $submitted],
+        ['key' => 'verified', 'label' => 'Payments verified', 'count' => $verified]
+    ];
+    $previous = null;
+    foreach ($stages as &$stage) {
+        $stage['rate_from_previous'] = ($previous === null || $previous === 0) ? null : round($stage['count'] / $previous, 4);
+        $previous = $stage['count'];
+    }
+    unset($stage);
+    $duplicateAttempts = 0;
+    foreach (jsonRead($dataDir . '/security_events.json', []) as $event) {
+        if (!is_array($event) || ($event['action'] ?? '') !== 'payment_duplicate_trx') continue;
+        if ($inRange($event['timestamp'] ?? '')) $duplicateAttempts++;
+    }
+    $trxSeen = [];
+    foreach ($payments as $payment) {
+        if (($payment['provider'] ?? '') !== 'personal') continue;
+        $trx = strtoupper(trim((string)($payment['trx_id'] ?? '')));
+        if ($trx === '') continue;
+        $trxSeen[$trx][] = (string)($payment['id'] ?? '');
+    }
+    $duplicateTrx = [];
+    foreach ($trxSeen as $trx => $ids) if (count($ids) > 1) $duplicateTrx[] = ['trx_id' => (string)$trx, 'payment_ids' => $ids];
+    $abandoned = pcAbandonedDraftsList($pdo, $dataDir, null);
+    return [
+        'days' => $days, 'generated_at' => gmdate('c'), 'stages' => $stages,
+        'methods' => array_values($methodStats), 'drafts_linked_to_payments' => count($linkedDraftIds),
+        'abandoned_count' => (int)$abandoned['count'], 'expired_drafts' => $expiredDrafts,
+        'duplicate_trx_attempts' => $duplicateAttempts, 'duplicate_trx_ids' => $duplicateTrx
+    ];
+}
+
+// Phase 9 CLI command (run from cron via scripts/server/outbox-dispatch.php):
+//   php api/index.php outbox-dispatch [--limit=50] [--force] [--id=NTF-...]
+if (PHP_SAPI === 'cli') {
+    $cliArgs = is_array($argv ?? null) ? $argv : [];
+    $cliCmd = (string)($cliArgs[1] ?? '');
+    $cliOpts = ['limit' => 50, 'force' => false, 'id' => ''];
+    foreach (array_slice($cliArgs, 2) as $arg) {
+        if ($arg === '--force') $cliOpts['force'] = true;
+        elseif (strpos($arg, '--limit=') === 0) $cliOpts['limit'] = max(1, (int)substr($arg, 8));
+        elseif (strpos($arg, '--id=') === 0) $cliOpts['id'] = substr($arg, 5);
+    }
+    if ($cliCmd === 'outbox-dispatch') {
+        $result = pcOutboxDispatchBatch($pdo, $dataDir, (int)$cliOpts['limit'], (string)$cliOpts['id'], (bool)$cliOpts['force']);
+        echo json_encode($result, JSON_UNESCAPED_UNICODE) . "\n";
+        exit(0);
+    }
+    if ($cliCmd === 'courier-board') {
+        echo json_encode(pcCourierBoard($pdo, $dataDir), JSON_UNESCAPED_UNICODE) . "\n";
+        exit(0);
+    }
+    fwrite(STDERR, "Usage: php api/index.php outbox-dispatch [--limit=50] [--force] [--id=NTF-...]\n");
+    exit(1);
+}
+
 // Extract API Route path
 $requestUri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = parse_url($requestUri, PHP_URL_PATH);
@@ -10548,7 +11902,7 @@ if ($path === '/api/customers/consent' && $method === 'POST') {
     if (!in_array($purpose, ['order_updates', 'stock_alerts'], true)) { pcSendApiError('UNSUPPORTED', 'Unsupported notification purpose.', 400); exit; }
     $consented = $evidence['consented'];
     $channel = strtolower(trim((string)($payload['channel'] ?? 'whatsapp')));
-    if (!in_array($channel, ['whatsapp', 'email'], true)) $channel = 'whatsapp';
+    if (!in_array($channel, ['whatsapp', 'email', 'sms'], true)) $channel = 'whatsapp';
     $key = pcCustomerKey($phone, $dataDir);
     $consents = pcLoadConsents($pdo, $dataDir);
     $existing = null;
@@ -12184,6 +13538,320 @@ if (preg_match('#^/api/payments/([^/]+)$#', $path, $paymentMatch) && $method ===
         }
     }
     pcSendApiError('NOT_FOUND', 'Payment not found.', 404);
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 9: notification settings, outbox dispatch, receipts, courier, funnel
+// ---------------------------------------------------------------------------
+if ($path === '/api/notification-settings') {
+    if ($method === 'GET') {
+        requireAdmin($baseDir);
+        echo json_encode(['success' => true, 'settings' => pcNotificationMask(pcNotificationSettings($pdo, $dataDir))]);
+        exit;
+    }
+    if ($method === 'POST') {
+        requireAdmin($baseDir);
+        [$payload, $perr] = readLimitedJsonBody(2 * 1024 * 1024);
+        if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+        $cfg = pcNotificationMerge(pcNotificationSettings($pdo, $dataDir), $payload);
+        pcNotificationSaveSettings($pdo, $dataDir, $cfg);
+        pcLogAdminAction($pdo, $dataDir, 'settings.notification.update', 'settings', '/api/notification-settings', []);
+        echo json_encode(['success' => true, 'settings' => pcNotificationMask($cfg)]);
+        exit;
+    }
+}
+
+if ($path === '/api/courier-settings') {
+    if ($method === 'GET') {
+        requireAdmin($baseDir);
+        echo json_encode(['success' => true, 'settings' => pcCourierMask(pcCourierSettings($pdo, $dataDir))]);
+        exit;
+    }
+    if ($method === 'POST') {
+        requireAdmin($baseDir);
+        [$payload, $perr] = readLimitedJsonBody(2 * 1024 * 1024);
+        if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+        $cfg = pcCourierMerge(pcCourierSettings($pdo, $dataDir), $payload);
+        pcCourierSaveSettings($pdo, $dataDir, $cfg);
+        pcLogAdminAction($pdo, $dataDir, 'settings.courier.update', 'settings', '/api/courier-settings', []);
+        echo json_encode(['success' => true, 'settings' => pcCourierMask($cfg)]);
+        exit;
+    }
+}
+
+if ($path === '/api/admin/outbox/dispatch' && $method === 'POST') {
+    requireAdmin($baseDir);
+    [$payload, $perr] = readLimitedJsonBody(65536);
+    if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+    $result = pcOutboxDispatchBatch($pdo, $dataDir, (int)($payload['limit'] ?? 50),
+        trim((string)($payload['id'] ?? '')), !empty($payload['force']));
+    pcLogAdminAction($pdo, $dataDir, 'admin.outbox.dispatch', 'outbox', (string)($payload['id'] ?? ''), [
+        'processed' => $result['processed'] ?? 0, 'sent' => $result['sent'] ?? 0, 'failed' => $result['failed'] ?? 0
+    ]);
+    echo json_encode($result);
+    exit;
+}
+
+if (preg_match('#^/api/admin/outbox/([^/]+)/retry$#', $path, $outboxRetryMatch) && $method === 'POST') {
+    requireAdmin($baseDir);
+    $recordId = urldecode($outboxRetryMatch[1]);
+    $reminder = pcOutboxRetryRecord($pdo, $dataDir, $recordId);
+    if (!$reminder) { pcSendApiError('NOT_FOUND', 'Outbox record not found', 404); exit; }
+    pcLogAdminAction($pdo, $dataDir, 'admin.outbox.retry', 'outbox', $recordId, ['template' => $reminder['template'] ?? '']);
+    echo json_encode(['success' => true, 'reminder' => $reminder]);
+    exit;
+}
+
+if ($path === '/api/notifications/webhook' && $method === 'POST') {
+    if (!pcRateLimit($dataDir, 'webhook', 300, 60)) exit;
+    $raw = (string)file_get_contents('php://input');
+    $payload = json_decode($raw !== '' ? $raw : '{}', true);
+    if (!is_array($payload)) { pcSendApiError('INVALID_JSON', 'Invalid webhook payload.', 400); exit; }
+    $settings = pcNotificationSettings($pdo, $dataDir);
+    $secret = trim((string)($settings['webhook_secret'] ?? ''));
+    if ($secret !== '') {
+        $signature = $_SERVER['HTTP_X_PORICROMA_SIGNATURE'] ?? $_SERVER['HTTP_X_SIGNATURE'] ?? '';
+        $provided = strtolower(trim((string)$signature));
+        if (strpos($provided, 'sha256=') === 0) $provided = substr($provided, 7);
+        if ($provided === '') {
+            pcRecordSecurityEvent($dataDir, 'webhook_rejected', 'missing notification receipt signature', $path);
+            pcSendApiError('MISSING_SIGNATURE', 'Missing webhook signature.', 400);
+            exit;
+        }
+        if (!hash_equals(strtolower(hash_hmac('sha256', $raw, $secret)), $provided)) {
+            pcRecordSecurityEvent($dataDir, 'webhook_rejected', 'invalid notification receipt signature', $path);
+            pcSendApiError('INVALID_SIGNATURE', 'Invalid webhook signature.', 400);
+            exit;
+        }
+    }
+    [$receipt, $receiptError] = pcOutboxApplyReceipt($pdo, $dataDir, $payload);
+    if ($receiptError !== '') { pcSendApiError($receiptError, 'Unsupported receipt status.', 400); exit; }
+    if (!$receipt) { pcSendApiError('NOT_FOUND', 'Outbox record not found.', 404); exit; }
+    echo json_encode(['success' => true, 'reminder' => $receipt]);
+    exit;
+}
+
+if ($path === '/api/admin/courier/board' && $method === 'GET') {
+    requireAdmin($baseDir);
+    echo json_encode(['success' => true] + pcCourierBoard($pdo, $dataDir));
+    exit;
+}
+
+if (preg_match('#^/api/orders/([^/]+)/courier$#', $path, $courierMatch) && $method === 'POST') {
+    requireAdmin($baseDir);
+    [$payload, $perr] = readLimitedJsonBody(65536);
+    if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+    $orderId = strtoupper(urldecode($courierMatch[1]));
+    $orders = pcLoadAllOrders($pdo, $dataDir);
+    $index = null;
+    foreach ($orders as $i => $candidate) {
+        if (!is_array($candidate)) continue;
+        if (strtoupper((string)($candidate['id'] ?? '')) === $orderId || strtoupper((string)($candidate['ref'] ?? '')) === $orderId) {
+            $index = $i;
+            break;
+        }
+    }
+    if ($index === null) { pcSendApiError('ORDER_NOT_FOUND', 'Order not found.', 404); exit; }
+    $order = $orders[$index];
+    $currentStatus = pcNormalizeOrderStatus($order['status'] ?? 'processing');
+    if (in_array($currentStatus, ['cancelled', 'returned'], true)) {
+        pcSendApiError('ORDER_NOT_DISPATCHABLE', 'Cancelled or returned orders cannot be booked with a courier.', 409);
+        exit;
+    }
+    $cfg = pcCourierSettings($pdo, $dataDir);
+    $provider = pcCourierProviderKey($payload['provider'] ?? ($cfg['default_provider'] ?? 'steadfast'));
+    if ($provider === '') { pcSendApiError('UNSUPPORTED_PROVIDER', 'Unsupported courier provider.', 400); exit; }
+    $cod = pcNormalizeCodMeta($order['codMeta'] ?? []);
+    if ($cod['awb'] !== '' && empty($payload['force'])) {
+        pcSendApiError('ALREADY_BOOKED', 'This order already has a courier consignment (' . $cod['awb'] . ').', 409);
+        exit;
+    }
+    $booking = pcCourierCreateConsignment($cfg, $provider, $order);
+    if (empty($booking['success'])) {
+        pcSendApiError('COURIER_BOOKING_FAILED', (string)($booking['error'] ?? 'Courier booking failed.'), 502);
+        exit;
+    }
+    $cod['courier'] = (string)($booking['label'] ?? ($cfg['providers'][$provider]['label'] ?? $provider));
+    $cod['awb'] = pcCodText((string)($booking['awb'] ?? ''), 80);
+    $cod['trackingLink'] = pcCodText((string)($booking['tracking_link'] ?? ''), 500);
+    if (in_array($cod['codStatus'], ['', 'pending', 'exception'], true)) $cod['codStatus'] = 'with_courier';
+    $order['codMeta'] = pcNormalizeCodMeta($cod);
+    $statusChanged = false;
+    if ($currentStatus === 'processing') {
+        $order['status'] = 'confirmed';
+        $order['step'] = 1;
+        $order['confirmed_at'] = gmdate('c');
+        $statusChanged = true;
+    }
+    $timeline = is_array($order['timeline'] ?? null) ? $order['timeline'] : [];
+    $timeline[] = [
+        'status' => (string)($order['status'] ?? 'confirmed'),
+        'step' => (int)($order['step'] ?? 0),
+        'title' => 'Courier consignment booked',
+        'time' => gmdate('c'),
+        'note' => substr($cod['courier'] . ' · AWB ' . $cod['awb'] . (!empty($booking['mocked']) ? ' (mock)' : ''), 0, 240),
+        'source' => 'courier:' . $provider
+    ];
+    $order['timeline'] = $timeline;
+    $order['updated_at'] = gmdate('c');
+    $orders[$index] = $order;
+    pcSaveOrderAfterCourier($pdo, $dataDir, $orders, $order);
+    if ($statusChanged) {
+        $consents = pcLoadConsents($pdo, $dataDir);
+        $reminders = pcLoadReminders($pdo, $dataDir);
+        pcQueueOrderUpdate($consents, $reminders, $order, 'order_status', (string)$order['status'], (string)$order['step'], $dataDir, $pdo);
+    }
+    pcLogAdminAction($pdo, $dataDir, 'order.courier.book', 'order', (string)($order['id'] ?? $orderId), [
+        'provider' => $provider, 'awb' => $cod['awb'], 'mocked' => !empty($booking['mocked'])
+    ]);
+    echo json_encode([
+        'success' => true, 'mocked' => !empty($booking['mocked']), 'provider' => $provider,
+        'awb' => $cod['awb'], 'tracking_link' => $cod['trackingLink'], 'order' => $order
+    ]);
+    exit;
+}
+
+if (preg_match('#^/api/orders/([^/]+)/courier/sync$#', $path, $courierSyncMatch) && $method === 'POST') {
+    requireAdmin($baseDir);
+    $orderId = strtoupper(urldecode($courierSyncMatch[1]));
+    $orders = pcLoadAllOrders($pdo, $dataDir);
+    $found = null;
+    foreach ($orders as $candidate) {
+        if (!is_array($candidate)) continue;
+        if (strtoupper((string)($candidate['id'] ?? '')) === $orderId || strtoupper((string)($candidate['ref'] ?? '')) === $orderId) {
+            $found = $candidate;
+            break;
+        }
+    }
+    if (!$found) { pcSendApiError('ORDER_NOT_FOUND', 'Order not found.', 404); exit; }
+    $cfg = pcCourierSettings($pdo, $dataDir);
+    $cod = pcNormalizeCodMeta($found['codMeta'] ?? []);
+    $provider = pcCourierProviderKey($cod['courier'] ?? '') ?: (string)($cfg['default_provider'] ?? 'steadfast');
+    // shortcut: provider pull-sync is not wired to live courier credentials yet; mock mode reports stored state.
+    $configured = pcCourierProviderConfigured($cfg, $provider);
+    echo json_encode([
+        'success' => true, 'mocked' => !$configured, 'provider' => $provider,
+        'awb' => $cod['awb'], 'tracking_link' => $cod['trackingLink'], 'cod_status' => $cod['codStatus'],
+        'synced_at' => gmdate('c'), 'order' => $found
+    ]);
+    exit;
+}
+
+if (preg_match('#^/api/courier/webhook/([^/]+)$#', $path, $courierHookMatch) && $method === 'POST') {
+    if (!pcRateLimit($dataDir, 'webhook', 300, 60)) exit;
+    $raw = (string)file_get_contents('php://input');
+    $payload = json_decode($raw !== '' ? $raw : '{}', true);
+    if (!is_array($payload)) { pcSendApiError('INVALID_JSON', 'Invalid courier webhook payload.', 400); exit; }
+    $provider = pcCourierProviderKey(urldecode($courierHookMatch[1]));
+    if ($provider === '') { pcSendApiError('UNSUPPORTED_PROVIDER', 'Unsupported courier provider.', 400); exit; }
+    $settings = pcCourierSettings($pdo, $dataDir);
+    $secret = trim((string)($settings['webhook_secret'] ?? ''));
+    if ($secret !== '') {
+        $signature = $_SERVER['HTTP_X_PORICROMA_SIGNATURE'] ?? $_SERVER['HTTP_X_SIGNATURE'] ?? '';
+        $provided = strtolower(trim((string)$signature));
+        if (strpos($provided, 'sha256=') === 0) $provided = substr($provided, 7);
+        if ($provided === '') {
+            pcRecordSecurityEvent($dataDir, 'webhook_rejected', 'missing courier signature', $path);
+            pcSendApiError('MISSING_SIGNATURE', 'Missing courier webhook signature.', 400);
+            exit;
+        }
+        if (!hash_equals(strtolower(hash_hmac('sha256', $raw, $secret)), $provided)) {
+            pcRecordSecurityEvent($dataDir, 'webhook_rejected', 'invalid courier signature', $path);
+            pcSendApiError('INVALID_SIGNATURE', 'Invalid courier webhook signature.', 400);
+            exit;
+        }
+    }
+    $explicitEvent = trim((string)($payload['event_id'] ?? ($payload['id'] ?? '')));
+    $eventKey = 'courier:' . $provider . ':' . substr($explicitEvent !== '' ? $explicitEvent : hash('sha256', $raw), 0, 180);
+    $eventsFile = $dataDir . '/provider_events.json';
+    $eventLock = @fopen($dataDir . '/.provider-events.lock', 'c+');
+    if ($eventLock) @flock($eventLock, LOCK_EX);
+    $seenEvents = jsonRead($eventsFile, []);
+    if (in_array($eventKey, $seenEvents, true)) {
+        if (is_resource($eventLock)) { @flock($eventLock, LOCK_UN); @fclose($eventLock); }
+        echo json_encode(['success' => true, 'duplicate' => true]);
+        exit;
+    }
+    $result = pcCourierApplyEvent($pdo, $dataDir, $provider, $payload, $eventKey);
+    if (empty($result['success'])) {
+        if (is_resource($eventLock)) { @flock($eventLock, LOCK_UN); @fclose($eventLock); }
+        pcSendApiError((string)($result['code'] ?? 'COURIER_WEBHOOK_FAILED'), (string)($result['error'] ?? 'Courier webhook failed.'), (int)($result['status'] ?? 400));
+        exit;
+    }
+    $seenEvents[] = $eventKey;
+    jsonWrite($eventsFile, array_slice($seenEvents, -1000));
+    if ($pdo) {
+        try {
+            $stmt = $pdo->prepare("INSERT OR IGNORE INTO provider_events (event_key, provider, payment_id, received_at) VALUES (?, ?, '', ?)");
+            $stmt->execute([$eventKey, $provider, gmdate('c')]);
+        } catch (Exception $e) {}
+    }
+    $v2db = pcV2Db($dataDir);
+    if ($v2db) {
+        try {
+            $stmt = $v2db->prepare("INSERT OR IGNORE INTO provider_events (event_key, provider, payment_id, received_at) VALUES (?, ?, '', ?)");
+            $stmt->execute([$eventKey, $provider, gmdate('c')]);
+        } catch (Throwable $e) {}
+    }
+    if (is_resource($eventLock)) { @flock($eventLock, LOCK_UN); @fclose($eventLock); }
+    echo json_encode([
+        'success' => true, 'duplicate' => false, 'order' => $result['order'],
+        'status_changed' => !empty($result['status_changed'])
+    ]);
+    exit;
+}
+
+if ($path === '/api/admin/checkout-funnel' && $method === 'GET') {
+    requireAdmin($baseDir);
+    $funnel = pcCheckoutFunnelData($pdo, $dataDir, (int)($_GET['days'] ?? 30));
+    echo json_encode(['success' => true] + $funnel);
+    exit;
+}
+
+if ($path === '/api/admin/abandoned-checkouts' && $method === 'GET') {
+    requireAdmin($baseDir);
+    $minutes = isset($_GET['minutes']) && $_GET['minutes'] !== '' ? (int)$_GET['minutes'] : null;
+    echo json_encode(['success' => true] + pcAbandonedDraftsList($pdo, $dataDir, $minutes));
+    exit;
+}
+
+if (preg_match('#^/api/admin/abandoned-checkouts/([^/]+)/remind$#', $path, $abandonedMatch) && $method === 'POST') {
+    requireAdmin($baseDir);
+    $draftId = urldecode($abandonedMatch[1]);
+    $queued = pcCreateAbandonedReminder($pdo, $dataDir, $draftId);
+    if (empty($queued['ok'])) {
+        pcSendApiError((string)($queued['code'] ?? 'REMINDER_FAILED'), (string)($queued['message'] ?? 'Could not queue reminder.'), (int)($queued['status'] ?? 400));
+        exit;
+    }
+    pcLogAdminAction($pdo, $dataDir, 'admin.abandoned_checkout.remind', 'payment_draft', strtoupper($draftId), [
+        'queued' => !empty($queued['queued']), 'channel' => $queued['channel'] ?? ''
+    ]);
+    echo json_encode($queued);
+    exit;
+}
+
+if ($path === '/api/payment-drafts/resume' && $method === 'POST') {
+    if (!pcRateLimit($dataDir, 'payment_draft', 60, 60)) exit;
+    [$payload, $perr] = readLimitedJsonBody(65536);
+    if ($perr || !is_array($payload)) { pcSendBodyError($perr); exit; }
+    $draftId = strtoupper(trim((string)($payload['id'] ?? ($payload['draft_id'] ?? ''))));
+    $resumeToken = trim((string)($payload['rt'] ?? ($payload['resume_token'] ?? ($payload['token'] ?? ''))));
+    $draft = pcReadPaymentDraftResume($pdo, $dataDir, $draftId, $resumeToken);
+    if (!$draft) { pcSendApiError('PAYMENT_DRAFT_INVALID', 'The payment draft link is invalid or expired.', 401); exit; }
+    $newToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    $drafts = pcLoadPaymentDrafts($pdo, $dataDir);
+    foreach ($drafts as &$candidate) {
+        if (strtoupper((string)($candidate['id'] ?? '')) !== $draftId) continue;
+        $candidate['token_hash'] = hash('sha256', $newToken);
+        break;
+    }
+    unset($candidate);
+    pcSavePaymentDrafts($pdo, $dataDir, $drafts);
+    echo json_encode([
+        'success' => true, 'draft_id' => $draftId, 'draft_token' => $newToken,
+        'order' => $draft['data'], 'expires_at' => $draft['expires_at']
+    ]);
     exit;
 }
 

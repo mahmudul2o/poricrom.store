@@ -274,7 +274,11 @@ CREATE TABLE notification_outbox (
   id TEXT PRIMARY KEY, customer_key TEXT NOT NULL, channel TEXT NOT NULL DEFAULT 'whatsapp',
   template TEXT NOT NULL, context_json TEXT NOT NULL DEFAULT '{}', dedupe_key TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'queued', error TEXT NOT NULL DEFAULT '',
-  sent_at TEXT, created_at TEXT NOT NULL
+  sent_at TEXT, created_at TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, last_attempt_at TEXT NOT NULL DEFAULT '',
+  delivered_at TEXT NOT NULL DEFAULT '', delivery_status TEXT NOT NULL DEFAULT '',
+  provider_message_id TEXT NOT NULL DEFAULT '', provider TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE seo_redirects (

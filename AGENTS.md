@@ -116,8 +116,13 @@
   email failures persisted (`status=failed`, retries not suppressed),
   diagnostics ops section + admin UI panel. Suite green all layouts
   (51–54 checks). Owner runs updated installer once (`docs/OPERATIONS.md`).
-- ▶️ Next: **Phase 9** — fulfilment & customer communication (courier APIs,
-  WhatsApp/SMS, abandoned-checkout recovery).
+- ✅ Phase 9 (repo side) — outbox dispatch/retry + receipts, courier adapters
+  (Steadfast/Pathao/RedX + mock) + webhook/SLA board/RTO risk, notification +
+  courier settings, checkout funnel + abandoned-checkout reminders, CLI dispatch
+  cron, admin panels, tests, runbook. Suite: legacy 73/73, private 74/74
+  (v2/cutover need pdo_sqlite — dev machine lacks it, prod has it).
+  Owner: run `scripts/server/install-automation.sh` once on server to install
+  the every-10-min outbox-dispatch cron (`docs/PHASE9-RUNBOOK.md`).
 - Preview publishing (see `docs/PUBLISHING.md`): static Cloudflare Worker
   previews at `git.*` are display-only/superseded. Real separate cPanel
   preview installs use **https://demo.poricroma.store** +
