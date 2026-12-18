@@ -26,6 +26,10 @@ poricroma-admin/uploads/*
 dist/
 dist-pages/
 
+# Local-only server/deploy notes and scripts (never push)
+ssh.md
+upload.sh
+
 # SQLite runtime files, logs, temp upload staging
 *.db
 *.db-wal
